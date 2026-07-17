@@ -75,7 +75,7 @@ export function Home() {
             <span class="icon">🧰</span>The essentials are here.
             <br />
             Custom 404, custom headers, redirects, Single Page Apps, forms by
-            E-mail.
+            E-mail, IndieAuth.
             <br />
             HTTPS and HSTS, h2 and HTTP/3, transparent compression, ETags,
             accept-ranges, etc.

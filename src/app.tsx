@@ -10,6 +10,7 @@ import { Docs } from "./docs.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { AuthRequired, Home } from "./home.tsx";
+import { IndieAuthConsent } from "./indieauth.tsx";
 import {
   CertStatus,
   Invite,
@@ -762,6 +763,7 @@ export function App() {
         <Route path="/helpdesk" component={Helpdesk} />
         <Route path="/helpdesk/:id" component={Helpdesk} />
         <Route path="/provide-key/:id" component={ProvideKey} />
+        <Route path="/indieauth" component={IndieAuthConsent} />
         <Route path="/debug" component={Debug} />
       </Router>
     </StateCtx.Provider>

@@ -613,6 +613,12 @@ export function Docs() {
             >
               Form2Mail
             </button>
+            <button
+              className={configTab === "indieauth" ? "active" : ""}
+              onClick={() => setConfigTab("indieauth")}
+            >
+              IndieAuth
+            </button>
           </div>
           <div className="tab-content">
             {configTab === "spa" && (
@@ -696,6 +702,51 @@ export function Docs() {
                     target="_blank"
                   >
                     form2mail configuration and usage
+                  </a>
+                  .
+                </p>
+              </>
+            )}
+            {configTab === "indieauth" && (
+              <>
+                <p>
+                  Your site is an{" "}
+                  <a href="https://indieauth.spec.indieweb.org/" target="_blank">
+                    IndieAuth
+                  </a>{" "}
+                  identity by default: members of its team can sign in to
+                  IndieAuth clients with the site's URL, approving sign-ins with
+                  their xmit passkey. The <code>profile</code> and{" "}
+                  <code>email</code> scopes are answered from this section (all
+                  fields optional):
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? '[indieauth]\nname = "Alice"\nphoto = "https://example.com/me.jpg"\nemail = "alice@example.com"'
+                    : `{
+  indieauth: {
+    name: 'Alice',
+    photo: 'https://example.com/me.jpg',
+    email: 'alice@example.com',
+  },
+}`}
+                </pre>
+                <p>
+                  To opt the site out entirely (no discovery headers, no
+                  sign-ins):
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? "[indieauth]\ndisable = true"
+                    : `{ indieauth: { disable: true } }`}
+                </pre>
+                <p>
+                  You can then advertise another IndieAuth provider yourself
+                  with a <code>link</code> custom header or a{" "}
+                  <code>&lt;link rel="authorization_endpoint"&gt;</code> element
+                  in your HTML. Learn more in the{" "}
+                  <a href="https://xmit.dev/posts/indieauth/" target="_blank">
+                    IndieAuth announcement
                   </a>
                   .
                 </p>
