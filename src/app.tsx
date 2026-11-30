@@ -344,8 +344,7 @@ export function loadAllOpenTickets(state: State): Ticket[] {
   return tickets;
 }
 
-export function loadTeamTickets(state: State, teamIds: number[]): Ticket[] {
-  // Get the "T" node
+export function loadAllTickets(state: State): Ticket[] {
   const tNode = state.root.children?.get("T");
   if (!tNode?.children) return [];
 
@@ -354,11 +353,15 @@ export function loadTeamTickets(state: State, teamIds: number[]): Ticket[] {
     // Skip non-numeric keys like "open"
     if (typeof key !== "number") continue;
     const ticket = loadTicket(state, key);
-    if (ticket && teamIds.includes(ticket.teamId)) {
+    if (ticket) {
       tickets.push(ticket);
     }
   }
   return tickets;
+}
+
+export function loadTeamTickets(state: State, teamIds: number[]): Ticket[] {
+  return loadAllTickets(state).filter((ticket) => teamIds.includes(ticket.teamId));
 }
 
 export function countTicketsAwaitingCustomer(state: State): number {

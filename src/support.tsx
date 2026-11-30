@@ -3,7 +3,7 @@ import { route } from "preact-router";
 import {
   isDeleting,
   isPending,
-  loadAllOpenTickets,
+  loadAllTickets,
   loadTeam,
   loadTeamTickets,
   loadSession,
@@ -757,9 +757,8 @@ export function Helpdesk({ id }: { id?: string }) {
   const selectedTicketId = id ? Number(id) : null;
   const [messages, setMessages] = useState<TicketMessage[]>([]);
 
-  // Get all tickets from WebSocket state (support team sees all non-closed)
-  const allOpenTickets = loadAllOpenTickets(state);
-  const tickets: Ticket[] = allOpenTickets.map((t) => ({
+  // Support team members receive every team's tickets, including closed cases.
+  const tickets: Ticket[] = loadAllTickets(state).map((t) => ({
     id: t.id,
     teamId: t.teamId,
     title: t.title,
