@@ -983,3 +983,11 @@ a.button:hover {
 header nav .nav-action { font-family: inherit; }
 header nav :is(a, .nav-action):focus-visible { outline: 2px solid currentColor; }
 header nav { flex-wrap: wrap; }
+
+.domain-choice { margin-right: 1em; }
+input[aria-label="Subdomain"] { width: 10em; margin-right: 0.25em; }
+select[aria-label="Free domain suffix"] { width: auto; }
+.domain-pending { color: #999; }
+.domain-available { color: #0a0; }
+.domain-taken { color: #f90; }
+.domain-present { color: #0af; }

@@ -33,13 +33,22 @@ export function validateDomain(domain: string): {
   return { valid: true };
 }
 
+export const freeDomainSuffixes = location.hostname.endsWith(".localhost")
+  ? [`.${location.hostname}`, ".xmit.dev", ".madethis.site"]
+  : [".xmit.dev", ".madethis.site"];
+
+function presetLabel(domain: string) {
+  const suffix = freeDomainSuffixes.find(s => domain.endsWith(s));
+  return suffix ? domain.slice(0, -suffix.length) : domain;
+}
+
 // Validate preset subdomain (should be exactly 1 part)
 export function validatePresetSubdomain(subdomain: string): {
   valid: boolean;
   error?: string;
 } {
   if (!subdomain) return { valid: true };
-  const subdomainOnly = subdomain.replace(/\.(xmit\.dev|madethis\.site)$/, "");
+  const subdomainOnly = presetLabel(subdomain);
   if (!subdomainOnly) return { valid: true };
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(subdomainOnly)) {
     return { valid: false, error: "Invalid subdomain format" };
@@ -65,6 +74,8 @@ export interface DomainCheckerState {
   setDomain: (domain: string) => void;
   presetDomain: string;
   setPresetDomain: (domain: string) => void;
+  suffix: string;
+  setSuffix: (suffix: string) => void;
   effectiveDomain: string;
   trimmedDomain: string;
   domainValidation: { valid: boolean; error?: string };
@@ -76,7 +87,14 @@ export interface DomainCheckerState {
 export function useDomainChecker(): DomainCheckerState {
   const [domainMode, setDomainMode] = useState<"preset" | "custom">("preset");
   const [domain, setDomain] = useState<string>("");
-  const [presetDomain, setPresetDomain] = useState<string>("");
+  const [label, setLabel] = useState("");
+  const [suffix, setSuffix] = useState(freeDomainSuffixes[0]);
+  const presetDomain = label ? label + suffix : "";
+  function setPresetDomain(value: string) {
+    const selected = freeDomainSuffixes.find(s => value.endsWith(s));
+    if (selected) setSuffix(selected);
+    setLabel(presetLabel(value));
+  }
   const [domainStatus, setDomainStatus] = useState<DomainStatus>(null);
   const [checkingDomain, setCheckingDomain] = useState(false);
 
@@ -138,6 +156,8 @@ export function useDomainChecker(): DomainCheckerState {
     setDomain,
     presetDomain,
     setPresetDomain,
+    suffix,
+    setSuffix,
     effectiveDomain,
     trimmedDomain,
     domainValidation,
@@ -161,6 +181,8 @@ export function DomainChecker({
     setDomain,
     presetDomain,
     setPresetDomain,
+    suffix,
+    setSuffix,
     trimmedDomain,
     domainValidation,
     showDomainError,
@@ -172,7 +194,7 @@ export function DomainChecker({
     <>
       <p>You can deploy to any domain you own, or use a free subdomain.</p>
       <p>
-        <label style={{ marginRight: "16px" }}>
+        <label class="domain-choice">
           <input
             type="radio"
             name={radioName}
@@ -182,7 +204,7 @@ export function DomainChecker({
           />{" "}
           Free subdomain
         </label>
-        <label style={{ marginRight: "16px" }}>
+        <label class="domain-choice">
           <input
             type="radio"
             name={radioName}
@@ -197,46 +219,18 @@ export function DomainChecker({
         {domainMode === "preset" ? (
           <>
             <input
-              type="text"
-              placeholder="mysite"
-              value={presetDomain.replace(/\.(xmit\.dev|madethis\.site)$/, "")}
-              onInput={(e) => {
-                const subdomain = (e.target as HTMLInputElement).value;
-                setPresetDomain(subdomain ? `${subdomain}.xmit.dev` : "");
-              }}
-              onChange={(e) => {
-                const subdomain = (e.target as HTMLInputElement).value;
-                setPresetDomain(subdomain ? `${subdomain}.xmit.dev` : "");
-              }}
-              onKeyUp={(e) => {
-                const subdomain = (e.target as HTMLInputElement).value;
-                setPresetDomain(subdomain ? `${subdomain}.xmit.dev` : "");
-              }}
-              style={{ width: "10em", marginRight: "4px" }}
+              type="text" aria-label="Subdomain" placeholder="mysite"
+              value={presetLabel(presetDomain)}
+              onInput={e => setPresetDomain(e.currentTarget.value ? e.currentTarget.value + suffix : "")}
             />
-            <select
-              value={
-                presetDomain.endsWith(".madethis.site")
-                  ? ".madethis.site"
-                  : ".xmit.dev"
-              }
-              onChange={(e) => {
-                const suffix = (e.target as HTMLSelectElement).value;
-                const subdomain = presetDomain.replace(
-                  /\.(xmit\.dev|madethis\.site)$/,
-                  "",
-                );
-                setPresetDomain(subdomain ? `${subdomain}${suffix}` : "");
-              }}
-              style={{ width: "auto" }}
-            >
-              <option value=".xmit.dev">.xmit.dev</option>
-              <option value=".madethis.site">.madethis.site</option>
+            <select aria-label="Free domain suffix" value={suffix} onChange={e => setSuffix(e.currentTarget.value)}>
+              {freeDomainSuffixes.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </>
         ) : (
           <input
             type="text"
+            aria-label="Custom domain name"
             placeholder="example.com"
             value={domain}
             onInput={(e) => setDomain((e.target as HTMLInputElement).value)}
@@ -246,19 +240,19 @@ export function DomainChecker({
         )}
       </p>
       {showDomainError && (
-        <p style={{ color: "#f00" }}>⚠ {domainValidation.error}</p>
+        <p class="files-error">⚠ {domainValidation.error}</p>
       )}
       {checkingDomain && trimmedDomain && (
-        <p style={{ color: "#999" }}>🔍 Checking domain status…</p>
+        <p class="domain-pending">🔍 Checking domain status…</p>
       )}
       {!checkingDomain && domainStatus === "Available" && (
-        <p style={{ color: "#0a0" }}>✓ Available</p>
+        <p class="domain-available">✓ Available</p>
       )}
       {!checkingDomain && domainStatus === "Taken" && (
-        <p style={{ color: "#f90" }}>⚠ Taken</p>
+        <p class="domain-taken">⚠ Taken</p>
       )}
       {!checkingDomain && domainStatus === "AlreadyPresent" && (
-        <p style={{ color: "#0af" }}>ℹ Already deployed</p>
+        <p class="domain-present">ℹ Already deployed</p>
       )}
     </>
   );

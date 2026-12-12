@@ -2,7 +2,7 @@ import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useEffect, useState } from "preact/hooks";
 import { Layout, useAccount } from "./nativeAdmin";
-import { DomainChecker, useDomainChecker } from "./domainChecker";
+import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChecker";
 import { request } from "./siteFilesApi";
 import { enroll, signin } from "./webauthn";
 
@@ -16,7 +16,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
   const checker = useDomainChecker();
   useEffect(() => {
     if (!domain) return;
-    if (/\.(xmit\.dev|madethis\.site)$/.test(domain)) checker.setPresetDomain(domain);
+    if (freeDomainSuffixes.some(s => domain.endsWith(s))) checker.setPresetDomain(domain);
     else { checker.setDomainMode("custom"); checker.setDomain(domain); }
   }, [domain]);
   async function create(event: SubmitEvent) {

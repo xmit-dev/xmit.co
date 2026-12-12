@@ -83,6 +83,7 @@ function Conversation({
                 message: message.trim() || undefined,
               }),
       });
+      window.dispatchEvent(new Event("xmit-tickets-changed"));
       if (method === "DELETE") {
         route(base);
         return;
@@ -232,6 +233,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
       setCreating(false);
       setTitle("");
       setMessage("");
+      window.dispatchEvent(new Event("xmit-tickets-changed"));
       route(base + "/" + result.id);
     } catch (e) {
       setError(String(e));
