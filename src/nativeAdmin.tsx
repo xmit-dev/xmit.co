@@ -205,34 +205,54 @@ export function NativeAdmin() {
               </div>
             ))}
             {!account.data.teams.length && <p>Create or join a team to publish your first site.</p>}
-            {account.data.canWrite && <form class="files-actions" onSubmit={(event) => {
-              event.preventDefault();
-              void authorize(async () => {
-                await request("/api/web/account/teams", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ name: teamName }),
-                });
-                setTeamName("");
-              });
-            }}>
-              <label>New team name{" "}<input value={teamName} required maxLength={512} onInput={(event) => setTeamName(event.currentTarget.value)} /></label>
-              <button class="add" type="submit" disabled={busy}>Create team</button>
-            </form>}
-            {account.data.canWrite && <form class="files-actions" onSubmit={(event) => {
-              event.preventDefault();
-              void authorize(async () => {
-                await request("/api/web/account/invitations", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ code: inviteCode }),
-                });
-                setInviteCode("");
-              });
-            }}>
-              <label>Invitation code{" "}<input value={inviteCode} required maxLength={26} onInput={(event) => setInviteCode(event.currentTarget.value)} /></label>
-              <button class="add" type="submit" disabled={busy}>Join team</button>
-            </form>}
+            {account.data.canWrite && (
+              <div class="team-actions">
+                <form onSubmit={(event) => {
+                  event.preventDefault();
+                  void authorize(async () => {
+                    await request("/api/web/account/teams", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ name: teamName }),
+                    });
+                    setTeamName("");
+                  });
+                }}>
+                  <label for="new-team-name">New team name</label>
+                  <input
+                    id="new-team-name"
+                    value={teamName}
+                    required
+                    maxLength={512}
+                    onInput={(event) => setTeamName(event.currentTarget.value)}
+                  />
+                  <button type="submit" disabled={busy}>Create team</button>
+                </form>
+                <form onSubmit={(event) => {
+                  event.preventDefault();
+                  void authorize(async () => {
+                    await request("/api/web/account/invitations", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ code: inviteCode }),
+                    });
+                    setInviteCode("");
+                  });
+                }}>
+                  <label for="team-invitation-code">Invitation code</label>
+                  <input
+                    id="team-invitation-code"
+                    value={inviteCode}
+                    required
+                    maxLength={26}
+                    spellcheck={false}
+                    autoCapitalize="none"
+                    onInput={(event) => setInviteCode(event.currentTarget.value)}
+                  />
+                  <button type="submit" disabled={busy}>Join team</button>
+                </form>
+              </div>
+            )}
           </section>
         </>
       )}
