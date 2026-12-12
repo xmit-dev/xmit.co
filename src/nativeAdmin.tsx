@@ -25,6 +25,14 @@ export function Layout({ children }: { children: ComponentChildren }) {
   );
 }
 
+function TeamMembersSummary({ team }: { team: string }) {
+  const roster = useResource(team, async (signal): Promise<{members: Item[]}> =>
+    (await request(`/api/web/account/teams/${encodeURIComponent(team)}/members`, { signal })).json());
+  if (!roster) return <p role="status">Loading members…</p>;
+  if ("error" in roster) return <p role="alert">{roster.error.message}</p>;
+  return <p><strong>Members</strong>{" "}{roster.data.members.map(m => m.name || `User #${m.id}`).join(", ")}</p>;
+}
+
 export function Sites({ team }: { team: string }) {
   const data = useResource(
     team,
@@ -190,6 +198,8 @@ export function NativeAdmin() {
             {account.data.teams.map(({ id, name }) => (
               <div key={id} class="team-summary">
                 <h3><Link href={`/admin/team/${id}`}>{name || `Team #${id}`}</Link></h3>
+                <TeamMembersSummary team={id} />
+                <strong>Sites</strong>
                 <Sites team={id} />
                 {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
               </div>
