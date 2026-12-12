@@ -56,8 +56,7 @@ export function Sites({ team }: { team: string }) {
     <ul class="emoji-list">
       {data.data.map((site) => (
         <li key={site.id} data-emoji="🌐">
-          <Link href={`/admin/site/${site.id}`}>{site.name || `Site #${site.id}`}</Link>{" · "}
-          <Link href={`/admin/site/${site.id}/files`}>Files</Link>
+          <Link href={`/admin/site/${site.id}`}>{site.name || `Site #${site.id}`}</Link>
         </li>
       ))}
     </ul>
