@@ -3,7 +3,7 @@ import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Footer } from "./footer.tsx";
-import { title } from "./header.tsx";
+import { Header } from "./header.tsx";
 import {
   downloadFile,
   FilesError,
@@ -135,6 +135,7 @@ function FileWorkspace({
   const [selection, setSelection] = useState("");
   const [current, setCurrent] = useState(upload);
   const [newName, setNewName] = useState("");
+  const [firstPage, setFirstPage] = useState("<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<title>My website</title>\n<h1>Hello, world!</h1>\n</html>\n");
   const [folderRetry, setFolderRetry] = useState(0);
   const [fileRetry, setFileRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
@@ -448,7 +449,20 @@ function FileWorkspace({
           </div>
         </section>
         <section aria-label="File editor">
-          {selection ? (
+          {!hasVersion && !selection ? (
+            <form onSubmit={async (event) => {
+              event.preventDefault();
+              if (await save(new Map([["index.html", new Blob([firstPage])]]), "create")) setSelection("index.html");
+            }}>
+              <h2>Your first page</h2>
+              <label>index.html<textarea spellcheck={false} disabled={busy} value={firstPage} onInput={(event) => {
+                setFirstPage(event.currentTarget.value);
+                setDirty(true);
+                delete operations.current.create;
+              }} /></label>
+              <button class="add" type="submit" disabled={!canWrite}>Save first upload</button>
+            </form>
+          ) : selection ? (
             <>
               <div class="files-editor-heading">
                 <code>{selection}</code>
@@ -521,18 +535,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
   }
   return (
     <div class="with-header">
-      <header>
-        <div class="header-left">
-          <h1>
-            <Link href="/">{title}</Link>
-          </h1>
-        </div>
-        <nav>
-          <Link href="/admin" activeClassName="header-active">
-            🛠 admin
-          </Link>
-        </nav>
-      </header>
+      <Header />
       <main class="site-files">
         <div class="breadcrumb">
           <Link href={`/admin/site/${id}`}>

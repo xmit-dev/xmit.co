@@ -141,7 +141,7 @@ export function Home() {
                 !!account.data
               ) {
                 route(
-                  `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                  `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                 );
               }
             }}
@@ -162,7 +162,7 @@ export function Home() {
                       enroll()
                         .then(() =>
                           route(
-                            `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                            `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                           ),
                         )
                         .catch(logError)
@@ -176,7 +176,7 @@ export function Home() {
                       signin()
                         .then(() =>
                           route(
-                            `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                            `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                           ),
                         )
                         .catch(logError)

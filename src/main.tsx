@@ -1,4 +1,6 @@
 import { render } from "preact";
 import { App } from "./app.tsx";
 
-render(<App />, document.getElementById("app")!);
+import { AccountProvider } from "./account";
+
+render(<AccountProvider><App /></AccountProvider>, document.getElementById("app")!);
