@@ -118,12 +118,14 @@ button,
   font-size: 0.9rem;
 }
 
-nav a {
+nav a,
+header nav .nav-action {
   outline: none;
   background-color: transparent;
 }
 
-nav a:hover {
+nav a:hover,
+header nav .nav-action:hover {
   background-color: #222;
 }
 
@@ -978,5 +980,6 @@ a.button:hover {
 }
 
 .team-summary { margin-bottom: 1.5em; }
-header nav .nav-action { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+header nav .nav-action { font-family: inherit; }
+header nav :is(a, .nav-action):focus-visible { outline: 2px solid currentColor; }
 header nav { flex-wrap: wrap; }
