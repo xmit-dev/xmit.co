@@ -976,3 +976,7 @@ a.button:hover {
   cursor: default;
   opacity: 0.5;
 }
+
+.team-summary { margin-bottom: 1.5em; }
+header nav .nav-action { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+header nav { flex-wrap: wrap; }

@@ -1,5 +1,6 @@
 import { signal } from "@preact/signals";
 import Router, { Route } from "preact-router";
+import { NewSite } from "./newSite";
 import { Home } from "./home";
 import { Docs } from "./docs";
 import { Analytics } from "./analytics";
@@ -39,6 +40,7 @@ export function App() {
         <Route path="/signin/:url" component={NativePreview} />
         <Route path="/docs" component={Docs} />
         <Route path="/admin" component={NativeAdmin} />
+        <Route path="/admin/new" component={NewSite} />
         <Route path="/admin/user" component={NativeProfile} />
         <Route path="/admin/team/:id" component={NativeTeamSettings} />
         <Route path="/admin/site/:id" component={NativeSiteSettings} />

@@ -1,7 +1,7 @@
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
-import { ApiKeys, Layout } from "./nativeAdmin.tsx";
+import { Sites, ApiKeys, Layout } from "./nativeAdmin.tsx";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, request } from "./siteFilesApi.ts";
 import { signin } from "./webauthn.tsx";
@@ -605,13 +605,16 @@ export function NativeTeamSettings({ id }: { id: string }) {
       <p class="breadcrumb">
         <Link href="/admin">← Admin</Link>
       </p>
-      <h1>Team #{id}</h1>
+      <h1><span class="icon">🏭</span>{state && "data" in state && state.data.name || `Team #${id}`}</h1>
       {!state ? (
         <p role="status">Loading team…</p>
       ) : "error" in state ? (
         <Unavailable error={state.error} retry={reload} />
       ) : (
         <>
+          <section><h2><span class="icon">🌐</span>Sites</h2><Sites team={id} />
+            {state.data.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
+          </section>
           <SettingsForm
             key={id}
             endpoint={endpoint}

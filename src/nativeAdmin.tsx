@@ -3,86 +3,29 @@ import type { ComponentChildren } from "preact";
 import { Link } from "preact-router/match";
 import { useEffect, useState } from "preact/hooks";
 import { Footer } from "./footer.tsx";
-import { title } from "./header.tsx";
+import { Header } from "./header.tsx";
+import { useAccount } from "./account.tsx";
+export { useAccount } from "./account.tsx";
 import { useResource } from "./siteFiles.tsx";
-import { FilesError, request } from "./siteFilesApi.ts";
-import { accountChanges, enroll, signin, signout } from "./webauthn.tsx";
+import { request } from "./siteFilesApi.ts";
+import { enroll, signin } from "./webauthn.tsx";
 
 interface Item {
   id: string;
   name: string;
 }
 
-interface Account {
-  name: string;
-  teams: Item[];
-  canWrite: boolean;
-  support: boolean;
-}
-
 export function Layout({ children }: { children: ComponentChildren }) {
   return (
     <div class="with-header">
-      <header>
-        <div class="header-left">
-          <h1>
-            <Link href="/">{title}</Link>
-          </h1>
-        </div>
-        <nav>
-          <Link href="/admin" activeClassName="header-active">
-            🛠 admin
-          </Link>
-          <Link href="/analytics" activeClassName="header-active">Analytics</Link>
-          <Link href="/support" activeClassName="header-active">Support</Link>
-        </nav>
-      </header>
+      <Header />
       <main>{children}</main>
       <Footer />
     </div>
   );
 }
 
-export function useAccount() {
-  const [revision, setRevision] = useState(0);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const refresh = () => setRevision(n => n + 1);
-    accountChanges.addEventListener("message", refresh);
-    window.addEventListener("xmit-account-change", refresh);
-    return () => {
-      accountChanges.removeEventListener("message", refresh);
-      window.removeEventListener("xmit-account-change", refresh);
-    };
-  }, []);
-  const account = useResource(
-    String(revision),
-    async (signal): Promise<Account | null> => {
-      try {
-        return await (await request("/api/web/account", { signal })).json();
-      } catch (error) {
-        if (error instanceof FilesError && error.status === 401) return null;
-        throw error;
-      }
-    },
-  );
-  async function authorize(action: () => Promise<void>) {
-    setBusy(true);
-    setMessage("");
-    try {
-      await action();
-      setRevision((value) => value + 1);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { account, busy, message, authorize };
-}
-
-function Sites({ team }: { team: string }) {
+export function Sites({ team }: { team: string }) {
   const data = useResource(
     team,
     async (signal): Promise<Item[]> =>
@@ -102,13 +45,11 @@ function Sites({ team }: { team: string }) {
       </p>
     );
   return (
-    <ul>
+    <ul class="emoji-list">
       {data.data.map((site) => (
-        <li key={site.id}>
-          <Link href={`/admin/site/${site.id}/files`}>
-            {site.name || `Site #${site.id}`}
-          </Link>{" "}
-          <Link href={`/admin/site/${site.id}`}>Site settings</Link>
+        <li key={site.id} data-emoji="🌐">
+          <Link href={`/admin/site/${site.id}`}>{site.name || `Site #${site.id}`}</Link>{" · "}
+          <Link href={`/admin/site/${site.id}/files`}>Files</Link>
         </li>
       ))}
     </ul>
@@ -218,8 +159,6 @@ export function ApiKeys({ endpoint = "/api/web/account/keys", canWrite = true }:
 
 export function NativeAdmin() {
   const { account, busy, message, authorize } = useAccount();
-  const [team, setTeam] = useState("");
-  const [showKeys, setShowKeys] = useState(false);
   const [teamName, setTeamName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   return (
@@ -243,55 +182,28 @@ export function NativeAdmin() {
       ) : (
         <>
           <section>
-            <button
-              disabled={busy}
-              onClick={() => {
-                setTeam("");
-                setShowKeys(false);
-                void authorize(signout);
-              }}
-            >
-              Sign out
-            </button>
-            <button
-              aria-expanded={showKeys}
-              onClick={() => setShowKeys(!showKeys)}
-            >
-              API keys
-            </button>
-            <Link href="/admin/user">Account settings</Link>
-            {account.data.support && <p><Link href="/helpdesk">Helpdesk</Link></p>}
-            <h2>Teams</h2>
-            {!account.data.teams.length && (
-              <p>
-                <em>Your account has no teams.</em>
-              </p>
-            )}
-            <ul>
-              {account.data.teams.map(({ id, name }) => (
-                <li key={id}>
-                  <button
-                    aria-expanded={team === id}
-                    onClick={() => setTeam(team === id ? "" : id)}
-                  >
-                    {name || `Team #${id}`}
-                  </button>{" "}
-                  <Link href={`/admin/team/${id}`}>Team settings</Link>
-                  {team === id && <Sites team={id} />}
-                </li>
-              ))}
-            </ul>
+            <h2><span class="icon">👤</span>{account.data.name || "Your account"}</h2>
+            <p><Link href="/admin/user">Manage profile, API keys and web passkeys</Link></p>
+          </section>
+          <section>
+            <h2><span class="icon">🏭</span>Teams</h2>
+            {account.data.teams.map(({ id, name }) => (
+              <div key={id} class="team-summary">
+                <h3><Link href={`/admin/team/${id}`}>{name || `Team #${id}`}</Link></h3>
+                <Sites team={id} />
+                {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
+              </div>
+            ))}
+            {!account.data.teams.length && <p>Create or join a team to publish your first site.</p>}
             {account.data.canWrite && <form class="files-actions" onSubmit={(event) => {
               event.preventDefault();
               void authorize(async () => {
-                const result = await request("/api/web/account/teams", {
+                await request("/api/web/account/teams", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ name: teamName }),
                 });
-                const created: Item = await result.json();
                 setTeamName("");
-                setTeam(created.id);
               });
             }}>
               <label>New team name{" "}<input value={teamName} required maxLength={512} onInput={(event) => setTeamName(event.currentTarget.value)} /></label>
@@ -312,7 +224,6 @@ export function NativeAdmin() {
               <button class="add" type="submit" disabled={busy}>Join team</button>
             </form>}
           </section>
-          {showKeys && <ApiKeys canWrite={account.data.canWrite} />}
         </>
       )}
       {message && (
