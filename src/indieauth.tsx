@@ -2,11 +2,12 @@ import { useContext, useEffect, useState } from "preact/hooks";
 import { loadSession, logError, StateCtx } from "./app.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
+import { nativeMode } from "./deployment.ts";
 import { signin } from "./webauthn.tsx";
 import { decoder, encoder } from "./utils.ts";
 
 // The IndieAuth issuer, matching the backend metadata document.
-const ISSUER = `https://${location.host}/`;
+const ISSUER = `${location.origin}/`;
 
 interface AuthRequest {
   clientId: string;
@@ -50,6 +51,7 @@ interface ResolvedSite {
   name: string;
   me: string;
   owned: boolean;
+  signedIn?: boolean;
 }
 
 async function resolveMe(me: string): Promise<ResolvedSite> {
@@ -60,10 +62,17 @@ async function resolveMe(me: string): Promise<ResolvedSite> {
     const body = (await resp.text()).trim();
     throw new Error(body || "This address isn't an xmit site.");
   }
-  const m = decoder.decode(
-    new Uint8Array(await resp.arrayBuffer()),
-  ) as Map<number, any>;
-  return { siteID: m.get(1), name: m.get(2), me: m.get(3), owned: m.get(4) };
+  const m = decoder.decode(new Uint8Array(await resp.arrayBuffer())) as Map<
+    number,
+    any
+  >;
+  return {
+    siteID: m.get(1),
+    name: m.get(2),
+    me: m.get(3),
+    owned: m.get(4),
+    signedIn: m.get(5),
+  };
 }
 
 // mintCode asks the backend for a single-use authorization code. The session
@@ -86,9 +95,10 @@ async function mintCode(site: ResolvedSite, req: AuthRequest): Promise<string> {
     const body = await resp.text();
     throw new Error(body.trim() || `${resp.status}`);
   }
-  const m = decoder.decode(
-    new Uint8Array(await resp.arrayBuffer()),
-  ) as Map<number, any>;
+  const m = decoder.decode(new Uint8Array(await resp.arrayBuffer())) as Map<
+    number,
+    any
+  >;
   return m.get(1);
 }
 
@@ -197,7 +207,7 @@ export function IndieAuthConsent() {
   const clientHost = hostOf(req!.clientId);
   const identity = site.me.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const scopes = req!.scope.split(/\s+/).filter(Boolean);
-  const signedIn = session?.uid !== undefined;
+  const signedIn = nativeMode ? site.signedIn : session?.uid !== undefined;
 
   return (
     <div class="with-header">

@@ -1,3 +1,4 @@
+import { previewTarget } from "./preview.ts";
 import { route } from "preact-router";
 import { useContext } from "preact/hooks";
 import {
@@ -205,18 +206,18 @@ export function Home() {
 }
 
 export function AuthRequired({ url }: { url: string }) {
-  const u = new URL(url);
-  const match = u.hostname.match("^(\\d+)\\.(\\d+)*");
-  if (!match) {
+  const preview = previewTarget(url);
+  const state = useContext(StateCtx).value;
+  const uploadID = Number(preview?.upload);
+  const siteID = Number(preview?.site);
+  if (!preview || !Number.isSafeInteger(uploadID) || !Number.isSafeInteger(siteID)) {
     return (
       <main class="home">
-        <h1>Unsupported URL</h1>
+        <h1>Unsupported preview URL</h1>
       </main>
     );
   }
-  const uploadID = Number(match[1]);
-  const siteID = Number(match[2]);
-  const state = useContext(StateCtx).value;
+  const u = preview.target;
   const session = loadSession(state);
   const uid = session?.uid;
   if (uid !== undefined) {
@@ -254,11 +255,7 @@ export function AuthRequired({ url }: { url: string }) {
         <p>
           You must{" "}
           <button
-            onClick={() =>
-              signin()
-                .then(() => route("/admin"))
-                .catch(logError)
-            }
+            onClick={() => signin().catch(logError)}
           >
             sign in
           </button>

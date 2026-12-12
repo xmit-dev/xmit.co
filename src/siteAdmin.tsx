@@ -1,6 +1,8 @@
+import { previewURL } from "./preview.ts";
+import { filesMode } from "./deployment.ts";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useContext } from "preact/hooks";
+import { useContext, useEffect } from "preact/hooks";
 import { dateTime, nameAndID, SettingsView } from "./admin.tsx";
 import {
   getPendingCreates,
@@ -20,7 +22,7 @@ import {
 import { EditableText } from "./editableText.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
-import { Site, Team, TeamLabel, teamLabelText, Upload } from "./models.tsx";
+import { Site, Team, TeamLabel, teamLabelText } from "./models.tsx";
 import { u8eq } from "./utils.ts";
 
 // Spinner component for pending mutations
@@ -42,11 +44,6 @@ function shortHexHash(hash: Uint8Array | undefined) {
   );
 }
 
-const ourHost = window.location.host;
-function previewURL(upload: Upload) {
-  return `https://${upload.id}.${upload.siteID || 0}.${ourHost}/`;
-}
-
 function UploadList({
   site,
   deployedBundleID,
@@ -59,6 +56,11 @@ function UploadList({
   const state = useContext(StateCtx).value;
   // Subscribe to pending mutations for reactivity
   void pendingMutations.value;
+
+  useEffect(() => {
+    const target = /^#(upload-\d+)$/.exec(window.location.hash)?.[1];
+    if (target) document.getElementById(target)?.scrollIntoView({ block: "center" });
+  }, []);
 
   if (uploadIDs.length === 0) {
     return (
@@ -84,10 +86,13 @@ function UploadList({
         const pending = isPending(uploadKey);
 
         return (
-          <li key={upload.id || 0} class={deleting ? "deleting" : pending ? "pending" : ""}>
-            <a href={previewURL(upload)} target="_blank">
+          <li key={upload.id || 0} id={`upload-${upload.id}`} class={deleting ? "deleting" : pending ? "pending" : ""}>
+            <a href={previewURL(upload.siteID || site.id || 0, upload.id || 0)} target="_blank">
               {upload.id} ({shortHexHash(upload.bundle)})
             </a>{" "}
+            {filesMode && (
+              <><Link href={`/admin/site/${site.id}/files?upload=${upload.id}`}>browse files</Link>{" "}</>
+            )}
             {isDeployed ? (
               <span class="live">live</span>
             ) : (
@@ -160,7 +165,7 @@ function LaunchList({
 
         return (
           <li key={launch.id || 0} class={pending ? "pending" : ""}>
-            <a href={previewURL(upload)} target="_blank">
+            <a href={previewURL(upload.siteID || site.id || 0, upload.id || 0)} target="_blank">
               Upload {launch.uploadID} ({shortHexHash(upload?.bundle)})
             </a>{" "}
             {isDeployed ? (
@@ -400,6 +405,7 @@ function SiteAdminBody({ site }: { site: Site }) {
         <h2>
           <span class="icon">📤</span>Uploads
         </h2>
+        {filesMode && <p><Link href={`/admin/site/${siteID}/files`}>📁 Browse and edit files</Link></p>}
         <UploadList
           site={site}
           uploadIDs={uploadIDs}

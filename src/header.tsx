@@ -9,6 +9,7 @@ import {
   Session,
   StateCtx,
 } from "./app.tsx";
+import { nativeMode } from "./deployment.ts";
 import { enroll, signin, signout } from "./webauthn.tsx";
 
 let pendingRedirect: string | null = null;
@@ -70,7 +71,9 @@ export function Header({ session }: { session?: Session }) {
             )}
           </Link>
         )}
-        {!ready ? null : uid !== undefined ? (
+        {nativeMode ? (
+          <Link activeClassName="header-active" href="/admin">🛠 admin</Link>
+        ) : !ready ? null : uid !== undefined ? (
           <>
             <Match path="/admin/:rest*">
               {({ matches }: { matches: boolean }) => (

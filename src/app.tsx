@@ -4,6 +4,7 @@ import Router, { Route } from "preact-router";
 import "preact/debug";
 import Sockette from "sockette";
 import { Admin, TeamAdmin, UserAdmin } from "./admin.tsx";
+import { NativeSupport } from "./nativeSupport";
 import { Analytics } from "./analytics.tsx";
 import "./app.css";
 import { Docs } from "./docs.tsx";
@@ -24,13 +25,20 @@ import {
   User,
   UserSettings,
 } from "./models.tsx";
+import { filesMode, nativeMode } from "./deployment.ts";
+import { NativeAdmin, NativePreview } from "./nativeAdmin.tsx";
+import { NativeProfile, NativeProvideKey } from "./nativeIdentity.tsx";
+import { NativeSiteSettings, NativeTeamSettings } from "./nativeSettings.tsx";
 import { ProvideKey } from "./provideKey.tsx";
 import { SiteAdmin } from "./siteAdmin.tsx";
+import { SiteFiles } from "./siteFiles.tsx";
 import { Support, Helpdesk } from "./support.tsx";
 import { decoder, encoder } from "./utils.ts";
 
 export const reconnectChannel = new BroadcastChannel("reconnect");
-new BroadcastChannel("reconnect").onmessage = connect;
+new BroadcastChannel("reconnect").onmessage = () => {
+  if (!nativeMode && !fileRoute(window.location.pathname)) connect();
+};
 
 const state = signal<State>({
   ready: false,
@@ -580,25 +588,44 @@ function ingestMessage(state: State, msg: Map<number, any>): State {
 }
 
 function connect() {
-  const previous = state.value.sock;
+  const previous = state.peek().sock;
   if (previous !== undefined) {
     previous.close();
   }
   const sock = new Sockette(`wss://${window.location.host}/api/web/socket`, {
     onerror: () => {
-      state.value = { ...state.value, ready: false };
+      if (state.peek().sock === sock) {
+        state.value = { ...state.value, ready: false };
+      }
     },
     onmessage: async (e) => {
       const msg = decoder.decode(
         new Uint8Array(await e.data.arrayBuffer()),
       ) as Map<number, any>;
-      state.value = ingestMessage(state.value, msg);
+      if (state.peek().sock === sock) state.value = ingestMessage(state.value, msg);
     },
   });
   state.value = { ...state.value, ready: false, root: {}, sock };
 }
 
-connect();
+function fileRoute(url: string) {
+  return filesMode && /^\/admin\/site\/[^/]+\/files(?:\/?[?#]|\/?$)/.test(url);
+}
+
+function syncConnection(url: string) {
+  if (nativeMode) return;
+  const current = state.peek();
+  if (fileRoute(url)) {
+    if (current.sock) {
+      state.value = { ...current, sock: undefined, root: {}, ready: false };
+      current.sock.close();
+    }
+  } else if (!current.sock) {
+    connect();
+  }
+}
+
+syncConnection(window.location.pathname);
 
 export function logError(msg: string | Error) {
   if (msg instanceof Error) {
@@ -752,20 +779,21 @@ export function App() {
   return (
     <StateCtx.Provider value={state}>
       <Errors />
-      <Router>
+      <Router onChange={({ url }) => syncConnection(url)}>
         <Route path="/" component={Home} />
-        <Route path="/signin/:url" component={AuthRequired} />
+        <Route path="/signin/:url" component={nativeMode ? NativePreview : AuthRequired} />
         <Route path="/docs" component={Docs} />
-        <Route path="/admin" component={Admin} />
-        <Route path="/admin/user" component={UserAdmin} />
-        <Route path="/admin/team/:id" component={TeamAdmin} />
-        <Route path="/admin/site/:id" component={SiteAdmin} />
+        <Route path="/admin" component={nativeMode ? NativeAdmin : Admin} />
+        <Route path="/admin/user" component={nativeMode ? NativeProfile : UserAdmin} />
+        <Route path="/admin/team/:id" component={nativeMode ? NativeTeamSettings : TeamAdmin} />
+        <Route path="/admin/site/:id" component={nativeMode ? NativeSiteSettings : SiteAdmin} />
+        {filesMode && <Route path="/admin/site/:id/files" component={SiteFiles} />}
         <Route path="/analytics" component={Analytics} />
-        <Route path="/support" component={Support} />
-        <Route path="/support/:id" component={Support} />
-        <Route path="/helpdesk" component={Helpdesk} />
-        <Route path="/helpdesk/:id" component={Helpdesk} />
-        <Route path="/provide-key/:id" component={ProvideKey} />
+        <Route path="/support" component={nativeMode ? NativeSupport : Support} />
+        <Route path="/support/:id" component={nativeMode ? NativeSupport : Support} />
+        <Route path="/helpdesk" component={nativeMode ? NativeSupport : Helpdesk} />
+        <Route path="/helpdesk/:id" component={nativeMode ? NativeSupport : Helpdesk} />
+        <Route path="/provide-key/:id" component={nativeMode ? NativeProvideKey : ProvideKey} />
         <Route path="/indieauth" component={IndieAuthConsent} />
         <Route path="/debug" component={Debug} />
       </Router>
