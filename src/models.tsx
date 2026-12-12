@@ -1,18 +1,3 @@
-import Sockette from "sockette";
-
-export interface Node {
-  value?: any;
-  children?: Map<any, Node>;
-}
-
-export interface State {
-  ready: boolean;
-  root: Node;
-  errors: string[];
-  updates: [any, any][] | null;
-  sock?: Sockette;
-}
-
 export interface SiteSettings {
   publishInstantly: boolean | undefined;
   password: string | undefined;
@@ -77,11 +62,11 @@ export interface Team {
   defaultSettings: SiteSettings | undefined;
 }
 
-export function teamLabelPrefix(id: number): string {
+export function teamLabelPrefix(id: number | string): string {
   return `Team #${id}: `;
 }
 
-export function teamLabelText(id: number, name?: string): string {
+export function teamLabelText(id: number | string, name?: string): string {
   return teamLabelPrefix(id) + (name || "unnamed");
 }
 

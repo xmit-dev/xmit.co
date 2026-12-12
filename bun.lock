@@ -9,7 +9,6 @@
         "cbor2": "^2.0.1",
         "preact": "^10.20.2",
         "preact-router": "^4.1.2",
-        "sockette": "^2.0.6",
         "tlds": "^1.261.0",
       },
       "devDependencies": {
@@ -342,8 +341,6 @@
     "rollup": ["rollup@4.14.1", "", { "dependencies": { "@types/estree": "1.0.5" }, "optionalDependencies": { "@rollup/rollup-android-arm-eabi": "4.14.1", "@rollup/rollup-android-arm64": "4.14.1", "@rollup/rollup-darwin-arm64": "4.14.1", "@rollup/rollup-darwin-x64": "4.14.1", "@rollup/rollup-linux-arm-gnueabihf": "4.14.1", "@rollup/rollup-linux-arm64-gnu": "4.14.1", "@rollup/rollup-linux-arm64-musl": "4.14.1", "@rollup/rollup-linux-powerpc64le-gnu": "4.14.1", "@rollup/rollup-linux-riscv64-gnu": "4.14.1", "@rollup/rollup-linux-s390x-gnu": "4.14.1", "@rollup/rollup-linux-x64-gnu": "4.14.1", "@rollup/rollup-linux-x64-musl": "4.14.1", "@rollup/rollup-win32-arm64-msvc": "4.14.1", "@rollup/rollup-win32-ia32-msvc": "4.14.1", "@rollup/rollup-win32-x64-msvc": "4.14.1", "fsevents": "2.3.3" }, "bin": { "rollup": "dist/bin/rollup" } }, "sha512-4LnHSdd3QK2pa1J6dFbfm1HN0D7vSK/ZuZTsdyUAlA6Rr1yTouUTL13HaDOGJVgby461AhrNGBS7sCGXXtT+SA=="],
 
     "semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
-
-    "sockette": ["sockette@2.0.6", "", {}, "sha512-W6iG8RGV6Zife3Cj+FhuyHV447E6fqFM2hKmnaQrTvg3OydINV3Msj3WPFbX76blUlUxvQSMMMdrJxce8NqI5Q=="],
 
     "source-map": ["source-map@0.7.4", "", {}, "sha512-l3BikUxvPOcn5E74dZiq5BGsTb5yEwhaTSzccU6t4sDOH8NWJCstKO5QT2CvtFoK6F0saL7p9xHAqHOlCPJygA=="],
 

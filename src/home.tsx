@@ -1,20 +1,14 @@
 import { route } from "preact-router";
-import { useContext } from "preact/hooks";
-import {
-  loadSession,
-  loadSite,
-  loadUpload,
-  logError,
-  StateCtx,
-} from "./app.tsx";
+import { useAccount } from "./nativeAdmin";
+import { resourceResult } from "./siteFiles";
+import { logError } from "./app";
 import { DomainChecker, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { enroll, signin } from "./webauthn.tsx";
 
 export function Home() {
-  const state = useContext(StateCtx).value;
-  const session = loadSession(state);
+  const account = resourceResult(useAccount().account);
   const hasCredentials = navigator.credentials !== undefined;
   const domainState = useDomainChecker();
 
@@ -50,7 +44,7 @@ export function Home() {
 
   return (
     <div class="with-header">
-      <Header session={session} />
+      <Header />
       <main>
         <h1>
           <span class="icon">👋</span>Welcome to xmit!
@@ -94,13 +88,13 @@ export function Home() {
             <span class="icon">💬</span>Chat with us
           </h2>
           <p>Questions? Need help? We're here for you.</p>
-          {session?.uid !== undefined ? (
+          {!!account.data ? (
             <p>
               <button type="button" onClick={() => route("/support")}>
                 💬 Support
               </button>
             </p>
-          ) : state.ready ? (
+          ) : account.data !== undefined || !!account.error ? (
             <p>
               <button
                 type="button"
@@ -144,7 +138,7 @@ export function Home() {
               }
               if (
                 domainState.domainStatus !== "Taken" &&
-                session?.uid !== undefined
+                !!account.data
               ) {
                 route(
                   `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
@@ -156,11 +150,11 @@ export function Home() {
             {!domainState.checkingDomain &&
               domainState.domainStatus !== "Taken" &&
               domainState.trimmedDomain &&
-              (session?.uid !== undefined ? (
+              (!!account.data ? (
                 <p>
                   <button type="submit">🚀 Launch</button>
                 </p>
-              ) : state.ready ? (
+              ) : account.data !== undefined || !!account.error ? (
                 <p>
                   <button
                     type="button"
@@ -201,75 +195,5 @@ export function Home() {
       </main>
       <Footer />
     </div>
-  );
-}
-
-export function AuthRequired({ url }: { url: string }) {
-  const u = new URL(url);
-  const match = u.hostname.match("^(\\d+)\\.(\\d+)*");
-  if (!match) {
-    return (
-      <main class="home">
-        <h1>Unsupported URL</h1>
-      </main>
-    );
-  }
-  const uploadID = Number(match[1]);
-  const siteID = Number(match[2]);
-  const state = useContext(StateCtx).value;
-  const session = loadSession(state);
-  const uid = session?.uid;
-  if (uid !== undefined) {
-    const site = loadSite(state, siteID);
-    if (!site) {
-      return (
-        <main class="home">
-          <h1>🛑 Not authorized</h1>
-        </main>
-      );
-    }
-    const bundle = loadUpload(state, siteID, uploadID)?.bundle;
-    if (!bundle) {
-      return (
-        <main class="home">
-          <h1>😢 Bundle not found</h1>
-        </main>
-      );
-    }
-    const bundleHex = Array.from(bundle)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    u.search = `?:${bundleHex}:${u.search.length > 0 ? u.search.substring(1) : ""}`;
-    window.location.href = u.toString();
-    return (
-      <main class="home">
-        <h1>Redirecting…</h1>
-      </main>
-    );
-  }
-  if (state.ready) {
-    return (
-      <main class="home">
-        <h1>🔐 Authentication required</h1>
-        <p>
-          You must{" "}
-          <button
-            onClick={() =>
-              signin()
-                .then(() => route("/admin"))
-                .catch(logError)
-            }
-          >
-            sign in
-          </button>
-          to access <code>{url}</code>
-        </p>
-      </main>
-    );
-  }
-  return (
-    <main class="home">
-      <h1>Loading…</h1>
-    </main>
   );
 }

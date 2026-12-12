@@ -16,7 +16,6 @@
     "cbor2": "^2.0.1",
     "preact": "^10.20.2",
     "preact-router": "^4.1.2",
-    "sockette": "^2.0.6",
     "tlds": "^1.261.0"
   },
   "devDependencies": {

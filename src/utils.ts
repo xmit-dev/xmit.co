@@ -17,3 +17,14 @@ export const encoder = { encode: (v: unknown) => encode(v) };
 export const decoder = {
   decode: (v: Uint8Array) => decode(v, { preferMap: true }),
 };
+
+export function mapFields(
+  v: Map<any, any> | Record<string, any>,
+  mapping: Record<string, number>,
+): Record<string, any> {
+  const r: Record<string, any> = {};
+  for (const [k, i] of Object.entries(mapping)) {
+    r[k] = v instanceof Map ? v.get(i) : v[i];
+  }
+  return r;
+}

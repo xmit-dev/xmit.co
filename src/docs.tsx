@@ -1,7 +1,9 @@
 import { Link } from "preact-router/match";
-import { useContext, useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import tlds from "tlds";
-import { loadSession, loadTeam, loadUser, logError, StateCtx } from "./app.tsx";
+import { logError } from "./app";
+import { useAccount } from "./nativeAdmin";
+import { resourceResult } from "./siteFiles";
 import { DomainChecker, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
@@ -23,7 +25,7 @@ function getInitialParams() {
   const params = new URLSearchParams(window.location.search);
   return {
     domain: params.get("domain") || "",
-    team: params.get("team") ? Number(params.get("team")) : undefined,
+    team: params.get("team") ? params.get("team")! : undefined,
     deploy: (params.get("deploy") as "onclebob" | "cli") || "onclebob",
     install: params.get("install") || "brew",
     configTab: params.get("configTab") || "404",
@@ -32,15 +34,11 @@ function getInitialParams() {
 }
 
 export function Docs() {
-  const state = useContext(StateCtx).value;
-  const session = loadSession(state);
-  const uid = session?.uid;
-  const user = uid !== undefined ? loadUser(state, uid) : undefined;
-  const teamIDs = user?.teams ? Array.from(user.teams.keys()) : [];
-  teamIDs.sort((a, b) => b - a);
-
+  const account = resourceResult(useAccount().account);
+  const teams = account.data?.teams || [];
+  const teamIDs = teams.map(team => team.id).sort((a,b) => Number(b) - Number(a));
   const initialParams = useRef(getInitialParams());
-  const [selectedTeamID, setSelectedTeamID] = useState<number | undefined>(
+  const [selectedTeamID, setSelectedTeamID] = useState<string | undefined>(
     initialParams.current.team,
   );
   const [installTab, setInstallTab] = useState<string>(
@@ -119,7 +117,7 @@ export function Docs() {
   ]);
 
   // Check if we're still loading (state not ready yet)
-  const isLoading = !state.ready;
+  const isLoading = account.data === undefined && !account.error;
 
   const teamNumber = selectedTeamID || 42;
 
@@ -173,7 +171,7 @@ export function Docs() {
 
   return (
     <div class="with-header">
-      <Header session={session} />
+      <Header />
       <main className="docs">
         <h1>
           <span className="icon">📚</span>Documentation
@@ -189,7 +187,7 @@ export function Docs() {
           <div className="section">
             <p>Loading…</p>
           </div>
-        ) : uid === undefined ? (
+        ) : !account.data ? (
           <div className="section">
             <p>
               Please sign up or sign in to view all instructions, tailored to
@@ -210,8 +208,8 @@ export function Docs() {
               </h2>
               {teamIDs.length > 0 ? (
                 <>
-                  {teamIDs.map((teamID: number) => {
-                    const team = loadTeam(state, teamID);
+                  {teamIDs.map((teamID: string) => {
+                    const team = teams.find(team => team.id === teamID);
                     return (
                       <p key={teamID}>
                         <label>
@@ -247,7 +245,7 @@ export function Docs() {
             </h2>
             {isLoading ? (
               <p>Loading…</p>
-            ) : uid === undefined ? (
+            ) : !account.data ? (
               <p>Please sign up or sign in to view all instructions.</p>
             ) : (
               <>

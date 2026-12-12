@@ -1,13 +1,21 @@
-import { reconnectChannel } from "./app.tsx";
+export const accountChanges = new BroadcastChannel("xmit-account-change");
+function accountChanged() {
+  accountChanges.postMessage(null);
+  window.dispatchEvent(new Event("xmit-account-change"));
+}
 import { encoder } from "./utils.ts";
 
 export async function enroll() {
   const userName = `From ${new Date().toISOString().replace(/\....Z$/, "Z")}`;
   const userID = new TextEncoder().encode(userName);
 
+  const challengeResponse = await fetch("/api/web/authn/challenge");
+  if (!challengeResponse.ok) throw new Error("Could not get enrollment challenge");
+  const challenge = await challengeResponse.arrayBuffer();
+
   const creds = (await navigator.credentials.create({
     publicKey: {
-      challenge: new Uint8Array(16),
+      challenge,
       rp: {
         name: window.location.hostname,
         id: window.location.hostname,
@@ -40,6 +48,7 @@ export async function enroll() {
       new Map<number, any>([
         [1, id],
         [2, new Uint8Array(attestationObject)],
+        [3, new Uint8Array(response.clientDataJSON)],
       ]),
     ),
   });
@@ -47,7 +56,7 @@ export async function enroll() {
     const body = await resp.text();
     throw new Error(`Could not enroll: ${body}`);
   }
-  reconnectChannel.postMessage(undefined);
+  accountChanged();
 }
 
 export async function signin() {
@@ -87,14 +96,14 @@ export async function signin() {
     const body = await resp.text();
     throw new Error(`Could not sign in: ${body}`);
   }
-  reconnectChannel.postMessage(undefined);
+  accountChanged();
 }
 
 export async function signout() {
-  const resp = await fetch("/api/web/authn/signout");
+  const resp = await fetch("/api/web/authn/signout", { method: "POST" });
   if (resp.status != 200) {
     const body = await resp.text();
     throw new Error(`Could not sign out: ${body}`);
   }
-  reconnectChannel.postMessage(undefined);
+  accountChanged();
 }

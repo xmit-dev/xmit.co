@@ -1,27 +1,17 @@
 import { JSX, memo } from "preact/compat";
-import { route } from "preact-router";
 import {
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
   useCallback,
 } from "preact/hooks";
-import {
-  loadSession,
-  loadSite,
-  loadTeam,
-  loadUser,
-  loadUserSettings,
-  logError,
-  mapFields,
-  sendUpdate,
-  StateCtx,
-} from "./app.tsx";
-import { Footer } from "./footer.tsx";
-import { Header } from "./header.tsx";
+import { logError } from "./app";
+import { mapFields } from "./utils";
 import { AnalyticsView, Site } from "./models.tsx";
+import { Layout, useAccount } from "./nativeAdmin";
+import { useResource, resourceResult } from "./siteFiles";
+import { request } from "./siteFilesApi";
 import { decoder, encoder } from "./utils.ts";
 
 function Tappable({
@@ -1008,9 +998,13 @@ const AnalyticsTable = memo(function AnalyticsTable({
   );
 });
 
-function AnalyticsBody({ allSites }: { allSites: Site[] }) {
-  const state = useContext(StateCtx).value;
-  const userSettings = loadUserSettings(state);
+interface SavedViews {
+  entries: Map<string, AnalyticsView>;
+  change: (name: string, view?: Map<number, unknown>) => Promise<void>;
+}
+
+function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name">[]; views: SavedViews }) {
+  const viewEntries = views.entries;
 
   // Create a map of site ID -> name for display
   const siteNames = useMemo(() => {
@@ -1194,15 +1188,15 @@ function AnalyticsBody({ allSites }: { allSites: Site[] }) {
 
   const savedViews = useMemo(
     () =>
-      userSettings?.analyticsViews
-        ? Array.from(userSettings.analyticsViews.entries()).sort((a, b) =>
+      viewEntries
+        ? Array.from(viewEntries.entries()).sort((a, b) =>
             a[0].localeCompare(b[0]),
           )
         : [],
-    [userSettings?.analyticsViews],
+    [viewEntries],
   );
 
-  const saveView = (name: string) => {
+  const saveView = async (name: string) => {
     if (!name.trim()) return;
     const view = new Map<number, any>();
     view.set(2, timeRange);
@@ -1222,7 +1216,10 @@ function AnalyticsBody({ allSites }: { allSites: Site[] }) {
     }
     // Save site selection (key 9)
     view.set(9, selectedSiteIDs);
-    sendUpdate(["v", name.trim()], view, "create");
+    {
+      try { await views.change(name.trim(), view); }
+      catch (error) { logError(String(error)); return; }
+    }
     setShowSaveDialog(false);
     setSaveViewName("");
   };
@@ -1259,7 +1256,7 @@ function AnalyticsBody({ allSites }: { allSites: Site[] }) {
   };
 
   const deleteView = (name: string) => {
-    sendUpdate(["v", name], undefined, "delete");
+    void views.change(name).catch((error) => logError(String(error)));
   };
 
   const toggleSite = (siteId: number) => {
@@ -1621,55 +1618,38 @@ function AnalyticsBody({ allSites }: { allSites: Site[] }) {
   );
 }
 
-function getAllSites(state: any, session: any): Site[] {
-  const user = loadUser(state, session?.uid);
-  const allSites: Site[] = [];
-  if (user?.teams) {
-    for (const teamID of user.teams.keys()) {
-      const team = loadTeam(state, teamID);
-      if (team?.sites) {
-        for (const siteID of team.sites.keys()) {
-          const s = loadSite(state, siteID);
-          if (s) allSites.push(s);
-        }
-      }
-    }
-  }
-  allSites.sort((a, b) => (a.id || 0) - (b.id || 0));
-  return allSites;
-}
-
-function AnalyticsPage() {
-  const state = useContext(StateCtx);
-  const ready = state.value.ready;
-  const session = loadSession(state.value);
-
-  if (ready && session?.uid === undefined) {
-    route("/");
-    return <></>;
-  }
-
-  const allSites = getAllSites(state.value, session);
-
-  return (
-    <div class="with-header">
-      <Header session={session} />
-      <main>
-        {!ready ? (
-          <h1>Loading…</h1>
-        ) : allSites.length > 0 ? (
-          <AnalyticsBody allSites={allSites} />
-        ) : (
-          <p>
-            <em>No sites available.</em>
-          </p>
-        )}
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
 export function Analytics() {
-  return <AnalyticsPage />;
+  const account = resourceResult(useAccount().account);
+  const [revision, reload] = useState(0);
+  const teams = account.data?.teams;
+  const sites = resourceResult(useResource(teams?.map(t => t.id).join(","), async (signal) => {
+    const groups = await Promise.all((teams || []).map(async (team) => {
+      const items: {id: string; name: string}[] = await (await request(`/api/web/account/teams/${team.id}/sites`, { signal })).json();
+      return items.map((item) => ({id: Number(item.id), name: item.name}));
+    }));
+    return groups.flat().sort((a,b) => a.id - b.id);
+  }));
+  const endpoint = "/api/web/account/analytics/views";
+  const saved = resourceResult(useResource(account.data ? String(revision) : undefined, async signal => {
+    const raw = decoder.decode(new Uint8Array(await (await request(endpoint, { signal })).arrayBuffer()));
+    const result = new Map<string, AnalyticsView>();
+    for (const [name, value] of raw as Map<string, Map<number, unknown>>) {
+      result.set(name, {name, range:value.get(2), granularity:value.get(3), groupBy:value.get(4), filters:value.get(5),
+        limit:value.get(6), stacked:value.get(7), sortByCount:value.get(8), siteIDs:value.get(9)} as AnalyticsView);
+    }
+    return result;
+  }));
+  // Keep the chart mounted while a saved-view change reloads its menu.
+  const entries = useRef(new Map<string, AnalyticsView>());
+  if (saved.data) entries.current = saved.data;
+  const change = async (name: string, view?: Map<number, unknown>) => {
+    await request(endpoint + "/" + encodeURIComponent(name), {method: view ? "PUT" : "DELETE",
+      body: view ? encoder.encode(view) as BodyInit : undefined});
+    reload(n => n + 1);
+  };
+  const error = account.error || sites.error || saved.error;
+  return <Layout>{error && <p role="alert">{error.message}</p>}
+    {account.data === null ? <p><a href="/admin">Sign in to view analytics</a></p> : sites.data?.length ?
+      <AnalyticsBody allSites={sites.data} views={{entries:entries.current,change}} /> : <p>{sites.data ? "No sites available." : "Loading…"}</p>}
+  </Layout>;
 }
