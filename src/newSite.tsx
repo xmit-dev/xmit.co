@@ -150,7 +150,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
           ) : !user ? (
             <div class="new-site-account">
               <p>Sign in with a passkey to create your site.</p>
-              <div class="launch-actions">
+              <div class="new-site-account-actions">
                 <button
                   class="launch-primary"
                   type="button"
@@ -160,6 +160,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
                   Sign up
                 </button>
                 <button
+                  class="launch-outlined"
                   type="button"
                   disabled={busy}
                   onClick={() => void authorize(signin)}

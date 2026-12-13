@@ -307,7 +307,7 @@ footer p {
 
 .launch-domain-count { color: #bdbeb1; }
 
-.launch-primary {
+.launch-primary, .launch-outlined {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
@@ -316,15 +316,15 @@ footer p {
   padding: 0.55rem 0.95rem;
   border-radius: 0.4rem;
   outline: none;
-  background: #ff0;
-  color: #141410;
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
 
+.launch-primary { background: #ff0; color: #141410; }
+.launch-outlined { border: 1px solid #555; }
 .launch-primary:hover:enabled, a.launch-primary:hover { background: #ffff80; }
-.launch-primary:disabled { opacity: 0.55; cursor: default; }
+.launch-primary:disabled, .launch-outlined:disabled { opacity: 0.55; cursor: default; }
 .launch-secondary { color: #e2e2d7; text-decoration: underline; text-underline-offset: 0.2em; }
 .launch-home :is(a, button, pre):focus-visible, .new-site :is(a, button, select, input):focus-visible {
   outline: 2px solid #ff0;
@@ -380,6 +380,13 @@ footer p {
   border-top: 1px solid #3a3a32;
 }
 .new-site-account > p { margin: 0 0 0.65rem; }
+.new-site-account-actions {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.15rem;
+  max-width: 100%;
+}
+.new-site-account-actions > button { justify-content: center; }
 
 @media (max-width: 44rem) {
   .launch-benefits { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
