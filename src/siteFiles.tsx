@@ -342,7 +342,7 @@ function FileWorkspace({
                 onClick={launch}
                 disabled={busy || current === launched}
               >
-                🚀 Launch upload
+                🚀 Launch
               </button>
             )}
             {(upload !== latest || saved) && (
