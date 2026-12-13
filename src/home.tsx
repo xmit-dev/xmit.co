@@ -10,7 +10,7 @@ import { enroll, signin } from "./webauthn.tsx";
 export function Home() {
   const account = resourceResult(useAccount().account);
   const hasCredentials = navigator.credentials !== undefined;
-  const domainState = useDomainChecker();
+  const domainState = useDomainChecker("", !!account.data);
 
   let message = undefined;
   if (!hasCredentials) {
@@ -133,7 +133,7 @@ export function Home() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (domainState.checkingDomain || !domainState.trimmedDomain) {
+              if (domainState.checkingDomain || !domainState.domainValidation.valid || !domainState.trimmedDomain) {
                 return;
               }
               if (
@@ -141,13 +141,13 @@ export function Home() {
                 !!account.data
               ) {
                 route(
-                  `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                  `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                 );
               }
             }}
           >
             <DomainChecker state={domainState} />
-            {!domainState.checkingDomain &&
+            {!domainState.checkingDomain && domainState.domainValidation.valid &&
               domainState.domainStatus !== "Taken" &&
               domainState.trimmedDomain &&
               (!!account.data ? (
@@ -162,7 +162,7 @@ export function Home() {
                       enroll()
                         .then(() =>
                           route(
-                            `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                            `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                           ),
                         )
                         .catch(logError)
@@ -176,7 +176,7 @@ export function Home() {
                       signin()
                         .then(() =>
                           route(
-                            `/admin/new?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
+                            `/docs?domain=${encodeURIComponent(domainState.trimmedDomain)}`,
                           ),
                         )
                         .catch(logError)

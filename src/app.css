@@ -1241,3 +1241,25 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .domain-available { color: #0a0; }
 .domain-taken { color: #f90; }
 .domain-present { color: #0af; }
+
+.publish-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.publish-methods button {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  font-family: inherit;
+}
+.publish-methods button[aria-pressed="true"] {
+  background: #ff0;
+  outline-color: #ff0;
+  color: #111;
+}
+.publish-methods button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.bob-steps { padding-inline-start: 1.5rem; }

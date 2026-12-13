@@ -200,7 +200,7 @@ export function NativeAdmin() {
                 <TeamMembersSummary team={id} />
                 <strong>Sites</strong>
                 <Sites team={id} />
-                {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
+                {account.data?.canWrite && <Link href={`/docs?team=${id}&deploy=browser`}>➕ New site</Link>}
               </div>
             ))}
             {!account.data.teams.length && <p>Create or join a team to publish your first site.</p>}
