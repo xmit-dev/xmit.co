@@ -179,7 +179,7 @@ export function DomainChecker({
   return (
     <>
       <p>You can deploy to any domain you own, or use a free subdomain.</p>
-      <p>
+      <p class="domain-options">
         <label class="domain-choice">
           <input
             type="radio"

@@ -384,7 +384,8 @@ footer {
   color: #eee;
 }
 .new-site .domain-inputs > input { width: min(15rem, 100%); }
-.new-site .domain-inputs > select { width: auto; }
+.new-site .domain-inputs:has(> select) > input { flex: 1 1 0; min-width: 6rem; margin: 0; }
+.new-site .domain-inputs > select { width: auto; margin: 0; }
 .new-site-team {
   display: flex;
   align-items: baseline;
@@ -1529,7 +1530,9 @@ header nav .nav-action { font-family: inherit; }
 header nav :is(a, .nav-action):focus-visible { outline: 2px solid currentColor; }
 header nav { flex-wrap: wrap; }
 
-.domain-choice { margin-right: 1em; }
+.domain-options { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.domain-choice { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.domain-choice input { margin: 0; }
 input[aria-label="Subdomain"] { width: 10em; margin-right: 0.25em; }
 select[aria-label="Free domain suffix"] { width: auto; }
 .domain-pending { color: #999; }
@@ -1537,27 +1540,46 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .domain-taken { color: #f90; }
 .domain-present { color: #0af; }
 
+.publish-guide > h2 { margin: 0 0 0.75rem; }
 .publish-methods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 .publish-methods button {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
   margin: 0;
-  padding: 0.65rem 1rem;
-  font-family: inherit;
+  padding: 0.9rem 1rem;
+  border: 1px solid #4d4d44;
+  border-radius: 0.5rem;
+  outline: none;
+  background: #181816;
+  color: #f2f2ec;
+  font: inherit;
+  text-align: start;
 }
+.publish-methods strong { font-size: 1.05rem; }
+.publish-methods span { color: #c8c8bb; font-size: 0.9rem; line-height: 1.45; }
+.publish-methods button:hover { background: #23231e; }
 .publish-methods button[aria-pressed="true"] {
-  background: #ff0;
-  outline-color: #ff0;
-  color: #111;
+  border-color: #dedc69;
+  background: #28281a;
 }
-.publish-methods button:focus-visible {
+.publish-methods button[aria-pressed="true"] strong { color: #ffffa0; }
+.publish-methods button:focus-visible, .publish-next a:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }
-.bob-steps { padding-inline-start: 1.5rem; }
+.publish-address { margin-top: 0.8rem; overflow-wrap: anywhere; }
+.publish-next { margin-block: 1rem; }
+.bob-steps { margin: 0; padding-inline-start: 1.5rem; }
+.bob-steps li + li { margin-top: 0.4rem; }
+
+@media (max-width: 39rem) {
+  .publish-methods { grid-template-columns: minmax(0, 1fr); }
+}
 
 .site-history h2 { margin-bottom: 0.75rem; }
 .history-switch { display: flex; border-bottom: 1px solid #383838; }

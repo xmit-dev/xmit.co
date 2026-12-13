@@ -57,9 +57,16 @@ export function Home() {
           <div class="launch-intro">
             <h1>From folder to live site.</h1>
             <p>
-              Free static hosting for your projects. Upload files in the browser
-              or deploy from your terminal. Start with a free subdomain or bring
-              your own.
+              Free static hosting for your projects. Publish in your browser,
+              with the{" "}
+              <Link
+                class="launch-secondary"
+                href="/docs?deploy=onclebob#publish"
+              >
+                Oncle Bob desktop app
+              </Link>
+              , or from your terminal. Start with a free subdomain or bring your
+              own.
             </p>
             <div class="launch-actions">
               <Link class="launch-primary" href="/admin/new">
