@@ -42,7 +42,7 @@ export function Home() {
         <dl class="launch-benefits">
           <div>
             <dt>Upload what changed</dt>
-            <dd>The xmit CLI skips files it already has.</dd>
+            <dd>Oncle Bob and the xmit CLI skip files xmit already has.</dd>
           </div>
           <div>
             <dt>Preview before you publish</dt>
