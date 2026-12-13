@@ -43,6 +43,28 @@ function isFileDrag(event: DragEvent) {
   return event.dataTransfer?.types.includes("Files") === true;
 }
 
+function FilesHeading({
+  id,
+  siteName,
+  upload,
+}: {
+  id: string;
+  siteName?: string;
+  upload?: string;
+}) {
+  return (
+    <div class="files-page-heading">
+      <Link href={`/admin/site/${id}`}>← Settings</Link>
+      <h1 title={siteName}>{siteName ? `${siteName} · Files` : "Files"}</h1>
+      {upload !== undefined && (
+        <span class="files-current-upload">
+          {upload === "0" ? "Empty site" : `Upload #${upload}`}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function useEditorViewport() {
   const workspace = useRef<HTMLElement>(null);
 
@@ -489,6 +511,7 @@ function FileWorkspace({
       }}
       onDropCapture={dropFiles}
     >
+      <FilesHeading id={id} siteName={siteName} upload={current} />
       <div class="files-version">
         <button
           type="button"
@@ -506,11 +529,15 @@ function FileWorkspace({
         >
           Files
         </button>
-        <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
         <div class="version-actions">
           {hasVersion && (
-            <a href={previewURL(id, current)} target="_blank" rel="noopener">
-              Open preview ↗
+            <a
+              href={previewURL(id, current)}
+              aria-label="Open preview"
+              target="_blank"
+              rel="noopener"
+            >
+              Preview
             </a>
           )}
           {canLaunch && hasVersion && (
@@ -519,16 +546,17 @@ function FileWorkspace({
               onClick={launch}
               disabled={busy || current === launched}
             >
-              🚀 Launch
+              Launch
             </button>
           )}
           {current !== latestUpload && (
             <button
               disabled={busy}
               title={`Switch to upload #${latestUpload}`}
+              aria-label="Switch to latest version"
               onClick={openLatest}
             >
-              Switch to latest version
+              Latest
             </button>
           )}
         </div>
@@ -886,7 +914,7 @@ function FileWorkspace({
           ) : selectedFile ? (
             <>
               <div class="files-editor-heading">
-                <code>{selectedFile}</code>
+                <code title={selectedFile}>{selectedFile}</code>
                 <a
                   href={downloadFile(id, current, selectedFile)}
                   download
@@ -955,7 +983,6 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
   const site = useResource(JSON.stringify([id, retry]), (signal) =>
     getFileSite(id, signal),
   );
-  const siteName = resourceResult(site).data?.name;
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState("");
 
@@ -973,12 +1000,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
   }
   return (
     <main class="site-files" ref={workspace}>
-      <div class="files-page-heading">
-        <Link href={`/admin/site/${id}`}>← Settings</Link>
-        <h1 title={siteName || undefined}>
-          {siteName ? `${siteName} · Files` : "Files"}
-        </h1>
-      </div>
+      {(!site || "error" in site) && <FilesHeading id={id} />}
       {site === undefined ? (
         <p role="status">Loading site…</p>
       ) : "error" in site ? (

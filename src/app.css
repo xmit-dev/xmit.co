@@ -1112,23 +1112,26 @@ a.button:hover {
 .files-page-heading {
   display: flex;
   flex: none;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding: 0.55rem 1rem;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+  padding: 0.1rem 0.75rem;
   border-bottom: 1px solid #363636;
   background: #151515;
 }
 .files-page-heading > a { flex: none; font-size: 0.9rem; }
 .files-page-heading > h1 {
+  flex: 1;
   min-width: 0;
   margin: 0;
   overflow: hidden;
   color: #eee;
-  font-size: 1rem;
+  font-size: 0.9rem;
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.files-current-upload { flex: none; color: #bdbdbd; font-size: 0.8rem; }
 .site-files > p { padding-inline: 1rem; }
 .files-workspace {
   display: flex;
@@ -1146,14 +1149,22 @@ a.button:hover {
 }
 .files-version {
   flex: none;
-  padding: 0.65rem 1rem;
-  gap: 0.65rem 1rem;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  padding: 0.25rem 0.75rem;
+  gap: 0.4rem;
   border-bottom: 1px solid #363636;
   background: #191919;
   font-size: 0.9rem;
 }
-.files-version > strong { margin-inline-end: auto; color: #eee; }
-.version-actions { gap: 0.75rem; }
+.version-actions { flex: 1; justify-content: end; gap: 0.4rem; }
+.version-actions > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  white-space: nowrap;
+}
 .files-notices {
   flex: none;
   max-height: min(7rem, 18dvh);
@@ -1188,7 +1199,7 @@ a.button:hover {
 .files-workspace button:hover:enabled { background: #303030; }
 .files-workspace .workspace-panel-toggle {
   min-inline-size: 4.75rem;
-  min-block-size: 2.25rem;
+  min-block-size: 2rem;
   padding: 0.3rem 0.6rem;
 }
 .files-workspace button.workspace-panel-toggle[aria-expanded="true"] {
@@ -1410,8 +1421,22 @@ a.button:hover {
 .document-icon { width: 0.7rem; height: 0.91rem; margin-inline: 0.1rem; }
 .document-icon::before { top: 4px; }
 .files-editor { display: flex; flex-direction: column; grid-area: 1 / 2; isolation: isolate; background: #101010; }
-.files-editor-heading { flex: none; justify-content: space-between; gap: 0.5rem; }
-.files-editor-heading code { color: #f0f0f0; overflow-wrap: anywhere; }
+.files-editor-heading {
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  min-height: 2.125rem;
+  padding: 0.15rem 0.75rem;
+  gap: 0.5rem;
+}
+.files-editor-heading code {
+  min-width: 0;
+  overflow: hidden;
+  color: #f0f0f0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-editor-heading > a { flex: none; }
 .text-editor { flex: 1; display: flex; flex-direction: column; min-height: 13rem; }
 .code-editor {
   display: flex;
@@ -1569,18 +1594,15 @@ a.button:hover {
 .files-editor .editor-empty { margin: auto; text-align: center; }
 @media (max-width: 44rem) {
   .site-files { min-height: 28rem; }
-  .files-version {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "files version history" "actions actions actions";
-    gap: 0.5rem;
+  .files-page-heading, .files-version, .files-editor-heading { padding-inline: 0.6rem; }
+  .files-version { gap: 0.3rem; }
+  .version-actions { justify-content: center; gap: 0.3rem; }
+  .files-workspace .files-version :is(.workspace-panel-toggle, .version-actions > button) {
+    min-inline-size: 0;
+    padding: 0.25rem 0.45rem;
+    font-size: 0.85rem;
   }
-  .files-version > strong { grid-area: version; margin: 0; text-align: center; }
-  .files-version .files-toggle { grid-area: files; }
-  .files-version .history-toggle { grid-area: history; }
-  .version-actions { grid-area: actions; justify-content: center; }
-  .version-actions:empty { display: none; }
-  .files-version:has(.version-actions:empty) { grid-template-areas: "files version history"; }
+  .version-actions > a { font-size: 0.85rem; }
   .files-list .file-row, .browser-actions button { min-height: 2.75rem; }
   .files-editor .text-editor { min-height: 0; }
   .files-editor .editor-empty { padding: 2rem 1rem; }
@@ -1601,9 +1623,6 @@ a.button:hover {
   .site-files[data-keyboard-open] { --editor-bottom-inset: 0px; }
   .site-files[data-keyboard-open] :is(.text-editor, .config-editor) { min-height: 0; }
   .site-files[data-short-keyboard] .version-actions { display: none; }
-  .site-files[data-short-keyboard] .files-version {
-    grid-template-areas: "files version history";
-  }
 }
 
 .files-actions { margin-top: 0.75rem; }
