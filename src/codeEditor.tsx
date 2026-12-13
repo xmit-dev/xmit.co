@@ -81,19 +81,19 @@ const pastedAbbreviation = StateField.define<AbbreviationRange | null>({
   },
 });
 
-function markupAbbreviationAtCaret(state: EditorState) {
+function markupAbbreviationAtCaret(state: EditorState, shorthandOnly = false) {
   const { main, ranges } = state.selection;
   if (!main.empty || ranges.length !== 1) return;
   const line = state.doc.lineAt(main.head);
   const value = line.text.trim();
-  // Keep plain text and embedded scripts out of the automatic fallback.
-  if (!/^(?:[.#\[(]|[a-z].*[>+*^\[{])/i.test(value)) return;
+  const shorthand = /^(?:[.#\[(]|[a-z].*[>+*^\[{])/i.test(value);
+  if (!shorthand && (shorthandOnly || !/^[a-z][a-z0-9]*$/i.test(value))) return;
   const from = line.from + line.text.length - line.text.trimStart().length;
   if (
     main.head >= from &&
     syntaxTree(state).resolveInner(from, 1).name === "Text"
   )
-    return { from, to: line.to };
+    return { from, to: line.to, shorthand };
 }
 
 function getFullExpansion(
@@ -140,7 +140,7 @@ function previewAbbreviation(expand: StateCommand, enterMode: StateCommand) {
     const range = wasPaste
       ? state.field(pastedAbbreviation)
       : enteredLine || (update.focusChanged && view.hasFocus)
-        ? markupAbbreviationAtCaret(state)
+        ? markupAbbreviationAtCaret(state, true)
         : undefined;
     if (!range || state.readOnly) return;
     queueMicrotask(() => {
@@ -169,12 +169,27 @@ function previewAbbreviation(expand: StateCommand, enterMode: StateCommand) {
 function expandAbbreviationAtCaret(expand: StateCommand) {
   return (view: EditorView) => {
     const { state } = view;
-    const range =
-      state.field(pastedAbbreviation) ?? markupAbbreviationAtCaret(state);
-    if (!range || state.readOnly || !state.selection.main.empty) return false;
+    if (state.readOnly || !state.selection.main.empty) return false;
+    const pasted = state.field(pastedAbbreviation);
+    const markup = pasted ? undefined : markupAbbreviationAtCaret(state);
+    const range = pasted ?? markup;
+    if (!range) return false;
     const abbreviation = getFullExpansion(expand, state, range);
     if (!abbreviation) return false;
-    const { expansion } = abbreviation;
+    const { from, expansion } = abbreviation;
+    if (markup && !markup.shorthand) {
+      // Require a known element when the candidate is a single word.
+      const generated = expansion.newDoc.sliceString(
+        from,
+        expansion.newDoc.lineAt(from).to,
+      );
+      const tag = /^<([a-z][a-z0-9]*)[\s/>]/i.exec(generated)?.[1];
+      if (
+        !tag ||
+        view.dom.ownerDocument.createElement(tag) instanceof HTMLUnknownElement
+      )
+        return false;
+    }
     view.dispatch({
       changes: expansion.changes,
       selection: expansion.newSelection,
