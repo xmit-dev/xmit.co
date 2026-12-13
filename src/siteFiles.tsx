@@ -81,6 +81,7 @@ function TextEditor({
   };
   return (
     <form
+      class="text-editor"
       onSubmit={(event) => {
         event.preventDefault();
         if (dirty && !busy) {
@@ -99,8 +100,8 @@ function TextEditor({
           onDirty(text !== normalized);
         }}
       />
-      <div class="files-actions">
-        <button type="submit" class="update" disabled={!dirty || busy}>
+      <div class="editor-actions">
+        <button type="submit" class="file-primary" disabled={!dirty || busy}>
           Save as upload
         </button>
         <button
@@ -132,10 +133,15 @@ function FileWorkspace({
   canLaunch: boolean;
 }) {
   const [directory, setDirectory] = useState("");
-  const [selection, setSelection] = useState("");
+  const [selectedPath, setSelection] = useState<string>();
   const [current, setCurrent] = useState(upload);
   const [newName, setNewName] = useState("");
-  const [firstPage, setFirstPage] = useState("<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<title>My website</title>\n<h1>Hello, world!</h1>\n</html>\n");
+  const [showNewFile, setShowNewFile] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
+  const [firstPage, setFirstPage] = useState(
+    '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<title>My website</title>\n<h1>Hello, world!</h1>\n</html>\n',
+  );
   const [folderRetry, setFolderRetry] = useState(0);
   const [fileRetry, setFileRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
@@ -150,6 +156,13 @@ function FileWorkspace({
     JSON.stringify([current, directory, folderRetry]),
     (signal) => getDirectory(id, current, directory, signal),
   );
+  const entries = folder && "data" in folder ? folder.data : undefined;
+  const selection =
+    selectedPath ??
+    (current !== "0" &&
+    entries?.some((entry) => entry.name === "index.html" && !entry.directory)
+      ? "index.html"
+      : "");
   const text = useResource(
     selection ? JSON.stringify([current, selection, fileRetry]) : undefined,
     (signal) => readText(id, current, selection, signal),
@@ -193,18 +206,23 @@ function FileWorkspace({
     );
   }
 
-  function select(path: string, isDirectory: boolean) {
-    if ((!isDirectory && path === selection) || !mayNavigate()) return;
+  function openDirectory(path: string) {
+    if (inFlight.current) return;
+    setSelection(selection);
+    setDirectory(path);
+    setShowNewFile(false);
+    setNewName("");
+    setPendingFiles([]);
+    delete operations.current.create;
+    delete operations.current.upload;
+  }
+
+  function openFile(path: string) {
+    if (path === selection || !mayNavigate()) return;
+    setSelection(path);
     setDirty(false);
     setError("");
     delete operations.current.edit;
-    if (isDirectory) {
-      operations.current = {};
-      setDirectory(path);
-      setSelection("");
-    } else {
-      setSelection(path);
-    }
   }
 
   async function save(files: ReadonlyMap<string, Blob>, kind: EditKind) {
@@ -235,6 +253,40 @@ function FileWorkspace({
     }
   }
 
+  async function createFile(event: SubmitEvent) {
+    event.preventDefault();
+    if (!mayNavigate()) return;
+    const path = filePath(directory, newName);
+    if (await save(new Map([[path, new Blob([])]]), "create")) {
+      setSelection(path);
+      setNewName("");
+      setShowNewFile(false);
+    }
+  }
+
+  async function uploadFiles(event: SubmitEvent) {
+    event.preventDefault();
+    if (!mayNavigate()) return;
+    const files = new Map(
+      pendingFiles.map((file) => [filePath(directory, file.name), file]),
+    );
+    if (files.size !== pendingFiles.length) {
+      setError("Select files with distinct names.");
+      return;
+    }
+    const replacing = pendingFiles.filter((file) =>
+      entries?.some((entry) => entry.name === file.name && !entry.directory),
+    );
+    if (
+      replacing.length &&
+      !window.confirm(
+        `Replace ${replacing.length} existing ${replacing.length === 1 ? "file" : "files"} in the new upload?`,
+      )
+    )
+      return;
+    if (await save(files, "upload")) setPendingFiles([]);
+  }
+
   async function launch() {
     if (
       !mayNavigate() ||
@@ -256,43 +308,11 @@ function FileWorkspace({
   }
 
   const parts = directory ? directory.split("/") : [];
-  const entries = folder && "data" in folder ? folder.data : undefined;
   const canWrite = entries !== undefined && !busy;
   const hasVersion = current !== "0";
 
   return (
     <>
-      <div class="files-version">
-        <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
-        {hasVersion && (
-          <a
-            href={previewURL(id, current)}
-            target="_blank"
-            rel="noopener"
-          >
-            Open preview ↗
-          </a>
-        )}
-        {canLaunch && hasVersion && (
-          <button
-            class="update"
-            onClick={launch}
-            disabled={busy || current === launched}
-          >
-            🚀 Launch upload
-          </button>
-        )}
-        {(upload !== latest || saved) && (
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (mayNavigate()) openLatest();
-            }}
-          >
-            Open latest upload
-          </button>
-        )}
-      </div>
       {saved && (
         <p role="status">
           Saved upload #{saved}.{" "}
@@ -307,207 +327,281 @@ function FileWorkspace({
           {error}
         </p>
       )}
-      <div class="files-layout">
-        <section aria-label="File browser">
-          <nav class="files-path" aria-label="Folder path">
-            <button
-              type="button"
-              onClick={() => select("", true)}
-              disabled={busy}
-            >
-              Root
-            </button>
-            {parts.map((part, index) => (
+      <div class="files-workspace">
+        <div class="files-version">
+          <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
+          <div class="version-actions">
+            {hasVersion && (
+              <a href={previewURL(id, current)} target="_blank" rel="noopener">
+                Open preview ↗
+              </a>
+            )}
+            {canLaunch && hasVersion && (
               <button
-                key={index}
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  select(parts.slice(0, index + 1).join("/"), true)
-                }
+                class="file-primary"
+                onClick={launch}
+                disabled={busy || current === launched}
               >
-                {part}
+                🚀 Launch upload
               </button>
-            ))}
-          </nav>
-          {folder === undefined ? (
-            <p role="status">Loading files…</p>
-          ) : "error" in folder ? (
-            <p role="alert">
-              {folder.error.message}{" "}
-              <button onClick={() => setFolderRetry((value) => value + 1)}>
-                Retry
+            )}
+            {(upload !== latest || saved) && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (mayNavigate()) openLatest();
+                }}
+              >
+                Open latest upload
               </button>
-            </p>
-          ) : !folder.data.length ? (
-            <p>
-              <em>This folder is empty.</em>
-            </p>
-          ) : (
-            <ul class="files-list">
-              {folder.data.map(({ name, directory: isDirectory }) => {
-                const path = filePath(directory, name);
-                return (
-                  <li key={name}>
+            )}
+          </div>
+        </div>
+        <div class="files-layout">
+          <section class="files-browser" aria-label="File browser">
+            <nav class="files-path" aria-label="Folder path">
+              {["Site root", ...parts].map((part, index) => (
+                <span key={index}>
+                  {index > 0 && (
+                    <span class="path-divider" aria-hidden="true">
+                      /
+                    </span>
+                  )}
+                  {index === parts.length ? (
+                    <strong aria-current="location">{part}</strong>
+                  ) : (
                     <button
                       type="button"
-                      class="file-row"
                       disabled={busy}
-                      aria-pressed={
-                        !isDirectory ? selection === path : undefined
+                      onClick={() =>
+                        openDirectory(parts.slice(0, index).join("/"))
                       }
-                      onClick={() => select(path, isDirectory)}
                     >
-                      <span aria-hidden="true">
-                        {isDirectory ? "📁" : "📄"}
-                      </span>{" "}
-                      {name}
+                      {part}
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div class="files-actions">
-            <form
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const input = event.currentTarget.elements.namedItem(
-                  "files",
-                ) as HTMLInputElement;
-                if (!mayNavigate() || !input.files?.length) return;
-                const files = new Map(
-                  Array.from(input.files, (file) => [
-                    filePath(directory, file.name),
-                    file,
-                  ]),
-                );
-                if (files.size !== input.files.length) {
-                  setError("Select files with distinct names.");
-                  return;
-                }
-                const replacing = Array.from(input.files).filter((file) =>
-                  entries?.some(
-                    (entry) => entry.name === file.name && !entry.directory,
-                  ),
-                );
-                if (
-                  replacing.length &&
-                  !window.confirm(
-                    `Replace ${replacing.length} existing ${replacing.length === 1 ? "file" : "files"} in the new upload?`,
-                  )
-                )
-                  return;
-                if (await save(files, "upload")) input.value = "";
-              }}
-            >
-              <label>
-                Upload files
-                <input
-                  type="file"
-                  name="files"
-                  multiple
-                  disabled={!canWrite}
-                  onChange={() => {
-                    delete operations.current.upload;
-                  }}
-                />
-              </label>
-              <button type="submit" class="add" disabled={!canWrite}>
-                Upload
+                  )}
+                </span>
+              ))}
+            </nav>
+            <div class="browser-actions">
+              <button
+                type="button"
+                disabled={!canWrite}
+                aria-expanded={showNewFile}
+                onClick={() => {
+                  setPendingFiles([]);
+                  setShowNewFile(!showNewFile);
+                }}
+              >
+                <span aria-hidden="true">＋</span> New file
               </button>
-            </form>
-            <form
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (!mayNavigate()) return;
-                const path = filePath(directory, newName);
-                if (await save(new Map([[path, new Blob([])]]), "create")) {
-                  setSelection(path);
-                  setNewName("");
-                }
-              }}
-            >
-              <label>
-                New text file
-                <input
-                  type="text"
-                  value={newName}
-                  required
-                  placeholder="notes.txt"
-                  disabled={!canWrite}
+              <button
+                type="button"
+                disabled={!canWrite}
+                onClick={() => picker.current?.click()}
+              >
+                <span aria-hidden="true">↑</span> Upload files
+              </button>
+              <input
+                hidden
+                ref={picker}
+                type="file"
+                multiple
+                aria-label="Upload files"
+                disabled={!canWrite}
+                onChange={(event) => {
+                  const chosen = Array.from(event.currentTarget.files ?? []);
+                  if (!chosen.length) return;
+                  setPendingFiles(chosen);
+                  setShowNewFile(false);
+                  event.currentTarget.value = "";
+                  delete operations.current.upload;
+                }}
+              />
+            </div>
+            {showNewFile ? (
+              <form class="browser-form" onSubmit={createFile}>
+                <label>
+                  File name
+                  <input
+                    type="text"
+                    autoFocus
+                    required
+                    placeholder="notes.txt"
+                    value={newName}
+                    disabled={!canWrite}
+                    onInput={(event) => {
+                      setNewName(event.currentTarget.value);
+                      delete operations.current.create;
+                    }}
+                  />
+                </label>
+                <div>
+                  <button type="submit" disabled={!canWrite}>
+                    Create
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setShowNewFile(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              pendingFiles.length > 0 && (
+                <form class="browser-form" onSubmit={uploadFiles}>
+                  <p role="status">
+                    {pendingFiles.map((file) => file.name).join(", ")}
+                  </p>
+                  <div>
+                    <button type="submit" disabled={!canWrite}>
+                      Upload
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPendingFiles([])}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )
+            )}
+            {folder === undefined ? (
+              <p role="status">Loading files…</p>
+            ) : "error" in folder ? (
+              <p role="alert">
+                {folder.error.message}{" "}
+                <button onClick={() => setFolderRetry((value) => value + 1)}>
+                  Retry
+                </button>
+              </p>
+            ) : !folder.data.length ? (
+              <p>This folder is empty.</p>
+            ) : (
+              <ul class="files-list">
+                {folder.data.map(({ name, directory: isDirectory }) => {
+                  const path = filePath(directory, name);
+                  return (
+                    <li key={name}>
+                      <button
+                        type="button"
+                        class="file-row"
+                        disabled={busy}
+                        aria-description={isDirectory ? "Folder" : undefined}
+                        aria-pressed={
+                          !isDirectory ? selection === path : undefined
+                        }
+                        onClick={() =>
+                          isDirectory ? openDirectory(path) : openFile(path)
+                        }
+                      >
+                        <span
+                          class={isDirectory ? "folder-icon" : "document-icon"}
+                          aria-hidden="true"
+                        />
+                        <span class="file-name">{name}</span>
+                        {isDirectory && (
+                          <span class="folder-arrow" aria-hidden="true">
+                            ›
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <section class="files-editor" aria-label="File editor">
+            {!hasVersion && !selection ? (
+              <form
+                class="text-editor"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (
+                    await save(
+                      new Map([["index.html", new Blob([firstPage])]]),
+                      "create",
+                    )
+                  )
+                    setSelection("index.html");
+                }}
+              >
+                <div class="files-editor-heading">
+                  <label for="first-page">
+                    <code>index.html</code>
+                  </label>
+                </div>
+                <textarea
+                  id="first-page"
+                  spellcheck={false}
+                  disabled={busy}
+                  value={firstPage}
                   onInput={(event) => {
-                    setNewName(event.currentTarget.value);
+                    setFirstPage(event.currentTarget.value);
+                    setDirty(true);
                     delete operations.current.create;
                   }}
                 />
-              </label>
-              <button type="submit" class="add" disabled={!canWrite}>
-                Create
-              </button>
-            </form>
-          </div>
-        </section>
-        <section aria-label="File editor">
-          {!hasVersion && !selection ? (
-            <form onSubmit={async (event) => {
-              event.preventDefault();
-              if (await save(new Map([["index.html", new Blob([firstPage])]]), "create")) setSelection("index.html");
-            }}>
-              <h2>Your first page</h2>
-              <label>index.html<textarea spellcheck={false} disabled={busy} value={firstPage} onInput={(event) => {
-                setFirstPage(event.currentTarget.value);
-                setDirty(true);
-                delete operations.current.create;
-              }} /></label>
-              <button class="add" type="submit" disabled={!canWrite}>Save first upload</button>
-            </form>
-          ) : selection ? (
-            <>
-              <div class="files-editor-heading">
-                <code>{selection}</code>
-                <a
-                  href={downloadFile(id, current, selection)}
-                  download
-                  data-native
-                >
-                  Download
-                </a>
-              </div>
-              {text === undefined ? (
-                <p role="status">Loading file…</p>
-              ) : "error" in text ? (
-                <p role="alert">
-                  {text.error.message}{" "}
-                  <button onClick={() => setFileRetry((value) => value + 1)}>
-                    Retry
+                <div class="editor-actions">
+                  <button
+                    class="file-primary"
+                    type="submit"
+                    disabled={!canWrite}
+                  >
+                    Save first upload
                   </button>
-                </p>
-              ) : text.data === null ? (
-                <p>The editor opens UTF-8 text files up to 1 MiB.</p>
-              ) : (
-                <TextEditor
-                  key={text.key}
-                  path={selection}
-                  original={text.data}
-                  busy={busy}
-                  onDirty={(value) => {
-                    setDirty(value);
-                    delete operations.current.edit;
-                  }}
-                  onSave={(files) => {
-                    void save(files, "edit");
-                  }}
-                />
-              )}
-            </>
-          ) : (
-            <p>
-              <em>Select a file to open it.</em>
-            </p>
-          )}
-          {busy && <p role="status">Saving upload…</p>}
-        </section>
+                </div>
+              </form>
+            ) : selection ? (
+              <>
+                <div class="files-editor-heading">
+                  <code>{selection}</code>
+                  <a
+                    href={downloadFile(id, current, selection)}
+                    download
+                    data-native
+                  >
+                    Download
+                  </a>
+                </div>
+                {text === undefined ? (
+                  <p role="status">Loading file…</p>
+                ) : "error" in text ? (
+                  <p role="alert">
+                    {text.error.message}{" "}
+                    <button onClick={() => setFileRetry((value) => value + 1)}>
+                      Retry
+                    </button>
+                  </p>
+                ) : text.data === null ? (
+                  <p>The editor opens UTF-8 text files up to 1 MiB.</p>
+                ) : (
+                  <TextEditor
+                    key={text.key}
+                    path={selection}
+                    original={text.data}
+                    busy={busy}
+                    onDirty={(value) => {
+                      setDirty(value);
+                      delete operations.current.edit;
+                    }}
+                    onSave={(files) => {
+                      void save(files, "edit");
+                    }}
+                  />
+                )}
+              </>
+            ) : (
+              <p class="editor-empty">Select a file to open it.</p>
+            )}
+            {busy && <p role="status">Saving upload…</p>}
+          </section>
+        </div>
       </div>
     </>
   );
@@ -538,9 +632,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
       <Header />
       <main class="site-files">
         <div class="breadcrumb">
-          <Link href={`/admin/site/${id}`}>
-            ← Site #{id}
-          </Link>
+          <Link href={`/admin/site/${id}`}>← Site #{id}</Link>
         </div>
         <h1>
           <span class="icon">📁</span>Files
