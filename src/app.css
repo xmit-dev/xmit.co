@@ -247,8 +247,12 @@ footer {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.25rem 0.75rem;
-  margin-top: 0.75rem;
-  padding: 0 0.5rem 0.375rem;
+  box-sizing: border-box;
+  width: calc(100% - clamp(2rem, 8vw, 5rem));
+  max-width: 68rem;
+  margin: 1.5rem auto 0;
+  padding: 0.875rem 0.5rem;
+  border-top: 1px solid #3a3a32;
   font-size: 0.875rem;
   line-height: 1.35;
   text-align: center;
@@ -261,6 +265,10 @@ footer p {
 .launch-home {
   max-width: 68rem;
   padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+.launch-home + footer {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
 }
 
 .launch-hero {
@@ -324,14 +332,14 @@ footer p {
 .launch-benefits {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.4rem;
+  gap: clamp(1.4rem, 3vw, 2.25rem);
   margin: 0;
-  padding-block: 1.5rem;
+  padding-block: clamp(1.5rem, 3vw, 2rem);
   border-block: 1px solid #3a3a32;
 }
 .launch-benefits dt { color: #f5f5ed; font-weight: 650; }
 .launch-benefits dd { margin: 0.35rem 0 0; color: #bdbeb1; line-height: 1.5; }
-.launch-docs { margin-block: 1.2rem 0; color: #bdbeb1; }
+.launch-docs { margin-block: 1.5rem 0; color: #bdbeb1; }
 .launch-docs a { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .new-site {
@@ -372,7 +380,7 @@ footer p {
 .new-site-account > p { margin: 0 0 0.65rem; }
 
 @media (max-width: 44rem) {
-  .launch-benefits { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .launch-benefits { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 }
 
 section {
