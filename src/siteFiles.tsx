@@ -3,6 +3,7 @@ import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { lazy, Suspense } from "preact/compat";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { LaunchConfirmation } from "./launchConfirmation";
 import { resourceResult, useResource } from "./resource";
 import { SiteHistory } from "./siteHistory";
 import {
@@ -43,11 +44,13 @@ function isFileDrag(event: DragEvent) {
 
 function FileWorkspace({
   id,
+  siteName,
   upload,
   latest,
   canLaunch,
 }: {
   id: string;
+  siteName: string;
   upload?: string;
   latest: string;
   canLaunch: boolean;
@@ -402,7 +405,9 @@ function FileWorkspace({
       </span>
       {(launched || error || activity) && (
         <div class="files-notices">
-          {launched && <p role="status">Launched upload #{launched}.</p>}
+          {launched && (
+            <LaunchConfirmation id={id} siteName={siteName} upload={launched} />
+          )}
           {error && (
             <p class="files-error" role="alert">
               {error}
@@ -767,6 +772,7 @@ function FileWorkspace({
         {historyOpen && (
           <SiteHistory
             id={id}
+            siteName={siteName}
             canWrite={false}
             workspace={{
               current,
@@ -826,6 +832,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
         <FileWorkspace
           key={id}
           id={id}
+          siteName={site.data.name}
           upload={upload}
           latest={site.data.latest}
           canLaunch={site.data.canLaunch === true}
