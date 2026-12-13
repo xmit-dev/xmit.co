@@ -11,7 +11,7 @@ import {
   Transaction,
 } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView, keymap, showPanel } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import {
   useEffect,
@@ -24,6 +24,21 @@ import {
 interface AbbreviationRange {
   from: number;
   to: number;
+}
+
+function emmetPreview() {
+  return [
+    oneDark,
+    EditorView.editable.of(false),
+    EditorView.lineWrapping,
+    EditorView.contentAttributes.of({ "aria-label": "Generated Emmet code" }),
+    showPanel.of((view) => {
+      const dom = view.dom.ownerDocument.createElement("div");
+      dom.className = "emmet-preview-heading";
+      dom.textContent = "Emmet preview";
+      return { dom, top: true };
+    }),
+  ];
 }
 
 const pastedAbbreviation = StateField.define<AbbreviationRange | null>({
@@ -417,10 +432,18 @@ export default function CodeEditor(props: EditorProps) {
             EmmetKnownSyntax,
             enterAbbreviationMode,
             expandAbbreviation,
-          }) =>
-            Prec.high([
+          }) => {
+            const syntax = EmmetKnownSyntax[emmet];
+            return Prec.high([
               pastedAbbreviation,
-              abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] }),
+              abbreviationTracker({
+                syntax,
+                preview: {
+                  html: emmetPreview,
+                  css: emmetPreview,
+                  [syntax]: emmetPreview,
+                },
+              }),
               previewAbbreviation(expandAbbreviation, enterAbbreviationMode),
               keymap.of([
                 {
@@ -428,7 +451,8 @@ export default function CodeEditor(props: EditorProps) {
                   run: expandAbbreviationAtCaret(expandAbbreviation),
                 },
               ]),
-            ]),
+            ]);
+          },
         )
       : [];
     Promise.all([language.load(), tracker]).then(
