@@ -1481,12 +1481,14 @@ a.button:hover {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: 0.25rem clamp(0.5rem, 2vw, 1rem);
   padding: 0.45rem 1rem;
   border-top: 1px solid #34363f;
   background: #1e2027;
   color: #c1c4cd;
   font-size: 0.75rem;
+  line-height: 1.4;
 }
 .code-status kbd { padding-inline: 0.2rem; border: 1px solid #555865; border-radius: 0.2rem; }
 .code-status a { text-decoration: underline; text-underline-offset: 0.16em; }
