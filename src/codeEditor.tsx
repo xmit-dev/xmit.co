@@ -6,6 +6,9 @@ import {
   EditorState,
   type Extension,
   Prec,
+  StateField,
+  type StateCommand,
+  type Transaction,
 } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView, keymap } from "@codemirror/view";
@@ -17,6 +20,70 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
+
+const pastedAbbreviation = StateField.define<{
+  from: number;
+  to: number;
+} | null>({
+  create: () => null,
+  update(previous, transaction) {
+    if (!transaction.isUserEvent("input.paste"))
+      return transaction.docChanged || transaction.selection ? null : previous;
+    if (transaction.newSelection.ranges.length !== 1) return null;
+    let range: { from: number; to: number } | null = null;
+    transaction.changes.iterChanges((from, _to, start, end, inserted) => {
+      const line = transaction.startState.doc.lineAt(from);
+      const prefix = line.text.slice(0, from - line.from);
+      const value = inserted.toString();
+      if (
+        inserted.lines === 1 &&
+        !prefix.trim() &&
+        value.trim() &&
+        value === value.trimEnd()
+      )
+        range = {
+          from: start + value.length - value.trimStart().length,
+          to: end,
+        };
+    });
+    return range;
+  },
+});
+
+function expandPastedAbbreviation(expand: StateCommand) {
+  return (view: EditorView) => {
+    const { state } = view;
+    const range = state.field(pastedAbbreviation);
+    if (
+      !range ||
+      state.readOnly ||
+      !state.selection.main.empty ||
+      state.selection.main.head !== range.to
+    )
+      return false;
+    let expansion: Transaction | undefined;
+    try {
+      expand({
+        state,
+        dispatch: (transaction) => {
+          expansion = transaction;
+        },
+      });
+    } catch {
+      return false;
+    }
+    if (!expansion) return false;
+    // Emmet's explicit command can extract a suffix. Tab should leave a paste
+    // alone unless the whole abbreviation expands.
+    let fullPaste = true;
+    expansion.changes.iterChangedRanges((from, to) => {
+      fullPaste &&= from === range.from && to === range.to;
+    });
+    if (!fullPaste || expansion.changes.empty) return false;
+    view.dispatch(expansion);
+    return true;
+  };
+}
 
 interface FileLanguage {
   name: string;
@@ -31,6 +98,8 @@ const javascriptLanguage =
     );
 
 function fileLanguage(path: string): FileLanguage {
+  if (path === "xmit.json")
+    return { name: "JSON5", load: javascriptLanguage() };
   const name = path.slice(path.lastIndexOf("/") + 1);
   const extension = name.includes(".")
     ? name.split(".").pop()?.toLowerCase()
@@ -133,14 +202,23 @@ interface EditorProps {
   path: string;
   original: string;
   busy: boolean;
-  firstUpload?: boolean;
+  allowUnchanged?: boolean;
+  showActions?: boolean;
   canSave: boolean;
-  onDirty: (dirty: boolean) => void;
+  onDirty?: (dirty: boolean) => void;
+  onChange?: (text: string) => void;
   onSave: (text: string) => void;
 }
 
 export default function CodeEditor(props: EditorProps) {
-  const { path, original, busy, firstUpload, canSave } = props;
+  const {
+    path,
+    original,
+    busy,
+    allowUnchanged,
+    showActions = true,
+    canSave,
+  } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>();
   const reset = useRef<() => void>();
@@ -161,8 +239,8 @@ export default function CodeEditor(props: EditorProps) {
 
   function save() {
     const doc = view.current?.state.doc;
-    const { busy, canSave, firstUpload, onSave } = latest.current;
-    if (doc && !busy && canSave && (firstUpload || !doc.eq(initial)))
+    const { busy, canSave, allowUnchanged, onSave } = latest.current;
+    if (doc && !busy && canSave && (allowUnchanged || !doc.eq(initial)))
       onSave(doc.sliceString(0, doc.length, lineEnding(original)));
   }
 
@@ -202,7 +280,11 @@ export default function CodeEditor(props: EditorProps) {
             if (update.docChanged) {
               const changed = !update.state.doc.eq(initial);
               setDirty(changed);
-              latest.current.onDirty(changed);
+              latest.current.onDirty?.(changed);
+              const doc = update.state.doc;
+              latest.current.onChange?.(
+                doc.sliceString(0, doc.length, lineEnding(original)),
+              );
             }
             if (update.docChanged || update.selectionSet) {
               const head = update.state.selection.main.head;
@@ -221,7 +303,8 @@ export default function CodeEditor(props: EditorProps) {
       editor.setState(makeState());
       setDirty(false);
       setPosition("Ln 1, Col 1");
-      latest.current.onDirty(false);
+      latest.current.onDirty?.(false);
+      latest.current.onChange?.(original);
       editor.focus();
     };
     return () => {
@@ -243,8 +326,17 @@ export default function CodeEditor(props: EditorProps) {
     const emmet = language.emmet;
     const tracker = emmet
       ? import("@emmetio/codemirror6-plugin").then(
-          ({ abbreviationTracker, EmmetKnownSyntax }) =>
-            Prec.high(abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] })),
+          ({ abbreviationTracker, EmmetKnownSyntax, expandAbbreviation }) =>
+            Prec.high([
+              abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] }),
+              pastedAbbreviation,
+              keymap.of([
+                {
+                  key: "Tab",
+                  run: expandPastedAbbreviation(expandAbbreviation),
+                },
+              ]),
+            ]),
         )
       : [];
     Promise.all([language.load(), tracker]).then(
@@ -277,37 +369,46 @@ export default function CodeEditor(props: EditorProps) {
         <span>{position}</span>
         {language.emmet && syntaxReady && (
           <span>
-            Emmet <kbd>Tab</kbd>
+            <a
+              href="https://docs.emmet.io/abbreviations/"
+              target="_blank"
+              rel="noopener"
+            >
+              Emmet
+            </a>{" "}
+            <kbd>Tab</kbd>
           </span>
         )}
         {syntaxFailed && <span>Syntax tools unavailable</span>}
         {dirty && <span class="code-unsaved">Unsaved</span>}
       </div>
-      <div class="editor-actions">
-        <button
-          type="submit"
-          class="file-primary"
-          disabled={busy || !canSave || (!firstUpload && !dirty)}
-        >
-          Save
-        </button>
-        <button
-          type="button"
-          disabled={busy || !dirty}
-          onClick={() => reset.current?.()}
-        >
-          Discard changes
-        </button>
-        <button
-          type="button"
-          class="code-find"
-          onClick={() => {
-            if (view.current) openSearchPanel(view.current);
-          }}
-        >
-          Find / replace
-        </button>
-      </div>
+      {showActions && (
+        <div class="editor-actions">
+          <button
+            type="submit"
+            class="file-primary"
+            disabled={busy || !canSave || (!allowUnchanged && !dirty)}
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            disabled={busy || !dirty}
+            onClick={() => reset.current?.()}
+          >
+            Discard changes
+          </button>
+          <button
+            type="button"
+            class="code-find"
+            onClick={() => {
+              if (view.current) openSearchPanel(view.current);
+            }}
+          >
+            Find / replace
+          </button>
+        </div>
+      )}
     </form>
   );
 }
