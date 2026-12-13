@@ -156,6 +156,12 @@ export async function launchUpload(site: string, upload: string) {
   });
 }
 
+export async function deleteUpload(site: string, upload: string) {
+  await request(endpoint(site, `/upload/${encodeURIComponent(upload)}`), {
+    method: "DELETE",
+  });
+}
+
 export async function getSiteDomains(
   site: string,
   signal: AbortSignal,

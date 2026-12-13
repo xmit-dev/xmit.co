@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { LaunchConfirmation } from "./launchConfirmation";
 import { previewURL } from "./preview.ts";
 import { useResource } from "./resource";
-import { launchUpload, request } from "./siteFilesApi.ts";
+import { deleteUpload, launchUpload, request } from "./siteFilesApi.ts";
 
 type Kind = "launches" | "uploads";
 
@@ -40,8 +40,9 @@ export function SiteHistory({
   const [kind, setKind] = useState<Kind>(workspace ? "uploads" : "launches");
   const [pages, setPages] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
-  const [launching, setLaunching] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [launched, setLaunched] = useState("");
+  const [deleted, setDeleted] = useState("");
   const [error, setError] = useState("");
   const cursor = pages.at(-1);
   const path = `/api/web/files/${id}/history/${kind}${cursor ? `?${new URLSearchParams({ before: cursor })}` : ""}`;
@@ -55,13 +56,15 @@ export function SiteHistory({
     setPages([]);
     setError("");
     setLaunched("");
+    setDeleted("");
   }
 
   async function launch(upload: string) {
-    if (launching) return;
-    setLaunching(true);
+    if (busy) return;
+    setBusy(true);
     setError("");
     setLaunched("");
+    setDeleted("");
     try {
       await launchUpload(id, upload);
       select("launches");
@@ -70,7 +73,33 @@ export function SiteHistory({
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     } finally {
-      setLaunching(false);
+      setBusy(false);
+    }
+  }
+
+  async function remove(upload: string) {
+    if (busy || !window.confirm(`Permanently delete upload #${upload}?`))
+      return;
+    setBusy(true);
+    setError("");
+    setDeleted("");
+    try {
+      await deleteUpload(id, upload);
+      if (
+        cursor &&
+        result &&
+        "data" in result &&
+        result.data.entries.length === 1
+      ) {
+        setPages((previous) => previous.slice(0, -1));
+      }
+      setRevision((value) => value + 1);
+      setDeleted(upload);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+      setRevision((value) => value + 1);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -107,7 +136,7 @@ export function SiteHistory({
           <button
             key={tab}
             aria-pressed={kind === tab}
-            disabled={launching}
+            disabled={busy}
             onClick={() => select(tab)}
           >
             {tab === "launches" ? "Launches" : "Uploads"}
@@ -117,6 +146,7 @@ export function SiteHistory({
       {launched && (
         <LaunchConfirmation id={id} siteName={siteName} upload={launched} />
       )}
+      {deleted && <p role="status">Deleted upload #{deleted}.</p>}
       {error && (
         <p class="files-error" role="alert">
           {error}
@@ -212,12 +242,22 @@ export function SiteHistory({
                         Preview ↗
                       </a>
                       {kind === "uploads" && canWrite && !entry.live && (
-                        <button
-                          onClick={() => void launch(entry.upload)}
-                          disabled={launching}
-                        >
-                          Launch
-                        </button>
+                        <>
+                          <button
+                            onClick={() => void launch(entry.upload)}
+                            disabled={busy}
+                          >
+                            Launch
+                          </button>
+                          <button
+                            class="delete"
+                            aria-label={`Delete upload #${entry.upload}`}
+                            onClick={() => void remove(entry.upload)}
+                            disabled={busy}
+                          >
+                            Delete
+                          </button>
+                        </>
                       )}
                     </div>
                   ) : (
@@ -230,12 +270,16 @@ export function SiteHistory({
           {(cursor || result.data.before) && (
             <div class="history-pages" role="group" aria-label="History pages">
               {cursor && (
-                <button onClick={() => setPages(pages.slice(0, -1))}>
+                <button
+                  disabled={busy}
+                  onClick={() => setPages(pages.slice(0, -1))}
+                >
                   ← Newer
                 </button>
               )}
               {result.data.before && (
                 <button
+                  disabled={busy}
                   onClick={() => setPages([...pages, result.data.before!])}
                 >
                   Older →
