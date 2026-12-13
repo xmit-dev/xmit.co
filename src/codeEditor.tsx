@@ -539,6 +539,26 @@ export default function CodeEditor(props: EditorProps) {
       state: makeState(),
       parent: host.current!,
     });
+    let previousHeight = editor.scrollDOM.clientHeight;
+    const resize =
+      typeof ResizeObserver === "function" &&
+      window.matchMedia("(pointer: coarse)").matches
+        ? new ResizeObserver(() => {
+            const height = editor.scrollDOM.clientHeight;
+            if (height > 0 && height < previousHeight && editor.hasFocus) {
+              editor.dispatch({
+                effects: EditorView.scrollIntoView(
+                  editor.state.selection.main.head,
+                  {
+                    y: "nearest",
+                  },
+                ),
+              });
+            }
+            previousHeight = height;
+          })
+        : undefined;
+    resize?.observe(editor.scrollDOM);
     view.current = editor;
     reset.current = () => {
       editor.setState(makeState());
@@ -549,6 +569,7 @@ export default function CodeEditor(props: EditorProps) {
       editor.focus();
     };
     return () => {
+      resize?.disconnect();
       editor.destroy();
       view.current = undefined;
       reset.current = undefined;

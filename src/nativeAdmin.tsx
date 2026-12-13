@@ -4,6 +4,7 @@ import { Link } from "preact-router/match";
 import { useEffect, useState } from "preact/hooks";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
+import { InstallSuggestion } from "./installSuggestion.tsx";
 import { useAccount } from "./account.tsx";
 export { useAccount } from "./account.tsx";
 import { useResource } from "./siteFiles.tsx";
@@ -173,6 +174,7 @@ export function NativeAdmin() {
       <h1>
         <span class="icon">🛠</span>Admin
       </h1>
+      <InstallSuggestion />
       {account === undefined ? (
         <p role="status">Loading account…</p>
       ) : "error" in account ? (
