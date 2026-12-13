@@ -315,10 +315,7 @@ function FileWorkspace({
     <>
       {saved && (
         <p role="status">
-          Saved upload #{saved}.{" "}
-          {!canLaunch && (
-            <a href={`/admin/site/${id}#upload-${saved}`}>Manage launches</a>
-          )}
+          Saved upload #{saved}.
         </p>
       )}
       {launched && <p role="status">Launched upload #{launched}.</p>}
@@ -331,6 +328,7 @@ function FileWorkspace({
         <div class="files-version">
           <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
           <div class="version-actions">
+            <Link href={`/admin/site/${id}#history`}>History</Link>
             {hasVersion && (
               <a href={previewURL(id, current)} target="_blank" rel="noopener">
                 Open preview ↗
