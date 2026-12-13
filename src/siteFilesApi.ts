@@ -1,3 +1,5 @@
+import { bytesToHex } from "@noble/hashes/utils.js";
+
 export interface FileSite {
   name: string;
   latest: string;
@@ -98,19 +100,54 @@ export async function saveFiles(
   files: ReadonlyMap<string, Blob>,
   create: boolean,
 ): Promise<string> {
-  const body = new FormData();
-  for (const [path, contents] of files)
-    body.append("file", contents, encodeURIComponent(path));
-  const result: { upload: string } = await (
-    await request(
-      endpoint(site, "/upload", { upload, operation, create: String(create) }),
-      {
-        method: "POST",
-        body,
-      },
-    )
-  ).json();
+  const url = endpoint(site, "/upload", { upload, operation, create: String(create) });
+  let response: Response;
+  try {
+    const body = await incrementalUpload(site, files);
+    response = await request(url, { method: "POST", body });
+  } catch (error) {
+    // Existing servers may still receive requests during a rollout. A part can
+    // also disappear between the missing-hash check and saving the upload.
+    if (!(error instanceof FilesError) || !(
+      error.status === 404 || error.status === 405 || error.status === 422 ||
+      (error.status === 400 && error.message === "Expected a file field")
+    )) throw error;
+    const body = new FormData();
+    for (const [path, contents] of files)
+      body.append("file", contents, encodeURIComponent(path));
+    response = await request(url, { method: "POST", body });
+  }
+  const result: { upload: string } = await response.json();
   return result.upload;
+}
+
+async function incrementalUpload(site: string, files: ReadonlyMap<string, Blob>) {
+  const { blake3 } = await import("@noble/hashes/blake3.js");
+  const hashed: { path: string; hash: string; contents: Blob }[] = [];
+  const chunkSize = 1024 * 1024;
+  for (const [path, contents] of files) {
+    const hash = blake3.create();
+    for (let offset = 0; offset < contents.size; offset += chunkSize) {
+      const bytes = await contents.slice(offset, offset + chunkSize).arrayBuffer();
+      hash.update(new Uint8Array(bytes));
+    }
+    hashed.push({ path, hash: bytesToHex(hash.digest()), contents });
+  }
+  const missing: string[] = await (
+    await request(endpoint(site, "/missing"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([...new Set(hashed.map((file) => file.hash))]),
+    })
+  ).json();
+  const remaining = new Set(missing);
+  const body = new FormData();
+  for (const { path, hash, contents } of hashed) {
+    const filename = encodeURIComponent(path);
+    if (remaining.delete(hash)) body.append("file", contents, filename);
+    else body.append("hash", new Blob([hash]), filename);
+  }
+  return body;
 }
 
 export async function launchUpload(site: string, upload: string) {

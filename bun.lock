@@ -22,6 +22,7 @@
         "@croct/json5-parser": "^0.2.2",
         "@decimalturn/toml-patch": "^3.3.5",
         "@emmetio/codemirror6-plugin": "^0.4.2",
+        "@noble/hashes": "2.5.0",
         "@preact/signals": "^1.2.3",
         "cbor2": "^2.0.1",
         "codemirror": "^6.0.2",
@@ -227,6 +228,8 @@
     "@lezer/yaml": ["@lezer/yaml@1.0.4", "", { "dependencies": { "@lezer/common": "^1.2.0", "@lezer/highlight": "^1.0.0", "@lezer/lr": "^1.4.0" } }, "sha512-2lrrHqxalACEbxIbsjhqGpSW8kWpUKuY6RHgnSAFZa6qK62wvnPxA8hGOwOoDbwHcOFs5M4o27mjGu+P7TvBmw=="],
 
     "@marijn/find-cluster-break": ["@marijn/find-cluster-break@1.0.4", "", {}, "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="],
+
+    "@noble/hashes": ["@noble/hashes@2.5.0", "", {}, "sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA=="],
 
     "@preact/preset-vite": ["@preact/preset-vite@2.8.2", "", { "dependencies": { "@babel/plugin-transform-react-jsx": "7.27.1", "@babel/plugin-transform-react-jsx-development": "7.22.5", "@prefresh/vite": "2.4.4", "@rollup/pluginutils": "4.2.1", "babel-plugin-transform-hook-names": "1.0.2", "debug": "4.3.4", "kolorist": "1.8.0", "magic-string": "0.30.5", "node-html-parser": "6.1.13", "resolve": "1.22.8", "source-map": "0.7.4", "stack-trace": "1.0.0-pre2" }, "peerDependencies": { "@babel/core": "7.23.3", "vite": "5.2.8" } }, "sha512-m3tl+M8IO8jgiHnk+7LSTFl8axdPXloewi7iGVLdmCwf34XOzEUur0bZVewW4DUbUipFjTS2CXu27+5f/oexBA=="],
 

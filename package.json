@@ -29,6 +29,7 @@
     "@croct/json5-parser": "^0.2.2",
     "@decimalturn/toml-patch": "^3.3.5",
     "@emmetio/codemirror6-plugin": "^0.4.2",
+    "@noble/hashes": "2.5.0",
     "@preact/signals": "^1.2.3",
     "cbor2": "^2.0.1",
     "codemirror": "^6.0.2",
