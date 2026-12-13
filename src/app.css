@@ -1472,7 +1472,7 @@ a.button:hover {
 .code-editor .cm-search .cm-textfield { box-sizing: border-box; max-width: 100%; }
 .code-editor .emmet-preview {
   display: flex;
-  max-inline-size: min(40rem, calc(100vw - 1.5rem));
+  max-inline-size: min(40rem, calc(100% - 0.75rem));
   max-block-size: min(21rem, 45dvh);
   overflow: hidden;
   border: 1px solid #69758b;
@@ -1485,19 +1485,9 @@ a.button:hover {
   background: transparent;
   font-size: 0.8125rem;
 }
-.code-editor .emmet-preview .cm-panels-top {
-  border: 0;
-  background: #30394b;
-}
-.emmet-preview-heading {
-  padding: 0.35rem 0.8rem;
-  border-bottom: 1px solid #515c71;
-  color: #f4ea98;
-  font: 600 0.75rem/1.4 system-ui, sans-serif;
-}
-.code-editor .emmet-preview_error > .cm-editor,
-.emmet-preview_error .emmet-preview-heading { color: #ffb1ac; }
+.code-editor .emmet-preview_error > .cm-editor { color: #ffb1ac; }
 .code-editor .emmet-preview .cm-content { padding: 0.55rem 0.8rem; }
+.code-editor .emmet-preview .cm-scroller { overscroll-behavior: contain; }
 .code-status {
   display: flex;
   flex: none;
