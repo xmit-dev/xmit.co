@@ -1301,3 +1301,28 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .history-actions { align-items: center; font-size: 0.9rem; }
 .history-actions button, .history-pages button { margin: 0; }
 .history-pages { margin-top: 0.5rem; }
+
+.site-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 2rem 0;
+}
+
+.site-heading h1 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-heading input {
+  width: min(18ch, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.site-heading [role="alert"] { flex-basis: 100%; text-align: center; }
+.site-heading :is(input, button):focus-visible { outline: 2px solid #ff0; }
