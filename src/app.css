@@ -1395,7 +1395,15 @@ a.button:hover {
   background: #181a20;
   font-size: 0.9rem;
 }
-.code-editor .cm-editor.cm-focused { outline: 1px solid #827e56; outline-offset: -1px; }
+.code-editor .cm-editor.cm-focused { outline: none; }
+.code-editor .cm-editor.cm-focused::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 201; /* Above the sticky line-number gutter. */
+  border: 1px solid #827e56;
+  pointer-events: none;
+}
 .code-editor .cm-scroller { overflow: auto; font-family: ui-monospace, monospace; line-height: 1.6; }
 .code-editor .cm-content { padding-block: 0.65rem; padding-inline: 0.15rem 0.7rem; }
 .code-editor .cm-gutters { background: #1e2027; color: #a5a9b4; }

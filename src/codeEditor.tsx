@@ -1,5 +1,5 @@
 import { indentWithTab } from "@codemirror/commands";
-import { indentUnit, StreamLanguage } from "@codemirror/language";
+import { indentUnit, StreamLanguage, syntaxTree } from "@codemirror/language";
 import { openSearchPanel } from "@codemirror/search";
 import {
   Compartment,
@@ -21,12 +21,12 @@ import {
   useState,
 } from "preact/hooks";
 
-interface PasteRange {
+interface AbbreviationRange {
   from: number;
   to: number;
 }
 
-const pastedAbbreviation = StateField.define<PasteRange | null>({
+const pastedAbbreviation = StateField.define<AbbreviationRange | null>({
   create: () => null,
   update(previous, transaction) {
     if (
@@ -35,7 +35,7 @@ const pastedAbbreviation = StateField.define<PasteRange | null>({
     )
       return null;
     if (transaction.isUserEvent("input.paste")) {
-      let pasted: PasteRange | null = null;
+      let pasted: AbbreviationRange | null = null;
       transaction.changes.iterChanges((from, _to, start, end, inserted) => {
         const line = transaction.startState.doc.lineAt(from);
         const prefix = line.text.slice(0, from - line.from);
@@ -66,14 +66,29 @@ const pastedAbbreviation = StateField.define<PasteRange | null>({
   },
 });
 
-function getPastedExpansion(
+function markupAbbreviationAtCaret(state: EditorState) {
+  const { main, ranges } = state.selection;
+  if (!main.empty || ranges.length !== 1) return;
+  const line = state.doc.lineAt(main.head);
+  const value = line.text.trim();
+  // Keep plain text and embedded scripts out of the automatic fallback.
+  if (!/^(?:[.#\[(]|[a-z].*[>+*^\[{])/i.test(value)) return;
+  const from = line.from + line.text.length - line.text.trimStart().length;
+  if (
+    main.head >= from &&
+    syntaxTree(state).resolveInner(from, 1).name === "Text"
+  )
+    return { from, to: line.to };
+}
+
+function getFullExpansion(
   expand: StateCommand,
   state: EditorState,
-  range: PasteRange,
+  range: AbbreviationRange,
 ) {
-  const pasted = state.sliceDoc(range.from, range.to);
-  const from = range.to - pasted.trimStart().length;
-  const to = range.from + pasted.trimEnd().length;
+  const value = state.sliceDoc(range.from, range.to);
+  const from = range.to - value.trimStart().length;
+  const to = range.from + value.trimEnd().length;
   if (from >= to) return;
 
   let expansion: Transaction | undefined;
@@ -88,33 +103,37 @@ function getPastedExpansion(
     return;
   }
   if (!expansion || expansion.changes.empty) return;
-  // Emmet's explicit command can extract a suffix. Require the entire paste.
-  let fullPaste = true;
+  // Emmet's explicit command can extract a suffix. Require the whole abbreviation.
+  let complete = true;
   expansion.changes.iterChangedRanges((start, end) => {
-    fullPaste &&= start === from && end === to;
+    complete &&= start === from && end === to;
   });
-  if (fullPaste) return { from, to, expansion };
+  if (complete) return { from, to, expansion };
 }
 
-function previewPastedAbbreviation(
-  expand: StateCommand,
-  enterMode: StateCommand,
-) {
-  return EditorView.updateListener.of(({ state, view, transactions }) => {
-    if (
-      !transactions.some((transaction) =>
-        transaction.isUserEvent("input.paste"),
-      )
-    )
-      return;
-    const range = state.field(pastedAbbreviation);
+function previewAbbreviation(expand: StateCommand, enterMode: StateCommand) {
+  return EditorView.updateListener.of((update) => {
+    const { state, startState, view } = update;
+    const wasPaste = update.transactions.some((transaction) =>
+      transaction.isUserEvent("input.paste"),
+    );
+    const enteredLine =
+      update.selectionSet &&
+      !update.docChanged &&
+      state.doc.lineAt(state.selection.main.head).number !==
+        startState.doc.lineAt(startState.selection.main.head).number;
+    const range = wasPaste
+      ? state.field(pastedAbbreviation)
+      : enteredLine || (update.focusChanged && view.hasFocus)
+        ? markupAbbreviationAtCaret(state)
+        : undefined;
     if (!range || state.readOnly) return;
     queueMicrotask(() => {
       if (view.state !== state || !view.dom.isConnected) return;
-      const paste = getPastedExpansion(expand, state, range);
-      if (!paste) return;
+      const abbreviation = getFullExpansion(expand, state, range);
+      if (!abbreviation) return;
       const select = state.update({
-        selection: { anchor: paste.from, head: paste.to },
+        selection: { anchor: abbreviation.from, head: abbreviation.to },
         annotations: Transaction.addToHistory.of(false),
       });
       // Seed Emmet's normal tracker and restore the caret in the same view update.
@@ -132,14 +151,15 @@ function previewPastedAbbreviation(
   });
 }
 
-function expandPastedAbbreviation(expand: StateCommand) {
+function expandAbbreviationAtCaret(expand: StateCommand) {
   return (view: EditorView) => {
     const { state } = view;
-    const range = state.field(pastedAbbreviation);
+    const range =
+      state.field(pastedAbbreviation) ?? markupAbbreviationAtCaret(state);
     if (!range || state.readOnly || !state.selection.main.empty) return false;
-    const paste = getPastedExpansion(expand, state, range);
-    if (!paste) return false;
-    const { expansion } = paste;
+    const abbreviation = getFullExpansion(expand, state, range);
+    if (!abbreviation) return false;
+    const { expansion } = abbreviation;
     view.dispatch({
       changes: expansion.changes,
       selection: expansion.newSelection,
@@ -401,14 +421,11 @@ export default function CodeEditor(props: EditorProps) {
             Prec.high([
               pastedAbbreviation,
               abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] }),
-              previewPastedAbbreviation(
-                expandAbbreviation,
-                enterAbbreviationMode,
-              ),
+              previewAbbreviation(expandAbbreviation, enterAbbreviationMode),
               keymap.of([
                 {
                   key: "Tab",
-                  run: expandPastedAbbreviation(expandAbbreviation),
+                  run: expandAbbreviationAtCaret(expandAbbreviation),
                 },
               ]),
             ]),

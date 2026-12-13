@@ -3,7 +3,7 @@ import { Link } from "preact-router/match";
 import { useRef, useState } from "preact/hooks";
 import { Sites, ApiKeys, Layout } from "./nativeAdmin.tsx";
 import { useResource } from "./siteFiles.tsx";
-import { FilesError, request } from "./siteFilesApi.ts";
+import { FilesError, getSiteDomains, request } from "./siteFilesApi.ts";
 import { SiteHistory } from "./siteHistory.tsx";
 import { signin } from "./webauthn.tsx";
 
@@ -16,14 +16,6 @@ interface Settings {
 
 interface SiteSettings extends Settings {
   team: string;
-}
-
-interface Domain {
-  name: string;
-  certificateRecorded: boolean;
-  paused: boolean;
-  failures: number;
-  lastError: string;
 }
 
 interface Roster {
@@ -369,21 +361,20 @@ function SettingsForm({
 }
 
 function DomainSettings({
-  endpoint,
+  id,
   team,
   canWrite,
 }: {
-  endpoint: string;
+  id: string;
   team: string;
   canWrite: boolean;
 }) {
   const [revision, setRevision] = useState(0);
   const [name, setName] = useState("");
   const { run, busy, error } = useAction();
-  const list = useResource(
-    JSON.stringify([endpoint, revision]),
-    async (signal): Promise<Domain[]> =>
-      (await request(endpoint, { signal })).json(),
+  const endpoint = `/api/web/sites/${encodeURIComponent(id)}/domains`;
+  const list = useResource(JSON.stringify([id, revision]), (signal) =>
+    getSiteDomains(id, signal),
   );
 
   function map(event: SubmitEvent) {
@@ -768,7 +759,12 @@ export function NativeSiteSettings({ id }: { id: string }) {
               <span aria-hidden="true">📁</span> Browse and edit files
             </Link>
           </div>
-          <SiteHistory key={id} id={id} canWrite={state.data.canWrite} />
+          <SiteHistory
+            key={id}
+            id={id}
+            siteName={state.data.name}
+            canWrite={state.data.canWrite}
+          />
           <SettingsForm
             key={id}
             endpoint={endpoint}
@@ -777,7 +773,7 @@ export function NativeSiteSettings({ id }: { id: string }) {
           />
           <DomainSettings
             key={`domains-${id}`}
-            endpoint={`${endpoint}/domains`}
+            id={id}
             team={state.data.team}
             canWrite={state.data.canWrite}
           />

@@ -1,5 +1,6 @@
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
+import { LaunchConfirmation } from "./launchConfirmation";
 import { previewURL } from "./preview.ts";
 import { useResource } from "./resource";
 import { launchUpload, request } from "./siteFilesApi.ts";
@@ -27,10 +28,12 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 
 export function SiteHistory({
   id,
+  siteName,
   canWrite,
   workspace,
 }: {
   id: string;
+  siteName: string;
   canWrite: boolean;
   workspace?: { current: string; revision: string; close: () => void };
 }) {
@@ -38,7 +41,7 @@ export function SiteHistory({
   const [pages, setPages] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
   const [launching, setLaunching] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [launched, setLaunched] = useState("");
   const [error, setError] = useState("");
   const cursor = pages.at(-1);
   const path = `/api/web/files/${id}/history/${kind}${cursor ? `?${new URLSearchParams({ before: cursor })}` : ""}`;
@@ -51,7 +54,7 @@ export function SiteHistory({
     setKind(kind);
     setPages([]);
     setError("");
-    setNotice("");
+    setLaunched("");
   }
 
   async function launch(upload: string) {
@@ -62,12 +65,12 @@ export function SiteHistory({
       return;
     setLaunching(true);
     setError("");
-    setNotice("");
+    setLaunched("");
     try {
       await launchUpload(id, upload);
       select("launches");
       setRevision((value) => value + 1);
-      setNotice(`Launched upload #${upload}.`);
+      setLaunched(upload);
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -111,7 +114,9 @@ export function SiteHistory({
           </button>
         ))}
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {launched && (
+        <LaunchConfirmation id={id} siteName={siteName} upload={launched} />
+      )}
       {error && (
         <p class="files-error" role="alert">
           {error}

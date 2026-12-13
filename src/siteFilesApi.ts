@@ -9,6 +9,14 @@ export interface FileEntry {
   directory: boolean;
 }
 
+export interface SiteDomain {
+  name: string;
+  certificateRecorded: boolean;
+  paused: boolean;
+  failures: number;
+  lastError: string;
+}
+
 export class FilesError extends Error {
   constructor(
     readonly status: number,
@@ -109,4 +117,15 @@ export async function launchUpload(site: string, upload: string) {
   await request(endpoint(site, `/launch/${encodeURIComponent(upload)}`), {
     method: "POST",
   });
+}
+
+export async function getSiteDomains(
+  site: string,
+  signal: AbortSignal,
+): Promise<SiteDomain[]> {
+  return (
+    await request(`/api/web/sites/${encodeURIComponent(site)}/domains`, {
+      signal,
+    })
+  ).json();
 }
