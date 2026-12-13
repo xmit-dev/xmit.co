@@ -709,7 +709,7 @@ export function NativeTeamSettings({ id }: { id: string }) {
       ) : (
         <>
           <section><h2><span class="icon">🌐</span>Sites</h2><Sites team={id} />
-            {state.data.canWrite && <Link href={`/docs?team=${id}&deploy=browser`}>➕ New site</Link>}
+            {state.data.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
           </section>
           <SettingsForm
             key={id}

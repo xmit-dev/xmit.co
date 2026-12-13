@@ -20,10 +20,9 @@ import {
   stageFiles,
 } from "./siteFileUploads.ts";
 import { signin } from "./webauthn.tsx";
+import { starterPage } from "./siteStarter";
 
 const CodeEditor = lazy(() => import("./codeEditor.tsx"));
-const firstPage =
-  '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<title>My website</title>\n<h1>Hello, world!</h1>\n</html>\n';
 
 type EditKind = "edit" | "create" | "starter" | "upload";
 
@@ -551,7 +550,7 @@ function FileWorkspace({
               <Suspense fallback={<p role="status">Loading editor…</p>}>
                 <CodeEditor
                   path="index.html"
-                  original={firstPage}
+                  original={starterPage}
                   busy={busy}
                   canSave={canWrite}
                   firstUpload
