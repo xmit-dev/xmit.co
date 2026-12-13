@@ -11,6 +11,7 @@ import {
   type ConfigTable,
   type RuleKind,
   type SiteConfig,
+  convertConfig,
   indieAuthFields,
   missingRuleField,
   readConfig,
@@ -252,6 +253,8 @@ export default function SiteConfigEditor({
   onSave: (path: ConfigPath, source: string) => void;
 }) {
   const [format, setFormat] = useState(path);
+  const [formatError, setFormatError] = useState("");
+  const previousSource = useRef<Partial<Record<ConfigPath, string>>>({});
   const [section, setSection] = useState<Section>("routing");
   const [draft, setDraft] = useState(() =>
     initialDraft(path, original, exists),
@@ -287,11 +290,40 @@ export default function SiteConfigEditor({
   }, [text, format, dirty]);
 
   function update(change: (config: SiteConfig) => SiteConfig) {
+    setFormatError("");
     setDraft((current) =>
       current.mode === "settings"
         ? { ...current, config: change(current.config) }
         : current,
     );
+  }
+
+  function changeFormat(next: ConfigPath) {
+    if (
+      next === format ||
+      busy ||
+      preview.text === undefined ||
+      !preview.config
+    )
+      return;
+
+    try {
+      const converted = convertConfig(
+        next,
+        previousSource.current[next] ?? "",
+        preview.config,
+      );
+      previousSource.current[format] = preview.text;
+      setFormatError("");
+      setFormat(next);
+      setDraft(
+        draft.mode === "source"
+          ? { mode: "source", base: converted, text: converted }
+          : { mode: "settings", base: converted, config: preview.config },
+      );
+    } catch {
+      setFormatError(`This draft could not be converted to ${next}.`);
+    }
   }
 
   function switchView(mode: Draft["mode"]) {
@@ -314,6 +346,8 @@ export default function SiteConfigEditor({
   }
 
   function discard() {
+    previousSource.current = {};
+    setFormatError("");
     setFormat(path);
     setDraft(initialDraft(path, original, exists));
   }
@@ -352,15 +386,15 @@ export default function SiteConfigEditor({
             Source
           </button>
         </div>
-        {!exists && formats.length > 1 && draft.mode === "settings" && (
+        {!exists && formats.length > 1 && (
           <label class="config-format">
             Format
             <select
               value={format}
-              disabled={busy}
+              disabled={busy || !preview.config}
               onChange={(event) => {
-                setFormat(event.currentTarget.value as ConfigPath);
-                setDraft({ ...draft, base: "" });
+                changeFormat(event.currentTarget.value as ConfigPath);
+                event.currentTarget.value = format;
               }}
             >
               {formats.map((path) => (
@@ -381,11 +415,12 @@ export default function SiteConfigEditor({
           canSave={canSave}
           allowUnchanged
           showActions={false}
-          onChange={(text) =>
+          onChange={(text) => {
+            setFormatError("");
             setDraft((current) =>
               current.mode === "source" ? { ...current, text } : current,
-            )
-          }
+            );
+          }}
           onSave={save}
         />
       ) : (
@@ -476,9 +511,9 @@ export default function SiteConfigEditor({
           </div>
         </>
       )}
-      {error && (
+      {(error || formatError) && (
         <p class="config-error files-error" role="alert">
-          {error}
+          {error || formatError}
         </p>
       )}
       <div class="editor-actions">

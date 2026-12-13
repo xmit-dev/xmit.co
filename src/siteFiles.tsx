@@ -2,7 +2,9 @@ import { previewURL } from "./preview.ts";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { lazy, Suspense } from "preact/compat";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { resourceResult, useResource } from "./resource";
+import { SiteHistory } from "./siteHistory";
 import {
   downloadFile,
   FilesError,
@@ -29,35 +31,7 @@ const configuration = Symbol("site configuration");
 
 type EditKind = "edit" | "create" | "starter" | "upload" | "config";
 
-type Resource<T> = { key: string; data: T } | { key: string; error: Error };
-
-export function resourceResult<T>(result: Resource<T> | undefined) {
-  return {
-    data: result && "data" in result ? result.data : undefined,
-    error: result && "error" in result ? result.error : undefined,
-  };
-}
-
-export function useResource<T>(
-  key: string | undefined,
-  load: (signal: AbortSignal) => Promise<T>,
-) {
-  const [value, setValue] = useState<Resource<T>>();
-  useEffect(() => {
-    if (key === undefined) return;
-    const controller = new AbortController();
-    load(controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setValue({ key, data });
-      },
-      (error: Error) => {
-        if (!controller.signal.aborted) setValue({ key, error });
-      },
-    );
-    return () => controller.abort();
-  }, [key]);
-  return value && value.key === key ? value : undefined;
-}
+export { resourceResult, useResource } from "./resource";
 
 function filePath(directory: string, name: string) {
   return directory ? `${directory}/${name}` : name;
@@ -71,20 +45,22 @@ function FileWorkspace({
   id,
   upload,
   latest,
-  openLatest,
   canLaunch,
 }: {
   id: string;
-  upload: string;
+  upload?: string;
   latest: string;
-  openLatest: () => void;
   canLaunch: boolean;
 }) {
   const [directory, setDirectory] = useState("");
   const [selectedPath, setSelection] = useState<
     string | typeof configuration
   >();
-  const [current, setCurrent] = useState(upload);
+  const [latestUpload, setLatestUpload] = useState(latest);
+  const current = upload ?? latestUpload;
+  const previousUpload = useRef(upload);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyToggle = useRef<HTMLButtonElement>(null);
   const [newName, setNewName] = useState("");
   const [showNewFile, setShowNewFile] = useState(false);
   const [pendingFiles, setPendingFiles] = useState(
@@ -104,6 +80,19 @@ function FileWorkspace({
   const [launched, setLaunched] = useState("");
   const inFlight = useRef(false);
   const operations = useRef<Partial<Record<EditKind, string>>>({});
+
+  useLayoutEffect(() => {
+    if (previousUpload.current === upload) return;
+    previousUpload.current = upload;
+    setDirectory("");
+    setSelection(undefined);
+    setShowNewFile(false);
+    setNewName("");
+    setPendingFiles(new Map());
+    setError("");
+    setDirty(false);
+    operations.current = {};
+  }, [upload]);
 
   const folder = useResource(
     JSON.stringify([current, directory, folderRetry]),
@@ -189,6 +178,28 @@ function FileWorkspace({
     delete operations.current.create;
   }
 
+  function closeHistory() {
+    setHistoryOpen(false);
+    historyToggle.current?.focus();
+  }
+
+  async function openLatest() {
+    if (!mayNavigate()) return;
+    inFlight.current = true;
+    setActivity("Opening latest upload…");
+    setError("");
+    try {
+      const site = await getFileSite(id);
+      setLatestUpload(site.latest);
+      route(`/admin/site/${id}/files`);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      inFlight.current = false;
+      setActivity("");
+    }
+  }
+
   function openFile(path: string | typeof configuration) {
     if (path === selection || path === selectedFile || !mayNavigate()) return;
     setSelection(path);
@@ -228,7 +239,11 @@ function FileWorkspace({
       const operation = (operations.current[kind] ??= crypto.randomUUID());
       const next = await saveFiles(id, current, operation, files, createOnly);
       setSaved(next);
-      setCurrent(next);
+      setLatestUpload(next);
+      if (upload !== undefined) {
+        previousUpload.current = undefined;
+        route(`/admin/site/${id}/files`, true);
+      }
       setDirty(false);
       operations.current = {};
       return true;
@@ -345,7 +360,18 @@ function FileWorkspace({
       <div class="files-version">
         <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
         <div class="version-actions">
-          <Link href={`/admin/site/${id}#history`}>History</Link>
+          <button
+            type="button"
+            class="history-toggle"
+            ref={historyToggle}
+            aria-expanded={historyOpen}
+            aria-controls={historyOpen ? "files-history" : undefined}
+            onClick={() =>
+              historyOpen ? closeHistory() : setHistoryOpen(true)
+            }
+          >
+            History
+          </button>
           {hasVersion && (
             <a href={previewURL(id, current)} target="_blank" rel="noopener">
               Open preview ↗
@@ -360,13 +386,11 @@ function FileWorkspace({
               🚀 Launch
             </button>
           )}
-          {current !== (saved || latest) && (
+          {current !== latestUpload && (
             <button
               disabled={busy}
-              title={`Switch to upload #${saved || latest}`}
-              onClick={() => {
-                if (mayNavigate()) openLatest();
-              }}
+              title={`Switch to upload #${latestUpload}`}
+              onClick={openLatest}
             >
               Switch to latest version
             </button>
@@ -387,7 +411,10 @@ function FileWorkspace({
           {activity && <p role="status">{activity}</p>}
         </div>
       )}
-      <div class="files-layout">
+      <div
+        key="layout"
+        class={historyOpen ? "files-layout with-history" : "files-layout"}
+      >
         <section class="files-browser" aria-label="File browser">
           <nav class="files-path" aria-label="Folder path">
             {["Site root", ...parts].map((part, index) => (
@@ -737,6 +764,17 @@ function FileWorkspace({
             <p class="editor-empty">Select a file to open it.</p>
           )}
         </section>
+        {historyOpen && (
+          <SiteHistory
+            id={id}
+            canWrite={false}
+            workspace={{
+              current,
+              revision: `${saved}:${launched}`,
+              close: closeHistory,
+            }}
+          />
+        )}
       </div>
     </div>
   );
@@ -786,15 +824,11 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
         </p>
       ) : (
         <FileWorkspace
-          key={JSON.stringify([id, upload])}
+          key={id}
           id={id}
-          upload={upload ?? site.data.latest}
+          upload={upload}
           latest={site.data.latest}
           canLaunch={site.data.canLaunch === true}
-          openLatest={() => {
-            if (upload !== undefined) route(`/admin/site/${id}/files`);
-            setRetry((value) => value + 1);
-          }}
         />
       )}
       {signInError && (
