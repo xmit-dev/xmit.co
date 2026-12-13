@@ -1486,7 +1486,7 @@ a.button:hover {
   font-size: 0.8125rem;
 }
 .code-editor .emmet-preview_error > .cm-editor { color: #ffb1ac; }
-.code-editor .emmet-preview .cm-content { padding: 0.55rem 0.8rem; }
+.code-editor .emmet-preview .cm-content { padding: 0.3rem 0.5rem; }
 .code-editor .emmet-preview .cm-scroller { overscroll-behavior: contain; }
 .code-status {
   display: flex;
