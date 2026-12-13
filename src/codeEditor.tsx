@@ -8,7 +8,7 @@ import {
   Prec,
   StateField,
   type StateCommand,
-  type Transaction,
+  Transaction,
 } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView, keymap } from "@codemirror/view";
@@ -21,66 +21,132 @@ import {
   useState,
 } from "preact/hooks";
 
-const pastedAbbreviation = StateField.define<{
+interface PasteRange {
   from: number;
   to: number;
-} | null>({
+}
+
+const pastedAbbreviation = StateField.define<PasteRange | null>({
   create: () => null,
   update(previous, transaction) {
-    if (!transaction.isUserEvent("input.paste"))
-      return transaction.docChanged || transaction.selection ? null : previous;
-    if (transaction.newSelection.ranges.length !== 1) return null;
-    let range: { from: number; to: number } | null = null;
-    transaction.changes.iterChanges((from, _to, start, end, inserted) => {
-      const line = transaction.startState.doc.lineAt(from);
-      const prefix = line.text.slice(0, from - line.from);
-      const value = inserted.toString();
-      if (
-        inserted.lines === 1 &&
-        !prefix.trim() &&
-        value.trim() &&
-        value === value.trimEnd()
-      )
-        range = {
-          from: start + value.length - value.trimStart().length,
-          to: end,
-        };
+    if (
+      transaction.isUserEvent("input.complete") ||
+      transaction.newSelection.ranges.length !== 1
+    )
+      return null;
+    if (transaction.isUserEvent("input.paste")) {
+      let pasted: PasteRange | null = null;
+      transaction.changes.iterChanges((from, _to, start, end, inserted) => {
+        const line = transaction.startState.doc.lineAt(from);
+        const prefix = line.text.slice(0, from - line.from);
+        const value = inserted.toString();
+        if (inserted.lines === 1 && !prefix.trim() && value.trim())
+          pasted = {
+            from: start + value.length - value.trimStart().length,
+            to: end,
+          };
+      });
+      if (pasted) return pasted;
+    }
+    if (!previous) return null;
+    let withinPaste = true;
+    transaction.changes.iterChangedRanges((from, to) => {
+      withinPaste &&= from >= previous.from && to <= previous.to;
     });
-    return range;
+    if (!withinPaste) return null;
+    const from = transaction.changes.mapPos(previous.from, -1);
+    const to = transaction.changes.mapPos(previous.to, 1);
+    const selection = transaction.newSelection.main;
+    return from < to &&
+      transaction.newDoc.lineAt(from).to >= to &&
+      selection.from >= from &&
+      selection.to <= to
+      ? { from, to }
+      : null;
   },
 });
+
+function getPastedExpansion(
+  expand: StateCommand,
+  state: EditorState,
+  range: PasteRange,
+) {
+  const pasted = state.sliceDoc(range.from, range.to);
+  const from = range.to - pasted.trimStart().length;
+  const to = range.from + pasted.trimEnd().length;
+  if (from >= to) return;
+
+  let expansion: Transaction | undefined;
+  try {
+    expand({
+      state: state.update({ selection: { anchor: to } }).state,
+      dispatch: (transaction) => {
+        expansion = transaction;
+      },
+    });
+  } catch {
+    return;
+  }
+  if (!expansion || expansion.changes.empty) return;
+  // Emmet's explicit command can extract a suffix. Require the entire paste.
+  let fullPaste = true;
+  expansion.changes.iterChangedRanges((start, end) => {
+    fullPaste &&= start === from && end === to;
+  });
+  if (fullPaste) return { from, to, expansion };
+}
+
+function previewPastedAbbreviation(
+  expand: StateCommand,
+  enterMode: StateCommand,
+) {
+  return EditorView.updateListener.of(({ state, view, transactions }) => {
+    if (
+      !transactions.some((transaction) =>
+        transaction.isUserEvent("input.paste"),
+      )
+    )
+      return;
+    const range = state.field(pastedAbbreviation);
+    if (!range || state.readOnly) return;
+    queueMicrotask(() => {
+      if (view.state !== state || !view.dom.isConnected) return;
+      const paste = getPastedExpansion(expand, state, range);
+      if (!paste) return;
+      const select = state.update({
+        selection: { anchor: paste.from, head: paste.to },
+        annotations: Transaction.addToHistory.of(false),
+      });
+      // Seed Emmet's normal tracker and restore the caret in the same view update.
+      enterMode({
+        state: select.state,
+        dispatch: (activate) => {
+          const restore = activate.state.update({
+            selection: state.selection,
+            annotations: Transaction.addToHistory.of(false),
+          });
+          view.dispatch([select, activate, restore]);
+        },
+      });
+    });
+  });
+}
 
 function expandPastedAbbreviation(expand: StateCommand) {
   return (view: EditorView) => {
     const { state } = view;
     const range = state.field(pastedAbbreviation);
-    if (
-      !range ||
-      state.readOnly ||
-      !state.selection.main.empty ||
-      state.selection.main.head !== range.to
-    )
-      return false;
-    let expansion: Transaction | undefined;
-    try {
-      expand({
-        state,
-        dispatch: (transaction) => {
-          expansion = transaction;
-        },
-      });
-    } catch {
-      return false;
-    }
-    if (!expansion) return false;
-    // Emmet's explicit command can extract a suffix. Tab should leave a paste
-    // alone unless the whole abbreviation expands.
-    let fullPaste = true;
-    expansion.changes.iterChangedRanges((from, to) => {
-      fullPaste &&= from === range.from && to === range.to;
+    if (!range || state.readOnly || !state.selection.main.empty) return false;
+    const paste = getPastedExpansion(expand, state, range);
+    if (!paste) return false;
+    const { expansion } = paste;
+    view.dispatch({
+      changes: expansion.changes,
+      selection: expansion.newSelection,
+      effects: expansion.effects,
+      scrollIntoView: expansion.scrollIntoView,
+      userEvent: "input.complete",
     });
-    if (!fullPaste || expansion.changes.empty) return false;
-    view.dispatch(expansion);
     return true;
   };
 }
@@ -326,10 +392,19 @@ export default function CodeEditor(props: EditorProps) {
     const emmet = language.emmet;
     const tracker = emmet
       ? import("@emmetio/codemirror6-plugin").then(
-          ({ abbreviationTracker, EmmetKnownSyntax, expandAbbreviation }) =>
+          ({
+            abbreviationTracker,
+            EmmetKnownSyntax,
+            enterAbbreviationMode,
+            expandAbbreviation,
+          }) =>
             Prec.high([
-              abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] }),
               pastedAbbreviation,
+              abbreviationTracker({ syntax: EmmetKnownSyntax[emmet] }),
+              previewPastedAbbreviation(
+                expandAbbreviation,
+                enterAbbreviationMode,
+              ),
               keymap.of([
                 {
                   key: "Tab",

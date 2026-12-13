@@ -130,10 +130,13 @@ export const ruleGroups: Record<RuleKind, RuleGroup> = {
 
 const ruleKinds = Object.keys(ruleGroups) as RuleKind[];
 
+function isTable(value: unknown): value is ConfigTable {
+  return Object.prototype.toString.call(value) === "[object Object]";
+}
+
 function table(value: unknown, label: string): ConfigTable {
-  if (Object.prototype.toString.call(value) !== "[object Object]")
-    throw new Error(`${label} must be a table.`);
-  return value as ConfigTable;
+  if (!isTable(value)) throw new Error(`${label} must be a table.`);
+  return value;
 }
 
 function checkFields(
@@ -184,6 +187,37 @@ export function writeConfig(
   const document = JsonParser.parse(source || "{\n}\n", JsonObjectNode);
   document.update(config as Parameters<JsonObjectNode["update"]>[0]);
   return document.toString();
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return (
+      left.length === right.length &&
+      left.every((value, index) => sameValue(value, right[index]))
+    );
+  }
+  if (isTable(left) && isTable(right)) {
+    const keys = Object.keys(left);
+    return (
+      keys.length === Object.keys(right).length &&
+      keys.every(
+        (key) => Object.hasOwn(right, key) && sameValue(left[key], right[key]),
+      )
+    );
+  }
+  return false;
+}
+
+export function convertConfig(
+  path: ConfigPath,
+  source: string,
+  config: SiteConfig,
+): string {
+  const converted = writeConfig(path, source, config);
+  if (!sameValue(config, readConfig(path, converted)))
+    throw new Error(`Some values cannot be represented in ${path}.`);
+  return converted;
 }
 
 export function missingRuleField(config: SiteConfig) {

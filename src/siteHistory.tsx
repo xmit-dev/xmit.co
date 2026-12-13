@@ -1,7 +1,7 @@
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
 import { previewURL } from "./preview.ts";
-import { useResource } from "./siteFiles.tsx";
+import { useResource } from "./resource";
 import { launchUpload, request } from "./siteFilesApi.ts";
 
 type Kind = "launches" | "uploads";
@@ -28,20 +28,22 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 export function SiteHistory({
   id,
   canWrite,
+  workspace,
 }: {
   id: string;
   canWrite: boolean;
+  workspace?: { current: string; revision: string; close: () => void };
 }) {
-  const [kind, setKind] = useState<Kind>("launches");
+  const [kind, setKind] = useState<Kind>(workspace ? "uploads" : "launches");
   const [pages, setPages] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
   const [launching, setLaunching] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const cursor = pages.at(-1);
-  const path = `/api/web/files/${id}/history/${kind}${cursor ? `?before=${cursor}` : ""}`;
+  const path = `/api/web/files/${id}/history/${kind}${cursor ? `?${new URLSearchParams({ before: cursor })}` : ""}`;
   const result = useResource(
-    `${path}:${revision}`,
+    `${path}:${revision}:${workspace?.revision ?? ""}`,
     async (signal): Promise<Page> => (await request(path, { signal })).json(),
   );
 
@@ -74,8 +76,29 @@ export function SiteHistory({
   }
 
   return (
-    <section id="history" class="site-history" aria-labelledby="history-title">
-      <h2 id="history-title">Publishing history</h2>
+    <section
+      id={workspace ? "files-history" : "history"}
+      class={workspace ? "site-history files-history" : "site-history"}
+      aria-labelledby="history-title"
+      onKeyDown={(event) => {
+        if (workspace && event.key === "Escape") workspace.close();
+      }}
+    >
+      <div class="history-heading">
+        <h2 id="history-title">
+          {workspace ? "History" : "Publishing history"}
+        </h2>
+        {workspace && (
+          <button
+            type="button"
+            aria-label="Close history"
+            autoFocus
+            onClick={workspace.close}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
+      </div>
       <div class="history-switch" role="group" aria-label="History view">
         {(["launches", "uploads"] as const).map((tab) => (
           <button
@@ -121,7 +144,12 @@ export function SiteHistory({
               }
             >
               {result.data.entries.map((entry) => (
-                <li key={entry.id}>
+                <li
+                  key={entry.id}
+                  aria-current={
+                    workspace?.current === entry.upload ? "true" : undefined
+                  }
+                >
                   <div>
                     <div class="history-event">
                       <strong>
@@ -152,15 +180,29 @@ export function SiteHistory({
                   </div>
                   {entry.bundle ? (
                     <div class="history-actions">
-                      <Link
-                        href={`/admin/site/${id}/files?upload=${entry.upload}`}
-                      >
-                        Files
-                      </Link>
+                      {workspace?.current === entry.upload ? (
+                        <span class="history-current">Viewing</span>
+                      ) : (
+                        <Link
+                          href={`/admin/site/${id}/files?upload=${entry.upload}`}
+                          aria-label={
+                            workspace
+                              ? `Open upload #${entry.upload}`
+                              : undefined
+                          }
+                        >
+                          {workspace ? "Open files" : "Files"}
+                        </Link>
+                      )}
                       <a
                         href={previewURL(id, entry.upload)}
                         target="_blank"
                         rel="noopener"
+                        aria-label={
+                          workspace
+                            ? `Preview upload #${entry.upload}`
+                            : undefined
+                        }
                       >
                         Preview ↗
                       </a>

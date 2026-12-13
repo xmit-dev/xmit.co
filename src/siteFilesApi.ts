@@ -39,7 +39,7 @@ export async function request(url: string, options?: RequestInit) {
 
 export async function getFileSite(
   site: string,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<FileSite> {
   return (await request(endpoint(site), { signal })).json();
 }
