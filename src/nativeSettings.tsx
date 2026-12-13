@@ -1,6 +1,6 @@
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { Sites, ApiKeys, Layout } from "./nativeAdmin.tsx";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, request } from "./siteFilesApi.ts";
@@ -148,6 +148,104 @@ function useAction() {
   return { run, busy, error };
 }
 
+function SiteHeading({
+  id,
+  endpoint,
+  initial,
+}: {
+  id: string;
+  endpoint: string;
+  initial: SiteSettings;
+}) {
+  const [name, setName] = useState(initial.name);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const renameButton = useRef<HTMLButtonElement>(null);
+
+  function close() {
+    setDraft(null);
+    setError("");
+    requestAnimationFrame(() => renameButton.current?.focus());
+  }
+
+  async function save() {
+    if (draft === null || busy || !initial.canWrite) return;
+    if (draft === name) return close();
+    setBusy(true);
+    setError("");
+    try {
+      const saved: SiteSettings = await (
+        await send(endpoint, "PATCH", { name: draft })
+      ).json();
+      setName(saved.name);
+      close();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      class="site-heading"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <h1>
+        <span class="icon" aria-hidden="true">
+          🌐
+        </span>
+        Site #{id}:{" "}
+        {draft === null ? (
+          name || <em>unnamed</em>
+        ) : (
+          <input
+            aria-label="Site name"
+            autoFocus
+            maxLength={512}
+            value={draft}
+            disabled={busy}
+            onFocus={(event) => event.currentTarget.select()}
+            onInput={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") close();
+            }}
+          />
+        )}
+      </h1>
+      {initial.canWrite &&
+        (draft === null ? (
+          <button
+            key="rename"
+            ref={renameButton}
+            type="button"
+            onClick={() => setDraft(name)}
+          >
+            ✎ Rename
+          </button>
+        ) : (
+          <span>
+            <button type="submit" disabled={busy}>
+              Save name
+            </button>
+            <button type="button" disabled={busy} onClick={close}>
+              Cancel
+            </button>
+          </span>
+        ))}
+      {error && (
+        <p class="files-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function SettingsForm({
   endpoint,
   kind,
@@ -164,6 +262,7 @@ function SettingsForm({
   const [saved, setSaved] = useState("");
   const { run, busy, error } = useAction();
   const disabled = busy || !current.canWrite;
+  const teamNameChanged = kind === "Team" && name !== current.name;
 
   function save(
     patch: Partial<Pick<Settings, "name" | "publishInstantly">> & {
@@ -189,22 +288,24 @@ function SettingsForm({
         onSubmit={(event) => {
           event.preventDefault();
           save({
-            ...(name !== current.name && { name }),
+            ...(teamNameChanged && { name }),
             ...(publish !== current.publishInstantly && {
               publishInstantly: publish,
             }),
           });
         }}
       >
-        <label>
-          {kind} name{" "}
-          <input
-            maxLength={512}
-            value={name}
-            disabled={disabled}
-            onInput={(event) => setName(event.currentTarget.value)}
-          />
-        </label>
+        {kind === "Team" && (
+          <label>
+            Team name{" "}
+            <input
+              maxLength={512}
+              value={name}
+              disabled={disabled}
+              onInput={(event) => setName(event.currentTarget.value)}
+            />
+          </label>
+        )}
         <label>
           <input
             type="checkbox"
@@ -220,7 +321,7 @@ function SettingsForm({
           type="submit"
           disabled={
             disabled ||
-            (name === current.name && publish === current.publishInstantly)
+            (!teamNameChanged && publish === current.publishInstantly)
           }
         >
           Save settings
@@ -650,13 +751,18 @@ export function NativeSiteSettings({ id }: { id: string }) {
       <p class="breadcrumb">
         <Link href="/admin">← Admin</Link>
       </p>
-      <h1>Site #{id}</h1>
       {!state ? (
         <p role="status">Loading site…</p>
       ) : "error" in state ? (
         <Unavailable error={state.error} retry={reload} />
       ) : (
         <>
+          <SiteHeading
+            key={`heading-${id}`}
+            id={id}
+            endpoint={endpoint}
+            initial={state.data}
+          />
           <p>
             <Link href={`/admin/site/${id}/files`}>
               📁 Browse and edit files
