@@ -1,5 +1,5 @@
 import { Link } from "preact-router/match";
-import { useLayoutEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import tlds from "tlds";
 import { logError } from "./app";
 import { useAccount } from "./nativeAdmin";
@@ -21,7 +21,25 @@ function CopiableCode({ children }: { children: string }) {
   );
 }
 
-type DeployMethod = "browser" | "onclebob" | "cli";
+const publishMethods = [
+  {
+    id: "browser",
+    name: "Browser editor",
+    description: "Edit in your browser. Drop in a folder or start with a sample page, then preview and publish.",
+  },
+  {
+    id: "onclebob",
+    name: "Oncle Bob",
+    description: "Work in a desktop app. Create or import a project and publish it from Bob.",
+  },
+  {
+    id: "cli",
+    name: "xmit CLI",
+    description: "Deploy from your terminal or CI. Publish your build output and upload only changed files.",
+  },
+] as const;
+
+type DeployMethod = (typeof publishMethods)[number]["id"];
 
 function getInitialParams(url: string) {
   const params = new URL(url, window.location.origin).searchParams;
@@ -51,6 +69,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
   const [configFormat, setConfigFormat] = useState(initial.configFormat);
   const [deployMethod, setDeployMethod] = useState<DeployMethod>(initial.deploy);
   const domainState = useDomainChecker(initial.domain, !!account.data);
+  const pendingFragment = useRef(window.location.hash);
+  const isLoading = account.data === undefined && !account.error;
 
   // Update URL when state changes
   useLayoutEffect(() => {
@@ -88,8 +108,26 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
     configFormat,
   ]);
 
-  // Check if we're still loading (state not ready yet)
-  const isLoading = account.data === undefined && !account.error;
+  useLayoutEffect(() => {
+    const fragment = pendingFragment.current;
+    if (isLoading || !fragment) return;
+    pendingFragment.current = "";
+
+    let id: string;
+    try {
+      id = decodeURIComponent(fragment.slice(1));
+    } catch {
+      return;
+    }
+
+    // The router uses history.pushState, so fragment navigation needs a scroll
+    // after the account-dependent sections have rendered.
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === fragment)
+        document.getElementById(id)?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isLoading]);
 
   const teamNumber = selectedTeamID ?? "<team-id>";
 
@@ -146,7 +184,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
     : "";
   const browserParams = new URLSearchParams();
   if (trimmedDomain) browserParams.set("domain", trimmedDomain);
-  if (selectedTeamID) browserParams.set("team", selectedTeamID);
+  const browserTeam = selectedTeamID ?? requestedTeam;
+  if (browserTeam) browserParams.set("team", browserTeam);
   const browserSetup = `/admin/new${browserParams.size ? `?${browserParams}` : ""}`;
 
   return (
@@ -156,22 +195,168 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         <h1>
           <span className="icon">📚</span>Documentation
         </h1>
-        <p>
-          We also publish guides on{" "}
-          <a href="https://xmit.dev/" target="_blank">
-            our blog
-          </a>
-          .
-        </p>
-        {isLoading ? (
+        <div class="publish-guide" id="publish">
+          <h2 id="publishing-method">Choose how to publish</h2>
+          <div class="publish-methods" role="group" aria-labelledby="publishing-method">
+            {publishMethods.map(({ id, name, description }) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={name}
+                aria-describedby={`publish-method-${id}`}
+                aria-pressed={deployMethod === id}
+                onClick={() => setDeployMethod(id)}
+              >
+                <strong>{name}</strong>
+                <span id={`publish-method-${id}`}>{description}</span>
+              </button>
+            ))}
+          </div>
+          {siteURL && (
+            <p class="publish-address">
+              Site address{" "}
+              {domainState.domainStatus === "AlreadyPresent" && !domainState.checkingDomain
+                ? <a href={siteURL} target="_blank" rel="noopener">{siteURL}</a>
+                : <code>{siteURL}</code>}
+            </p>
+          )}
+        </div>
+        {deployMethod === "browser" && (
+          <div class="publish-next">
+            <Link class="launch-primary" href={browserSetup}>Set up browser publishing</Link>
+          </div>
+        )}
+        {deployMethod === "onclebob" && (
+          <div class="section">
+            <ol class="bob-steps">
+              <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
+              <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
+              <li>Choose <strong>Launch</strong>. When Bob asks for an API key, approve the request in your browser{selectedTeamID ? <> for <strong>{teams.find(t => t.id === selectedTeamID)?.name || `Team #${selectedTeamID}`}</strong></> : ""}, then return to Bob.</li>
+            </ol>
+          </div>
+        )}
+        {deployMethod === "cli" && (
+          <div className="section" id="install">
+            <h2>
+              <span className="icon">📥</span>Install <code>xmit</code>
+            </h2>
+            <div className="tabs">
+              <button
+                className={installTab === "brew" ? "active" : ""}
+                onClick={() => setInstallTab("brew")}
+              >
+                brew (Mac)
+              </button>
+              <button
+                className={installTab === "go" ? "active" : ""}
+                onClick={() => setInstallTab("go")}
+              >
+                go
+              </button>
+              <button
+                className={installTab === "npm-project" ? "active" : ""}
+                onClick={() => setInstallTab("npm-project")}
+              >
+                npm (in your project)
+              </button>
+              <button
+                className={installTab === "npm-global" ? "active" : ""}
+                onClick={() => setInstallTab("npm-global")}
+              >
+                npm (global)
+              </button>
+              <button
+                className={installTab === "archive" ? "active" : ""}
+                onClick={() => setInstallTab("archive")}
+              >
+                archive
+              </button>
+            </div>
+            <div className="tab-content">
+              {installTab === "brew" && (
+                <ul>
+                  <li>
+                    Install <a href="https://brew.sh/">brew</a> if you haven't
+                    already;
+                  </li>
+                  <li>
+                    Run{" "}
+                    <CopiableCode>brew install xmit-dev/tap/xmit</CopiableCode>
+                    .
+                  </li>
+                </ul>
+              )}
+              {installTab === "go" && (
+                <ul>
+                  <li>
+                    Install with{" "}
+                    <CopiableCode>
+                      go install github.com/xmit-co/xmit@latest
+                    </CopiableCode>
+                    ;
+                  </li>
+                  <li>
+                    Make sure your <code>PATH</code> includes{" "}
+                    <code>$(go env GOPATH)/bin</code>.
+                  </li>
+                </ul>
+              )}
+              {installTab === "archive" && (
+                <ul>
+                  <li>
+                    Download from the{" "}
+                    <a href="https://github.com/xmit-dev/xmit/releases/latest">
+                      latest release
+                    </a>
+                    ;
+                  </li>
+                  <li>
+                    Place the <code>xmit</code> binary in your{" "}
+                    <code>PATH</code>.
+                  </li>
+                </ul>
+              )}
+              {installTab === "npm-project" && (
+                <ul>
+                  <li>
+                    Add a dependency with{" "}
+                    <CopiableCode>
+                      npm install --save-dev @xmit.co/xmit
+                    </CopiableCode>
+                    ;
+                  </li>
+                  <li>
+                    Create a <code>deploy</code> script in{" "}
+                    <code>package.json</code> like this example where we first
+                    run a build script:
+                    <pre>
+                      {xmitCommand
+                        ? `{\n  "scripts": {\n    "deploy":  "npm run build && ${xmitCommand}"\n  }\n}`
+                        : '{\n  "scripts": {\n    "deploy":  "npm run build && xmit example.com"\n  }\n}'}
+                    </pre>
+                  </li>
+                  <li>
+                    Invoke it with <CopiableCode>npm run deploy</CopiableCode>
+                    .
+                  </li>
+                </ul>
+              )}
+              {installTab === "npm-global" && (
+                <p>
+                  Install with <CopiableCode>npm install --global @xmit.co/xmit</CopiableCode>.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        {deployMethod === "browser" ? null : isLoading ? (
           <div className="section">
             <p>Loading…</p>
           </div>
         ) : !account.data ? (
           <div className="section">
             <p>
-              Choose a publishing method below. Sign in to see your teams and
-              get DNS instructions for your site.
+              Sign in to see your teams and get DNS instructions for your site.
             </p>
           </div>
         ) : (
@@ -218,7 +403,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             </div>
           </>
         )}
-        {domainMode === "custom" && (
+        {domainMode === "custom" && (deployMethod !== "browser" || validDomain) && (
           <div className="section" id="dns">
             <h2>
               <span className="icon">📇</span>Configure DNS
@@ -226,7 +411,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             {isLoading ? (
               <p>Loading…</p>
             ) : !account.data ? (
-              <p>Please sign up or sign in to view all instructions.</p>
+              <p>Sign in to get the DNS records for your team.</p>
             ) : (
               <>
                 {!trimmedDomain && (
@@ -298,147 +483,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             )}
           </div>
         )}
-        <div className="section" id="publish">
-          <h2>
-            <span className="icon">🚀</span>Publish your site
-          </h2>
-          {siteURL && (
-            <p>Site address{" "}
-              {domainState.domainStatus === "AlreadyPresent" && !domainState.checkingDomain
-                ? <a href={siteURL} target="_blank" rel="noopener">{siteURL}</a>
-                : <code>{siteURL}</code>}
-            </p>
-          )}
-          <div class="publish-methods" role="group" aria-label="Publishing method">
-            <button type="button" aria-pressed={deployMethod === "browser"} onClick={() => setDeployMethod("browser")}>Browser editor</button>
-            <button type="button" aria-pressed={deployMethod === "onclebob"} onClick={() => setDeployMethod("onclebob")}>Oncle Bob</button>
-            <button type="button" aria-pressed={deployMethod === "cli"} onClick={() => setDeployMethod("cli")}>xmit CLI</button>
-          </div>
-          {deployMethod === "browser" && (
-            <p><Link href={browserSetup}>Set up browser publishing</Link></p>
-          )}
-          {deployMethod === "onclebob" && (
-            <ol class="bob-steps">
-              <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
-              <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
-              <li>Choose <strong>Launch</strong>. When Bob asks for an API key, approve the request in your browser{selectedTeamID ? <> for <strong>{teams.find(t => t.id === selectedTeamID)?.name || `Team #${selectedTeamID}`}</strong></> : ""}, then return to Bob.</li>
-            </ol>
-          )}
-        </div>
         {deployMethod === "cli" && !isLoading && (
           <>
-            <div className="section" id="install">
-              <h2>
-                <span className="icon">📥</span>Install <code>xmit</code>
-              </h2>
-              <div className="tabs">
-                <button
-                  className={installTab === "brew" ? "active" : ""}
-                  onClick={() => setInstallTab("brew")}
-                >
-                  brew (Mac)
-                </button>
-                <button
-                  className={installTab === "go" ? "active" : ""}
-                  onClick={() => setInstallTab("go")}
-                >
-                  go
-                </button>
-                <button
-                  className={installTab === "npm-project" ? "active" : ""}
-                  onClick={() => setInstallTab("npm-project")}
-                >
-                  npm (in your project)
-                </button>
-                <button
-                  className={installTab === "npm-global" ? "active" : ""}
-                  onClick={() => setInstallTab("npm-global")}
-                >
-                  npm (global)
-                </button>
-                <button
-                  className={installTab === "archive" ? "active" : ""}
-                  onClick={() => setInstallTab("archive")}
-                >
-                  archive
-                </button>
-              </div>
-              <div className="tab-content">
-                {installTab === "brew" && (
-                  <ul>
-                    <li>
-                      Install <a href="https://brew.sh/">brew</a> if you haven't
-                      already;
-                    </li>
-                    <li>
-                      Run{" "}
-                      <CopiableCode>brew install xmit-dev/tap/xmit</CopiableCode>
-                      .
-                    </li>
-                  </ul>
-                )}
-                {installTab === "go" && (
-                  <ul>
-                    <li>
-                      Install with{" "}
-                      <CopiableCode>
-                        go install github.com/xmit-co/xmit@latest
-                      </CopiableCode>
-                      ;
-                    </li>
-                    <li>
-                      Make sure your <code>PATH</code> includes{" "}
-                      <code>$(go env GOPATH)/bin</code>.
-                    </li>
-                  </ul>
-                )}
-                {installTab === "archive" && (
-                  <ul>
-                    <li>
-                      Download from the{" "}
-                      <a href="https://github.com/xmit-dev/xmit/releases/latest">
-                        latest release
-                      </a>
-                      ;
-                    </li>
-                    <li>
-                      Place the <code>xmit</code> binary in your{" "}
-                      <code>PATH</code>.
-                    </li>
-                  </ul>
-                )}
-                {installTab === "npm-project" && (
-                  <ul>
-                    <li>
-                      Add a dependency with{" "}
-                      <CopiableCode>
-                        npm install --save-dev @xmit.co/xmit
-                      </CopiableCode>
-                      ;
-                    </li>
-                    <li>
-                      Create a <code>deploy</code> script in{" "}
-                      <code>package.json</code> like this example where we first
-                      run a build script:
-                      <pre>
-                        {xmitCommand
-                          ? `{\n  "scripts": {\n    "deploy":  "npm run build && ${xmitCommand}"\n  }\n}`
-                          : '{\n  "scripts": {\n    "deploy":  "npm run build && xmit example.com"\n  }\n}'}
-                      </pre>
-                    </li>
-                    <li>
-                      Invoke it with <CopiableCode>npm run deploy</CopiableCode>
-                      .
-                    </li>
-                  </ul>
-                )}
-                {installTab === "npm-global" && (
-                  <p>
-                    Install with <CopiableCode>npm install --global @xmit.co/xmit</CopiableCode>.
-                  </p>
-                )}
-              </div>
-            </div>
             <div className="section" id="api">
               <h2>
                 <span className="icon">🔑</span>Set an API key
@@ -710,6 +756,13 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             )}
           </div>
         </div>
+        <p>
+          We also publish guides on{" "}
+          <a href="https://xmit.dev/" target="_blank" rel="noopener">
+            our blog
+          </a>
+          .
+        </p>
       </main>
       <Footer />
     </div>
