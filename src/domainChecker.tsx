@@ -201,7 +201,7 @@ export function DomainChecker({
           Custom domain
         </label>
       </p>
-      <p>
+      <p class="domain-inputs">
         {domainMode === "preset" ? (
           <>
             <input

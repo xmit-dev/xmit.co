@@ -1,5 +1,3 @@
-import { Link } from "preact-router/match";
-
 export function Footer() {
   return (
     <footer>
@@ -15,8 +13,7 @@ export function Footer() {
         |{" "}
         <a href="https://xmit.dev" target="_blank">
           Blog
-        </a>{" "}
-        | <Link href="/debug">Debug</Link>
+        </a>
       </p>
     </footer>
   );

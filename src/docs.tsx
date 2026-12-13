@@ -4,7 +4,6 @@ import tlds from "tlds";
 import { logError } from "./app";
 import { useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
-import { BrowserPublisher } from "./newSite";
 import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
@@ -145,6 +144,10 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
       ? `xmit ${trimmedDomain}@${teamNumber}`
       : `xmit ${trimmedDomain}`
     : "";
+  const browserParams = new URLSearchParams();
+  if (trimmedDomain) browserParams.set("domain", trimmedDomain);
+  if (selectedTeamID) browserParams.set("team", selectedTeamID);
+  const browserSetup = `/admin/new${browserParams.size ? `?${browserParams}` : ""}`;
 
   return (
     <div class="with-header">
@@ -167,8 +170,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         ) : !account.data ? (
           <div className="section">
             <p>
-              Please sign up or sign in to view all instructions, tailored to
-              your situation.
+              Choose a publishing method below. Sign in to see your teams and
+              get DNS instructions for your site.
             </p>
           </div>
         ) : (
@@ -311,7 +314,9 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             <button type="button" aria-pressed={deployMethod === "onclebob"} onClick={() => setDeployMethod("onclebob")}>Oncle Bob</button>
             <button type="button" aria-pressed={deployMethod === "cli"} onClick={() => setDeployMethod("cli")}>xmit CLI</button>
           </div>
-          {deployMethod === "browser" && <BrowserPublisher team={selectedTeamID} domain={domainState} />}
+          {deployMethod === "browser" && (
+            <p><Link href={browserSetup}>Set up browser publishing</Link></p>
+          )}
           {deployMethod === "onclebob" && (
             <ol class="bob-steps">
               <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>

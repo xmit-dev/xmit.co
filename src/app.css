@@ -236,6 +236,175 @@ footer {
   margin-top: 2em;
 }
 
+.launch-home {
+  max-width: 68rem;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+.launch-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 4.5rem);
+  padding-block: clamp(2.25rem, 8vw, 6rem) clamp(2rem, 5vw, 4rem);
+}
+
+.launch-intro h1, .new-site h1 {
+  margin: 0;
+  color: #f7f7f0;
+  text-align: start;
+  text-wrap: balance;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.launch-intro h1 {
+  max-width: 13ch;
+  font-size: clamp(2.85rem, 5.8vw, 5.25rem);
+}
+
+.launch-intro p, .new-site > p {
+  max-width: 45ch;
+  margin-block: 1.25rem 1.5rem;
+  color: #cecec4;
+  line-height: 1.6;
+}
+
+.launch-intro p { font-size: clamp(1rem, 1.7vw, 1.15rem); }
+
+.launch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.15rem;
+}
+
+.launch-primary {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.4rem;
+  outline: none;
+  background: #ff0;
+  color: #141410;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.launch-primary:hover:enabled, a.launch-primary:hover { background: #ffff80; }
+.launch-primary:disabled { opacity: 0.55; cursor: default; }
+.launch-secondary { color: #e2e2d7; text-decoration: underline; text-underline-offset: 0.2em; }
+.launch-home :is(a, button, pre):focus-visible, .new-site :is(a, button, select, input):focus-visible {
+  outline: 2px solid #ff0;
+  outline-offset: 3px;
+}
+
+.starter-preview {
+  min-width: 0;
+  border: 1px solid #4a4a3d;
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #171813;
+  box-shadow: 0 1.5rem 3rem #0004;
+}
+
+.starter-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+.starter-toolbar > code { color: #d1d2c1; font-size: 0.85rem; }
+.starter-toolbar button {
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.25rem 0.55rem;
+  outline: none;
+  background: transparent;
+  color: #d1d2c1;
+}
+.starter-toolbar button[aria-pressed="true"] { background: #37392b; color: #fff; }
+
+.starter-frame, .starter-source {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(13rem, 23vw, 18rem);
+  margin: 0;
+  border: 0;
+}
+.starter-frame { padding: clamp(0.75rem, 2vw, 1.5rem); background: #eef0bd; }
+.starter-source {
+  overflow: auto;
+  padding: 1rem;
+  background: #1d1f17;
+  color: #eef0bd;
+  white-space: pre;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.launch-benefits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+  margin: 0;
+  padding-block: 1.5rem;
+  border-block: 1px solid #3a3a32;
+}
+.launch-benefits dt { color: #f5f5ed; font-weight: 650; }
+.launch-benefits dd { margin: 0.35rem 0 0; color: #bdbeb1; line-height: 1.5; }
+.launch-docs { margin-block: 1.2rem 0; color: #bdbeb1; }
+.launch-docs a { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.new-site {
+  max-width: 37rem;
+  padding-block-start: clamp(2rem, 6vw, 4rem);
+  color-scheme: dark;
+}
+.new-site h1 { font-size: clamp(2.5rem, 6vw, 3.75rem); }
+.new-site h2 { margin: 0 0 0.65rem; }
+.new-site .domain-inputs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.new-site :is(input:not([type]), input[type="text"], select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #55574a;
+  border-radius: 0.3rem;
+  outline: none;
+  background: #1a1b16;
+  color: #eee;
+}
+.new-site .domain-inputs > input { width: min(15rem, 100%); }
+.new-site .domain-inputs > select { width: auto; }
+.new-site-team {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.new-site-team :is(input, select) { max-width: 100%; }
+.new-site-account {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #3a3a32;
+}
+.new-site-account > p { margin: 0 0 0.65rem; }
+
+@media (max-width: 44rem) {
+  .launch-hero, .launch-benefits { grid-template-columns: minmax(0, 1fr); }
+  .launch-benefits { gap: 1rem; }
+}
+
 section {
   border-radius: 0.5em;
   background-color: #050505;
