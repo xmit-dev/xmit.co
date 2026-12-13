@@ -305,6 +305,8 @@ footer p {
   gap: 0.6rem 1.15rem;
 }
 
+.launch-domain-count { color: #bdbeb1; }
+
 .launch-primary {
   display: inline-flex;
   align-items: center;

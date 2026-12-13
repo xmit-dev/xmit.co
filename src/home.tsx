@@ -1,8 +1,23 @@
 import { Link } from "preact-router/match";
 import { Footer } from "./footer";
 import { Header } from "./header";
+import { resourceResult, useResource } from "./siteFiles";
+import { request } from "./siteFilesApi";
+
+const domainCountUrl = "/api/web/domain-count";
 
 export function Home() {
+  const { data } = resourceResult(
+    useResource(domainCountUrl, async (signal): Promise<{ count: number }> => {
+      const response = await request(domainCountUrl, {
+        signal,
+        credentials: "omit",
+      });
+      return response.json();
+    }),
+  );
+  const count = data?.count;
+
   return (
     <div class="with-header">
       <Header />
@@ -35,6 +50,14 @@ export function Home() {
               <Link class="launch-primary" href="/admin/new">
                 Publish a site
               </Link>
+              {typeof count === "number" &&
+                Number.isSafeInteger(count) &&
+                count >= 0 && (
+                  <span class="launch-domain-count">
+                    <strong>{count.toLocaleString()}</strong>{" "}
+                    {count === 1 ? "domain" : "domains"} on xmit
+                  </span>
+                )}
             </div>
           </div>
         </div>

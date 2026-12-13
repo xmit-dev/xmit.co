@@ -6,7 +6,7 @@ export function Footer() {
         abuse reports.
       </p>
       <p>Running in the European Union on renewable energy.</p>
-      <p>Sponsored by <a href="https://ipsomachina.com">Ipso Machina</a></p>
+      <p>Sponsored by <a href="https://ipsomachina.com">Ipso Machina</a>.</p>
       <p>
         <a href="https://xmit.instatus.com/" target="_blank">
           Status
