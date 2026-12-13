@@ -26,16 +26,26 @@ interface AbbreviationRange {
   to: number;
 }
 
-function emmetPreview() {
+function emmetPreview(expand: () => void) {
   return [
     oneDark,
     EditorView.editable.of(false),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ "aria-label": "Generated Emmet code" }),
     showPanel.of((view) => {
-      const dom = view.dom.ownerDocument.createElement("div");
+      const document = view.dom.ownerDocument;
+      const dom = document.createElement("div");
       dom.className = "emmet-preview-heading";
-      dom.textContent = "Emmet preview";
+      const label = document.createElement("span");
+      label.textContent = "Emmet preview";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "emmet-expand";
+      button.textContent = "Expand";
+      button.setAttribute("aria-label", "Expand Emmet preview");
+      button.onpointerdown = (event) => event.preventDefault();
+      button.onclick = expand;
+      dom.append(label, button);
       return { dom, top: true };
     }),
   ];
@@ -96,6 +106,25 @@ function markupAbbreviationAtCaret(state: EditorState, shorthandOnly = false) {
     return { from, to: line.to, shorthand };
 }
 
+function getExpansion(expand: StateCommand, state: EditorState) {
+  let expansion: Transaction | undefined;
+  try {
+    expand({
+      state,
+      dispatch: (transaction) => {
+        transaction.changes.iterChanges(
+          (_from, _to, _start, _end, inserted) => {
+            if (inserted.length) expansion = transaction;
+          },
+        );
+      },
+    });
+  } catch {
+    return;
+  }
+  return expansion;
+}
+
 function getFullExpansion(
   expand: StateCommand,
   state: EditorState,
@@ -105,19 +134,11 @@ function getFullExpansion(
   const from = range.to - value.trimStart().length;
   const to = range.from + value.trimEnd().length;
   if (from >= to) return;
-
-  let expansion: Transaction | undefined;
-  try {
-    expand({
-      state: state.update({ selection: { anchor: to } }).state,
-      dispatch: (transaction) => {
-        expansion = transaction;
-      },
-    });
-  } catch {
-    return;
-  }
-  if (!expansion || expansion.changes.empty) return;
+  const expansion = getExpansion(
+    expand,
+    state.update({ selection: { anchor: to } }).state,
+  );
+  if (!expansion) return;
   // Emmet's explicit command can extract a suffix. Require the whole abbreviation.
   let complete = true;
   expansion.changes.iterChangedRanges((start, end) => {
@@ -337,6 +358,7 @@ export default function CodeEditor(props: EditorProps) {
   } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>();
+  const emmetCommand = useRef<(editor: EditorView) => boolean>();
   const reset = useRef<() => void>();
   const latest = useRef(props);
   latest.current = props;
@@ -352,12 +374,21 @@ export default function CodeEditor(props: EditorProps) {
   const [syntaxFailed, setSyntaxFailed] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [position, setPosition] = useState("Ln 1, Col 1");
+  const [emmetFeedback, setEmmetFeedback] = useState("");
 
   function save() {
     const doc = view.current?.state.doc;
     const { busy, canSave, allowUnchanged, onSave } = latest.current;
     if (doc && !busy && canSave && (allowUnchanged || !doc.eq(initial)))
       onSave(doc.sliceString(0, doc.length, lineEnding(original)));
+  }
+
+  function expandCurrentAbbreviation() {
+    const editor = view.current;
+    if (!editor || editor.state.readOnly || !emmetCommand.current) return;
+    const expanded = emmetCommand.current(editor);
+    setEmmetFeedback(expanded ? "" : "No Emmet abbreviation at the cursor.");
+    editor.focus();
   }
 
   useLayoutEffect(() => {
@@ -403,6 +434,7 @@ export default function CodeEditor(props: EditorProps) {
               );
             }
             if (update.docChanged || update.selectionSet) {
+              setEmmetFeedback("");
               const head = update.state.selection.main.head;
               const line = update.state.doc.lineAt(head);
               setPosition(`Ln ${line.number}, Col ${head - line.from + 1}`);
@@ -449,21 +481,35 @@ export default function CodeEditor(props: EditorProps) {
             expandAbbreviation,
           }) => {
             const syntax = EmmetKnownSyntax[emmet];
+            const expandAtCaret = expandAbbreviationAtCaret(expandAbbreviation);
+            const preview = () => emmetPreview(expandCurrentAbbreviation);
+            if (active) {
+              emmetCommand.current = (editor) => {
+                if (expandAtCaret(editor)) return true;
+                const expansion = getExpansion(
+                  expandAbbreviation,
+                  editor.state,
+                );
+                if (!expansion) return false;
+                editor.dispatch(expansion);
+                return true;
+              };
+            }
             return Prec.high([
               pastedAbbreviation,
               abbreviationTracker({
                 syntax,
                 preview: {
-                  html: emmetPreview,
-                  css: emmetPreview,
-                  [syntax]: emmetPreview,
+                  html: preview,
+                  css: preview,
+                  [syntax]: preview,
                 },
               }),
               previewAbbreviation(expandAbbreviation, enterAbbreviationMode),
               keymap.of([
                 {
                   key: "Tab",
-                  run: expandAbbreviationAtCaret(expandAbbreviation),
+                  run: expandAtCaret,
                 },
               ]),
             ]);
@@ -483,6 +529,7 @@ export default function CodeEditor(props: EditorProps) {
     );
     return () => {
       active = false;
+      emmetCommand.current = undefined;
     };
   }, [language]);
 
@@ -499,17 +546,28 @@ export default function CodeEditor(props: EditorProps) {
         <span>{language.name}</span>
         <span>{position}</span>
         {language.emmet && syntaxReady && (
-          <span>
+          <span class="emmet-controls">
             <a
               href="https://docs.emmet.io/abbreviations/"
               target="_blank"
               rel="noopener"
             >
               Emmet
-            </a>{" "}
-            <kbd>Tab</kbd>
+            </a>
+            <kbd class="emmet-key">Tab</kbd>
+            <button
+              type="button"
+              class="emmet-expand"
+              aria-label="Expand Emmet abbreviation"
+              disabled={busy}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={expandCurrentAbbreviation}
+            >
+              Expand
+            </button>
           </span>
         )}
+        {emmetFeedback && <span role="status">{emmetFeedback}</span>}
         {syntaxFailed && <span>Syntax tools unavailable</span>}
         {dirty && <span class="code-unsaved">Unsaved</span>}
       </div>

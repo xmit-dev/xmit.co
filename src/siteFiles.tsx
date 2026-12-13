@@ -29,6 +29,7 @@ import { isConfigPath, jsonPath, tomlPath } from "./siteConfigPaths";
 const CodeEditor = lazy(() => import("./codeEditor.tsx"));
 const SiteConfigEditor = lazy(() => import("./siteConfigEditor.tsx"));
 const configuration = Symbol("site configuration");
+const compactWorkspace = "(max-width: 60rem)";
 
 type EditKind = "edit" | "create" | "starter" | "upload" | "config";
 
@@ -62,8 +63,13 @@ function FileWorkspace({
   const [latestUpload, setLatestUpload] = useState(latest);
   const current = upload ?? latestUpload;
   const previousUpload = useRef(upload);
+  const [compact, setCompact] = useState(
+    () => window.matchMedia(compactWorkspace).matches,
+  );
+  const [desktopFilesOpen, setDesktopFilesOpen] = useState(true);
   const [mobileFilesOpen, setMobileFilesOpen] = useState<boolean>();
   const filesToggle = useRef<HTMLButtonElement>(null);
+  const filesClose = useRef<HTMLButtonElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyToggle = useRef<HTMLButtonElement>(null);
   const [newName, setNewName] = useState("");
@@ -86,19 +92,28 @@ function FileWorkspace({
   const inFlight = useRef(false);
   const operations = useRef<Partial<Record<EditKind, string>>>({});
 
+  useEffect(() => {
+    const media = window.matchMedia(compactWorkspace);
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
   useLayoutEffect(() => {
     if (previousUpload.current === upload) return;
     previousUpload.current = upload;
     setDirectory("");
     setSelection(undefined);
     setMobileFilesOpen(undefined);
+    if (compact && historyOpen) closeHistory();
     setShowNewFile(false);
     setNewName("");
     setPendingFiles(new Map());
     setError("");
     setDirty(false);
     operations.current = {};
-  }, [upload]);
+  }, [upload, compact, historyOpen]);
 
   const folder = useResource(
     JSON.stringify([current, directory, folderRetry]),
@@ -111,8 +126,16 @@ function FileWorkspace({
     entries?.some((entry) => entry.name === "index.html" && !entry.directory)
       ? filePath(directory, "index.html")
       : "");
-  const mobileFilesVisible =
-    mobileFilesOpen ?? (current !== "0" && folder !== undefined && !selection);
+  const filesOpen = compact
+    ? !historyOpen &&
+      (mobileFilesOpen ??
+        (current !== "0" && folder !== undefined && !selection))
+    : desktopFilesOpen;
+
+  useLayoutEffect(() => {
+    if (filesOpen && document.activeElement === filesToggle.current)
+      filesClose.current?.focus();
+  }, [filesOpen]);
   const configSelected = selection === configuration || isConfigPath(selection);
   const configRoot = useResource(
     configSelected ? JSON.stringify([current, configRetry]) : undefined,
@@ -191,9 +214,30 @@ function FileWorkspace({
     historyToggle.current?.focus();
   }
 
+  function toggleHistory() {
+    if (historyOpen) {
+      closeHistory();
+      return;
+    }
+    if (compact) setMobileFilesOpen(false);
+    setHistoryOpen(true);
+  }
+
+  function showFiles() {
+    if (compact) {
+      setHistoryOpen(false);
+      setMobileFilesOpen(true);
+    } else setDesktopFilesOpen(true);
+  }
+
+  function closeFiles() {
+    if (compact) setMobileFilesOpen(false);
+    else setDesktopFilesOpen(false);
+    filesToggle.current?.focus();
+  }
+
   function closeMobileFiles() {
-    setMobileFilesOpen(false);
-    if (mobileFilesVisible) filesToggle.current?.focus();
+    if (compact && filesOpen) closeFiles();
   }
 
   async function openLatest() {
@@ -325,6 +369,7 @@ function FileWorkspace({
     try {
       const files = await droppedFiles(event.dataTransfer);
       updateQueue(stageFiles(directory, pendingFiles, files));
+      showFiles();
       setShowNewFile(false);
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
@@ -373,30 +418,24 @@ function FileWorkspace({
       onDropCapture={dropFiles}
     >
       <div class="files-version">
-        <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
         <button
           type="button"
-          class="files-toggle"
+          class="workspace-panel-toggle files-toggle"
           ref={filesToggle}
-          aria-expanded={mobileFilesVisible}
+          aria-expanded={filesOpen}
           aria-controls="site-file-browser"
-          onClick={() => setMobileFilesOpen(!mobileFilesVisible)}
-        >
-          Files <span aria-hidden="true">▾</span>
-        </button>
-        <div class="version-actions">
-          <button
-            type="button"
-            class="history-toggle"
-            ref={historyToggle}
-            aria-expanded={historyOpen}
-            aria-controls={historyOpen ? "files-history" : undefined}
-            onClick={() =>
-              historyOpen ? closeHistory() : setHistoryOpen(true)
+          onClick={() => {
+            if (filesOpen) closeFiles();
+            else {
+              filesToggle.current?.focus();
+              showFiles();
             }
-          >
-            History
-          </button>
+          }}
+        >
+          Files
+        </button>
+        <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
+        <div class="version-actions">
           {hasVersion && (
             <a href={previewURL(id, current)} target="_blank" rel="noopener">
               Open preview ↗
@@ -421,6 +460,16 @@ function FileWorkspace({
             </button>
           )}
         </div>
+        <button
+          type="button"
+          class="workspace-panel-toggle history-toggle"
+          ref={historyToggle}
+          aria-expanded={historyOpen}
+          aria-controls={historyOpen ? "files-history" : undefined}
+          onClick={toggleHistory}
+        >
+          History
+        </button>
       </div>
       <span class="files-save-status" role="status">
         {saved && `Saved upload #${saved}.`}
@@ -440,14 +489,29 @@ function FileWorkspace({
       )}
       <div
         key="layout"
-        class={historyOpen ? "files-layout with-history" : "files-layout"}
-        data-files-open={mobileFilesVisible ? "" : undefined}
+        class="files-layout"
+        data-files-open={filesOpen ? "" : undefined}
+        data-history-open={historyOpen ? "" : undefined}
       >
         <section
           id="site-file-browser"
-          class="files-browser"
+          class="workspace-panel files-browser"
           aria-label="File browser"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeFiles();
+          }}
         >
+          <div class="workspace-panel-heading">
+            <h2>Files</h2>
+            <button
+              ref={filesClose}
+              type="button"
+              aria-label="Close files"
+              onClick={closeFiles}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
           <nav class="files-path" aria-label="Folder path">
             {["Site root", ...parts].map((part, index) => (
               <span key={index}>
