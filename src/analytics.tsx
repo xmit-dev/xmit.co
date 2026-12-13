@@ -1619,16 +1619,12 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
 }
 
 export function Analytics() {
-  const account = resourceResult(useAccount().account);
+  const accountResource = useAccount().account;
+  const account = resourceResult(accountResource);
   const [revision, reload] = useState(0);
-  const teams = account.data?.teams;
-  const sites = resourceResult(useResource(teams?.map(t => t.id).join(","), async (signal) => {
-    const groups = await Promise.all((teams || []).map(async (team) => {
-      const items: {id: string; name: string}[] = await (await request(`/api/web/account/teams/${team.id}/sites`, { signal })).json();
-      return items.map((item) => ({id: Number(item.id), name: item.name}));
-    }));
-    return groups.flat().sort((a,b) => a.id - b.id);
-  }));
+  const sites = resourceResult(useResource(account.data ? accountResource?.key : undefined, async (signal): Promise<{ id: number; name: string }[]> =>
+    (await request("/api/web/analytics/sites", { signal })).json()
+  ));
   const endpoint = "/api/web/account/analytics/views";
   const saved = resourceResult(useResource(account.data ? String(revision) : undefined, async signal => {
     const raw = decoder.decode(new Uint8Array(await (await request(endpoint, { signal })).arrayBuffer()));
