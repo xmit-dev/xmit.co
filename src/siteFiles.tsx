@@ -319,11 +319,7 @@ function FileWorkspace({
   }
 
   async function launch() {
-    if (
-      !mayNavigate() ||
-      !window.confirm(`Launch upload #${current} on the live site?`)
-    )
-      return;
+    if (inFlight.current) return;
     inFlight.current = true;
     setActivity("Launching upload…");
     setError("");

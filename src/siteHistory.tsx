@@ -58,11 +58,7 @@ export function SiteHistory({
   }
 
   async function launch(upload: string) {
-    if (
-      launching ||
-      !window.confirm(`Launch upload #${upload} on the live site?`)
-    )
-      return;
+    if (launching) return;
     setLaunching(true);
     setError("");
     setLaunched("");
