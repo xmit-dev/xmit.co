@@ -77,13 +77,17 @@ export function SiteHistory({
   return (
     <section
       id={workspace ? "files-history" : "history"}
-      class={workspace ? "site-history files-history" : "site-history"}
+      class={
+        workspace
+          ? "site-history workspace-panel files-history"
+          : "site-history"
+      }
       aria-labelledby="history-title"
       onKeyDown={(event) => {
         if (workspace && event.key === "Escape") workspace.close();
       }}
     >
-      <div class="history-heading">
+      <div class={workspace ? "workspace-panel-heading" : "history-heading"}>
         <h2 id="history-title">
           {workspace ? "History" : "Publishing history"}
         </h2>
