@@ -231,7 +231,12 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             <ol class="bob-steps">
               <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
               <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
-              <li>Choose <strong>Launch</strong>. When Bob asks for an API key, approve the request in your browser{selectedTeamID ? <> for <strong>{teams.find(t => t.id === selectedTeamID)?.name || `Team #${selectedTeamID}`}</strong></> : ""}, then return to Bob.</li>
+              <li>
+                Choose <strong>Launch</strong>. If Bob asks for an API key, open
+                the request in your browser and choose <strong>Personal account</strong>{" "}
+                or a team under <strong>Issue key for</strong>. Approve the
+                request, then return to Bob.
+              </li>
             </ol>
           </div>
         )}
