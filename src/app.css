@@ -1465,10 +1465,6 @@ a.button:hover {
   background: #30394b;
 }
 .emmet-preview-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
   padding: 0.35rem 0.8rem;
   border-bottom: 1px solid #515c71;
   color: #f4ea98;
@@ -1493,18 +1489,19 @@ a.button:hover {
 .code-status kbd { padding-inline: 0.2rem; border: 1px solid #555865; border-radius: 0.2rem; }
 .code-status a { text-decoration: underline; text-underline-offset: 0.16em; }
 .emmet-controls { display: inline-flex; align-items: center; gap: 0.35rem; }
-.emmet-preview-heading .emmet-expand, .emmet-controls .emmet-expand { display: none; }
 @media (pointer: coarse) {
+  .site-files, .site-files * { touch-action: pan-x pan-y; }
   .emmet-controls .emmet-key { display: none; }
-  .emmet-preview-heading .emmet-expand, .emmet-controls .emmet-expand {
-    display: inline-flex;
-    min-height: 2rem;
-    padding: 0.2rem 0.55rem;
-    align-items: center;
+  .files-workspace button.emmet-inline-expand {
+    min-height: 1.625rem;
+    margin-inline-end: 0.45rem;
+    padding: 0.1rem 0.45rem;
     border-color: #827e56;
     background: #393523;
     color: #f4ea98;
-    font-size: 0.75rem;
+    font: 600 0.75rem/1.2 system-ui, sans-serif;
+    vertical-align: middle;
+    white-space: nowrap;
   }
 }
 .code-status .code-unsaved { margin-inline-start: auto; color: #f1ed9b; }
@@ -1555,6 +1552,12 @@ a.button:hover {
 }
 .config-editor select { width: auto; max-width: 100%; }
 .config-editor :is(input[type="text"], select):focus-visible { outline: 2px solid #ff0; outline-offset: 1px; }
+@media (pointer: coarse) {
+  .code-editor > .cm-editor,
+  .files-workspace :is(input[type="text"], input[type="search"], input:not([type]), textarea, select) {
+    font-size: max(1rem, 16px);
+  }
+}
 .config-header-value { display: grid; gap: 0.7rem; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 .config-rule { min-width: 0; margin: 0 0 0.8rem; padding: 0.7rem 0.8rem 0.9rem; border: 1px solid #373733; border-radius: 0.4rem; }
 .config-rule legend { padding-inline: 0.35rem; color: #eee; font-size: 0.9rem; font-weight: 600; }

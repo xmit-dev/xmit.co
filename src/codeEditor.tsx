@@ -11,7 +11,15 @@ import {
   Transaction,
 } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
-import { EditorView, keymap, showPanel } from "@codemirror/view";
+import {
+  Decoration,
+  EditorView,
+  keymap,
+  showPanel,
+  ViewPlugin,
+  WidgetType,
+  type ViewUpdate,
+} from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import {
   useEffect,
@@ -26,26 +34,16 @@ interface AbbreviationRange {
   to: number;
 }
 
-function emmetPreview(expand: () => void) {
+function emmetPreview() {
   return [
     oneDark,
     EditorView.editable.of(false),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ "aria-label": "Generated Emmet code" }),
     showPanel.of((view) => {
-      const document = view.dom.ownerDocument;
-      const dom = document.createElement("div");
+      const dom = view.dom.ownerDocument.createElement("div");
       dom.className = "emmet-preview-heading";
-      const label = document.createElement("span");
-      label.textContent = "Emmet preview";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "emmet-expand";
-      button.textContent = "Expand";
-      button.setAttribute("aria-label", "Expand Emmet preview");
-      button.onpointerdown = (event) => event.preventDefault();
-      button.onclick = expand;
-      dom.append(label, button);
+      dom.textContent = "Emmet preview";
       return { dom, top: true };
     }),
   ];
@@ -96,7 +94,7 @@ function markupAbbreviationAtCaret(state: EditorState, shorthandOnly = false) {
   if (!main.empty || ranges.length !== 1) return;
   const line = state.doc.lineAt(main.head);
   const value = line.text.trim();
-  const shorthand = /^(?:[.#\[(]|[a-z].*[>+*^\[{])/i.test(value);
+  const shorthand = hasMarkupShorthand(value);
   if (!shorthand && (shorthandOnly || !/^[a-z][a-z0-9]*$/i.test(value))) return;
   const from = line.from + line.text.length - line.text.trimStart().length;
   if (
@@ -104,6 +102,10 @@ function markupAbbreviationAtCaret(state: EditorState, shorthandOnly = false) {
     syntaxTree(state).resolveInner(from, 1).name === "Text"
   )
     return { from, to: line.to, shorthand };
+}
+
+function hasMarkupShorthand(value: string) {
+  return /^(?:[.#\[(]|[a-z].*[>+*^\[{])/i.test(value);
 }
 
 function getExpansion(expand: StateCommand, state: EditorState) {
@@ -187,39 +189,141 @@ function previewAbbreviation(expand: StateCommand, enterMode: StateCommand) {
   });
 }
 
-function expandAbbreviationAtCaret(expand: StateCommand) {
-  return (view: EditorView) => {
-    const { state } = view;
-    if (state.readOnly || !state.selection.main.empty) return false;
-    const pasted = state.field(pastedAbbreviation);
-    const markup = pasted ? undefined : markupAbbreviationAtCaret(state);
-    const range = pasted ?? markup;
-    if (!range) return false;
-    const abbreviation = getFullExpansion(expand, state, range);
-    if (!abbreviation) return false;
-    const { from, expansion } = abbreviation;
-    if (markup && !markup.shorthand) {
-      // Require a known element when the candidate is a single word.
-      const generated = expansion.newDoc.sliceString(
-        from,
-        expansion.newDoc.lineAt(from).to,
-      );
-      const tag = /^<([a-z][a-z0-9]*)[\s/>]/i.exec(generated)?.[1];
-      if (
-        !tag ||
-        view.dom.ownerDocument.createElement(tag) instanceof HTMLUnknownElement
-      )
-        return false;
-    }
-    view.dispatch({
-      changes: expansion.changes,
-      selection: expansion.newSelection,
-      effects: expansion.effects,
-      scrollIntoView: expansion.scrollIntoView,
-      userEvent: "input.complete",
-    });
-    return true;
-  };
+function isKnownElement(
+  view: EditorView,
+  { from, expansion }: { from: number; expansion: Transaction },
+) {
+  const generated = expansion.newDoc.sliceString(
+    from,
+    expansion.newDoc.lineAt(from).to,
+  );
+  const tag = /^<([a-z][a-z0-9]*)[\s/>]/i.exec(generated)?.[1];
+  return (
+    !!tag &&
+    !(view.dom.ownerDocument.createElement(tag) instanceof HTMLUnknownElement)
+  );
+}
+
+function markupExpansionAtCaret(view: EditorView, expand: StateCommand) {
+  const { state } = view;
+  if (state.readOnly || !state.selection.main.empty) return;
+  const pasted = state.field(pastedAbbreviation);
+  const markup = pasted ? undefined : markupAbbreviationAtCaret(state);
+  const range = pasted ?? markup;
+  if (!range) return;
+  const abbreviation = getFullExpansion(expand, state, range);
+  if (
+    abbreviation &&
+    (!markup || markup.shorthand || isKnownElement(view, abbreviation))
+  )
+    return abbreviation;
+}
+
+function applyExpansion(view: EditorView, expansion: Transaction) {
+  view.dispatch({
+    changes: expansion.changes,
+    selection: expansion.newSelection,
+    effects: expansion.effects,
+    scrollIntoView: expansion.scrollIntoView,
+    userEvent: "input.complete",
+  });
+}
+
+function touchExpansionAtCaret(
+  view: EditorView,
+  expand: StateCommand,
+  css: boolean,
+) {
+  const { state } = view;
+  if (
+    state.readOnly ||
+    !state.selection.main.empty ||
+    state.selection.ranges.length !== 1
+  )
+    return;
+  const full = markupExpansionAtCaret(view, expand);
+  if (full) return full;
+  const expansion = getExpansion(expand, state);
+  if (!expansion) return;
+  let range: AbbreviationRange | undefined;
+  expansion.changes.iterChangedRanges((from, to) => {
+    range = { from, to };
+  });
+  if (!range) return;
+  const candidate = { ...range, expansion };
+  if (css) return candidate;
+  const node = syntaxTree(state).resolveInner(candidate.from, 1);
+  if (node.name !== "Text" && node.name !== "JSXText") return;
+  const value = state.sliceDoc(candidate.from, candidate.to);
+  if (hasMarkupShorthand(value) || isKnownElement(view, candidate))
+    return candidate;
+}
+
+class EmmetExpandWidget extends WidgetType {
+  constructor(private expand: (view: EditorView) => void) {
+    super();
+  }
+
+  toDOM(view: EditorView) {
+    const button = view.dom.ownerDocument.createElement("button");
+    button.type = "button";
+    button.className = "emmet-inline-expand";
+    button.textContent = "Expand";
+    button.setAttribute("aria-label", "Expand Emmet abbreviation");
+    button.onpointerdown = (event) => event.preventDefault();
+    button.onclick = () => this.expand(view);
+    return button;
+  }
+}
+
+function inlineEmmetAction(expand: StateCommand, css: boolean) {
+  const badge = Decoration.widget({
+    widget: new EmmetExpandWidget((view) => {
+      const candidate = touchExpansionAtCaret(view, expand, css);
+      if (!candidate) return;
+      applyExpansion(view, candidate.expansion);
+      view.focus();
+    }),
+    side: -1,
+  });
+  return ViewPlugin.fromClass(
+    class {
+      decorations = Decoration.none;
+
+      constructor(view: EditorView) {
+        this.refresh(view);
+      }
+
+      update({
+        view,
+        docChanged,
+        selectionSet,
+        focusChanged,
+        state,
+        startState,
+      }: ViewUpdate) {
+        if (
+          docChanged ||
+          selectionSet ||
+          focusChanged ||
+          state.readOnly !== startState.readOnly
+        )
+          this.refresh(view);
+      }
+
+      refresh(view: EditorView) {
+        const touch =
+          view.dom.ownerDocument.defaultView?.matchMedia(
+            "(pointer: coarse)",
+          ).matches;
+        const candidate = touch && touchExpansionAtCaret(view, expand, css);
+        this.decorations = candidate
+          ? Decoration.set([badge.range(candidate.from)])
+          : Decoration.none;
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  );
 }
 
 interface FileLanguage {
@@ -358,7 +462,6 @@ export default function CodeEditor(props: EditorProps) {
   } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>();
-  const emmetCommand = useRef<(editor: EditorView) => boolean>();
   const reset = useRef<() => void>();
   const latest = useRef(props);
   latest.current = props;
@@ -374,21 +477,12 @@ export default function CodeEditor(props: EditorProps) {
   const [syntaxFailed, setSyntaxFailed] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [position, setPosition] = useState("Ln 1, Col 1");
-  const [emmetFeedback, setEmmetFeedback] = useState("");
 
   function save() {
     const doc = view.current?.state.doc;
     const { busy, canSave, allowUnchanged, onSave } = latest.current;
     if (doc && !busy && canSave && (allowUnchanged || !doc.eq(initial)))
       onSave(doc.sliceString(0, doc.length, lineEnding(original)));
-  }
-
-  function expandCurrentAbbreviation() {
-    const editor = view.current;
-    if (!editor || editor.state.readOnly || !emmetCommand.current) return;
-    const expanded = emmetCommand.current(editor);
-    setEmmetFeedback(expanded ? "" : "No Emmet abbreviation at the cursor.");
-    editor.focus();
   }
 
   useLayoutEffect(() => {
@@ -434,7 +528,6 @@ export default function CodeEditor(props: EditorProps) {
               );
             }
             if (update.docChanged || update.selectionSet) {
-              setEmmetFeedback("");
               const head = update.state.selection.main.head;
               const line = update.state.doc.lineAt(head);
               setPosition(`Ln ${line.number}, Col ${head - line.from + 1}`);
@@ -481,35 +574,30 @@ export default function CodeEditor(props: EditorProps) {
             expandAbbreviation,
           }) => {
             const syntax = EmmetKnownSyntax[emmet];
-            const expandAtCaret = expandAbbreviationAtCaret(expandAbbreviation);
-            const preview = () => emmetPreview(expandCurrentAbbreviation);
-            if (active) {
-              emmetCommand.current = (editor) => {
-                if (expandAtCaret(editor)) return true;
-                const expansion = getExpansion(
-                  expandAbbreviation,
-                  editor.state,
-                );
-                if (!expansion) return false;
-                editor.dispatch(expansion);
-                return true;
-              };
-            }
             return Prec.high([
               pastedAbbreviation,
               abbreviationTracker({
                 syntax,
                 preview: {
-                  html: preview,
-                  css: preview,
-                  [syntax]: preview,
+                  html: emmetPreview,
+                  css: emmetPreview,
+                  [syntax]: emmetPreview,
                 },
               }),
               previewAbbreviation(expandAbbreviation, enterAbbreviationMode),
+              inlineEmmetAction(expandAbbreviation, emmet === "css"),
               keymap.of([
                 {
                   key: "Tab",
-                  run: expandAtCaret,
+                  run: (view) => {
+                    const candidate = markupExpansionAtCaret(
+                      view,
+                      expandAbbreviation,
+                    );
+                    if (!candidate) return false;
+                    applyExpansion(view, candidate.expansion);
+                    return true;
+                  },
                 },
               ]),
             ]);
@@ -529,7 +617,6 @@ export default function CodeEditor(props: EditorProps) {
     );
     return () => {
       active = false;
-      emmetCommand.current = undefined;
     };
   }, [language]);
 
@@ -555,19 +642,8 @@ export default function CodeEditor(props: EditorProps) {
               Emmet
             </a>
             <kbd class="emmet-key">Tab</kbd>
-            <button
-              type="button"
-              class="emmet-expand"
-              aria-label="Expand Emmet abbreviation"
-              disabled={busy}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={expandCurrentAbbreviation}
-            >
-              Expand
-            </button>
           </span>
         )}
-        {emmetFeedback && <span role="status">{emmetFeedback}</span>}
         {syntaxFailed && <span>Syntax tools unavailable</span>}
         {dirty && <span class="code-unsaved">Unsaved</span>}
       </div>
