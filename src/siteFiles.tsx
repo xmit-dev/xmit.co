@@ -43,6 +43,78 @@ function isFileDrag(event: DragEvent) {
   return event.dataTransfer?.types.includes("Files") === true;
 }
 
+function useEditorViewport() {
+  const workspace = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const element = workspace.current;
+    const viewport = window.visualViewport;
+    if (!element || !window.matchMedia("(pointer: coarse)").matches) return;
+
+    const viewportMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="viewport"]',
+    );
+    const previousViewport = viewportMeta?.content;
+    if (viewportMeta && previousViewport) {
+      viewportMeta.content = `${previousViewport}, maximum-scale=1`;
+    }
+    const restoreScale = () => {
+      if (viewportMeta && previousViewport)
+        viewportMeta.content = previousViewport;
+    };
+    if (!viewport || !("adoptedStyleSheets" in document)) return restoreScale;
+
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(".site-files {}");
+    const { style } = sheet.cssRules[0] as CSSStyleRule;
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      if (!viewport || !element || viewport.height <= 0) return;
+      const keyboardOpen =
+        viewport.height * viewport.scale <
+        document.documentElement.clientHeight * 0.85;
+      // Safari can retain a visual offset briefly after dismissing the keyboard.
+      const top = keyboardOpen ? Math.max(0, viewport.offsetTop) : 0;
+      style.setProperty("--editor-viewport-top", `${top}px`);
+      style.setProperty(
+        "--editor-viewport-bottom",
+        `${top + viewport.height}px`,
+      );
+      element.toggleAttribute("data-keyboard-open", keyboardOpen);
+      element.toggleAttribute(
+        "data-short-keyboard",
+        keyboardOpen && viewport.height < 350,
+      );
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    update();
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    return () => {
+      viewport.removeEventListener("resize", schedule);
+      viewport.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+      element.removeAttribute("data-keyboard-open");
+      element.removeAttribute("data-short-keyboard");
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        (entry) => entry !== sheet,
+      );
+      restoreScale();
+    };
+  }, []);
+
+  return workspace;
+}
+
 function FileWorkspace({
   id,
   siteName,
@@ -878,6 +950,7 @@ function FileWorkspace({
 }
 
 export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
+  const workspace = useEditorViewport();
   const [retry, setRetry] = useState(0);
   const site = useResource(JSON.stringify([id, retry]), (signal) =>
     getFileSite(id, signal),
@@ -899,7 +972,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
     }
   }
   return (
-    <main class="site-files">
+    <main class="site-files" ref={workspace}>
       <div class="files-page-heading">
         <Link href={`/admin/site/${id}`}>← Settings</Link>
         <h1 title={siteName || undefined}>
