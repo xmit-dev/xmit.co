@@ -14,7 +14,7 @@ export interface ConfigField {
   label: string;
   placeholder?: string;
   hint?: string;
-  checkbox?: boolean;
+  checkbox?: true | "inverted";
   required?: boolean;
 }
 
@@ -34,7 +34,7 @@ export const routingFields: readonly ConfigField[] = [
 ];
 
 export const indieAuthFields: readonly ConfigField[] = [
-  { name: "disable", label: "Disable IndieAuth", checkbox: true },
+  { name: "disable", label: "Enable IndieAuth", checkbox: "inverted" },
   { name: "name", label: "Display name", placeholder: "Alice" },
   {
     name: "photo",

@@ -72,6 +72,7 @@ function SettingField({
   onInput: (value: Setting) => void;
 }) {
   const hint = useId();
+  const inverted = field.checkbox === "inverted";
   return (
     <div class="config-field">
       <label class={field.checkbox ? "config-checkbox" : undefined}>
@@ -79,11 +80,12 @@ function SettingField({
           <>
             <input
               type="checkbox"
-              checked={value === true}
+              checked={inverted ? value !== true : value === true}
               aria-describedby={field.hint ? hint : undefined}
-              onChange={(event) =>
-                onInput(event.currentTarget.checked || undefined)
-              }
+              onChange={(event) => {
+                const { checked } = event.currentTarget;
+                onInput((inverted ? !checked : checked) || undefined);
+              }}
             />
             <span>{field.label}</span>
           </>
