@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import { Sites, ApiKeys, Layout } from "./nativeAdmin.tsx";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, request } from "./siteFilesApi.ts";
+import { SiteHistory } from "./siteHistory.tsx";
 import { signin } from "./webauthn.tsx";
 
 interface Settings {
@@ -665,6 +666,7 @@ export function NativeSiteSettings({ id }: { id: string }) {
               Team #{state.data.team}
             </Link>
           </p>
+          <SiteHistory key={id} id={id} canWrite={state.data.canWrite} />
           <SettingsForm
             key={id}
             endpoint={endpoint}

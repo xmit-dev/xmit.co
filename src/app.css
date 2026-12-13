@@ -1263,3 +1263,41 @@ select[aria-label="Free domain suffix"] { width: auto; }
   outline-offset: 3px;
 }
 .bob-steps { padding-inline-start: 1.5rem; }
+
+.site-history h2 { margin-bottom: 0.75rem; }
+.history-switch { display: flex; border-bottom: 1px solid #383838; }
+.history-switch button {
+  margin: 0 1rem 0 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  outline: none;
+  background: transparent;
+  color: #aaa;
+  font: inherit;
+  padding: 0.6rem 0.15rem;
+}
+.history-switch button[aria-pressed="true"] { border-color: #ff0; color: #fff; }
+.site-history :is(button, a):focus-visible { outline: 2px solid #ff0; outline-offset: 2px; }
+.history-entries { list-style: none; padding: 0; margin: 0; }
+.history-entries li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+}
+.history-entries li + li { border-top: 1px solid #282828; }
+.history-event, .history-meta, .history-actions, .history-pages {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.history-event strong { color: white; }
+.history-event .history-live { color: #92d890; font-size: 0.85rem; }
+.history-meta { color: #aaa; font-size: 0.875rem; margin-top: 0.2rem; }
+.history-meta code { color: #aaa; }
+.history-actions { align-items: center; font-size: 0.9rem; }
+.history-actions button, .history-pages button { margin: 0; }
+.history-pages { margin-top: 0.5rem; }
