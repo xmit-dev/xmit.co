@@ -15,14 +15,16 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
   const address = useDomainChecker(domain, !!user);
   const [requestedTeam, setRequestedTeam] = useState(team);
   const [teamName, setTeamName] = useState("");
+  const [addingTeam, setAddingTeam] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const teams = user?.teams ?? [];
   const selected = teams.find(({ id }) => id === requestedTeam) ?? teams[0];
+  const showTeamForm = addingTeam || !teams.length;
 
   async function createTeam(event: SubmitEvent) {
     event.preventDefault();
-    if (!teamName.trim() || busy || !user?.canWrite) return;
+    if (!teamName.trim() || busy || opening || !user?.canWrite) return;
     await authorize(async () => {
       const created: { id: string } = await (
         await request("/api/web/account/teams", {
@@ -32,6 +34,8 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
         })
       ).json();
       setRequestedTeam(created.id);
+      setTeamName("");
+      setAddingTeam(false);
     });
   }
 
@@ -40,6 +44,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
     !!user?.canWrite &&
     !busy &&
     !opening &&
+    !showTeamForm &&
     !!address.trimmedDomain &&
     address.domainValidation.valid &&
     !address.checkingDomain &&
@@ -122,7 +127,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
               )
             )}
 
-            {selected && user?.canWrite && (
+            {selected && user?.canWrite && !showTeamForm && (
               <button class="launch-primary" type="submit" disabled={!canOpen}>
                 {opening
                   ? "Opening editor…"
@@ -165,19 +170,20 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
             </div>
           ) : !user.canWrite ? (
             <p>Site creation is currently unavailable.</p>
-          ) : (
-            !teams.length && (
-              <form class="new-site-account" onSubmit={createTeam}>
-                <p>Create a team to manage your sites.</p>
-                <label class="new-site-team">
-                  Team name
-                  <input
-                    required
-                    maxLength={512}
-                    value={teamName}
-                    onInput={(event) => setTeamName(event.currentTarget.value)}
-                  />
-                </label>
+          ) : showTeamForm ? (
+            <form class="new-site-account" onSubmit={createTeam}>
+              {!teams.length && <p>Create a team to manage your sites.</p>}
+              <label class="new-site-team">
+                Team name
+                <input
+                  autoFocus={addingTeam}
+                  required
+                  maxLength={512}
+                  value={teamName}
+                  onInput={(event) => setTeamName(event.currentTarget.value)}
+                />
+              </label>
+              <div class="launch-actions">
                 <button
                   class="launch-primary"
                   type="submit"
@@ -185,8 +191,30 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
                 >
                   Create team
                 </button>
-              </form>
-            )
+                {teams.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setAddingTeam(false);
+                      setTeamName("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+          ) : (
+            <div class="new-site-account">
+              <button
+                type="button"
+                disabled={busy || opening}
+                onClick={() => setAddingTeam(true)}
+              >
+                New team
+              </button>
+            </div>
           )}
           {message && (
             <p role="alert" class="files-error">

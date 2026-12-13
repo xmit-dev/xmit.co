@@ -21,10 +21,13 @@ import {
 } from "./siteFileUploads.ts";
 import { signin } from "./webauthn.tsx";
 import { starterPage } from "./siteStarter";
+import { isConfigPath, jsonPath, tomlPath } from "./siteConfigPaths";
 
 const CodeEditor = lazy(() => import("./codeEditor.tsx"));
+const SiteConfigEditor = lazy(() => import("./siteConfigEditor.tsx"));
+const configuration = Symbol("site configuration");
 
-type EditKind = "edit" | "create" | "starter" | "upload";
+type EditKind = "edit" | "create" | "starter" | "upload" | "config";
 
 type Resource<T> = { key: string; data: T } | { key: string; error: Error };
 
@@ -78,7 +81,9 @@ function FileWorkspace({
   canLaunch: boolean;
 }) {
   const [directory, setDirectory] = useState("");
-  const [selectedPath, setSelection] = useState<string>();
+  const [selectedPath, setSelection] = useState<
+    string | typeof configuration
+  >();
   const [current, setCurrent] = useState(upload);
   const [newName, setNewName] = useState("");
   const [showNewFile, setShowNewFile] = useState(false);
@@ -90,6 +95,7 @@ function FileWorkspace({
   const [dragActive, setDragActive] = useState(false);
   const [folderRetry, setFolderRetry] = useState(0);
   const [fileRetry, setFileRetry] = useState(0);
+  const [configRetry, setConfigRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [activity, setActivity] = useState("");
   const busy = activity !== "";
@@ -110,9 +116,30 @@ function FileWorkspace({
     entries?.some((entry) => entry.name === "index.html" && !entry.directory)
       ? filePath(directory, "index.html")
       : "");
+  const configSelected = selection === configuration || isConfigPath(selection);
+  const configRoot = useResource(
+    configSelected ? JSON.stringify([current, configRetry]) : undefined,
+    (signal) => getDirectory(id, current, "", signal),
+  );
+  const rootEntries = resourceResult(configRoot).data;
+  const configFiles = rootEntries?.filter((entry) => !entry.directory) ?? [];
+  const activeConfig = configFiles.some(({ name }) => name === jsonPath)
+    ? jsonPath
+    : configFiles.some(({ name }) => name === tomlPath)
+      ? tomlPath
+      : undefined;
+  const configFormats = ([tomlPath, jsonPath] as const).filter(
+    (path) =>
+      !rootEntries?.some(({ name, directory }) => directory && name === path),
+  );
+  const selectedFile =
+    selection === configuration ? activeConfig ?? configFormats[0] : selection;
+  const configExists =
+    configSelected && configFiles.some(({ name }) => name === selectedFile);
+  const readPath = configSelected && !configExists ? "" : selectedFile;
   const text = useResource(
-    selection ? JSON.stringify([current, selection, fileRetry]) : undefined,
-    (signal) => readText(id, current, selection, signal),
+    readPath ? JSON.stringify([current, readPath, fileRetry]) : undefined,
+    (signal) => readText(id, current, readPath!, signal),
   );
 
   useEffect(() => {
@@ -162,15 +189,20 @@ function FileWorkspace({
     delete operations.current.create;
   }
 
-  function openFile(path: string) {
-    if (path === selection || !mayNavigate()) return;
+  function openFile(path: string | typeof configuration) {
+    if (path === selection || path === selectedFile || !mayNavigate()) return;
     setSelection(path);
     setDirty(false);
     setError("");
     delete operations.current.edit;
+    delete operations.current.config;
   }
 
-  async function save(files: ReadonlyMap<string, Blob>, kind: EditKind) {
+  async function save(
+    files: ReadonlyMap<string, Blob>,
+    kind: EditKind,
+    createOnly = kind === "create" || kind === "starter",
+  ) {
     if (inFlight.current) return false;
     inFlight.current = true;
     setActivity(kind === "upload" ? "Uploading files…" : "Saving upload…");
@@ -194,13 +226,7 @@ function FileWorkspace({
           return false;
       }
       const operation = (operations.current[kind] ??= crypto.randomUUID());
-      const next = await saveFiles(
-        id,
-        current,
-        operation,
-        files,
-        kind === "create" || kind === "starter",
-      );
+      const next = await saveFiles(id, current, operation, files, createOnly);
       setSaved(next);
       setCurrent(next);
       setDirty(false);
@@ -334,21 +360,24 @@ function FileWorkspace({
               🚀 Launch
             </button>
           )}
-          {(upload !== latest || saved) && (
+          {current !== (saved || latest) && (
             <button
               disabled={busy}
+              title={`Switch to upload #${saved || latest}`}
               onClick={() => {
                 if (mayNavigate()) openLatest();
               }}
             >
-              Open latest upload
+              Switch to latest version
             </button>
           )}
         </div>
       </div>
-      {(saved || launched || error || activity) && (
+      <span class="files-save-status" role="status">
+        {saved && `Saved upload #${saved}.`}
+      </span>
+      {(launched || error || activity) && (
         <div class="files-notices">
-          {saved && <p role="status">Saved upload #{saved}.</p>}
           {launched && <p role="status">Launched upload #{launched}.</p>}
           {error && (
             <p class="files-error" role="alert">
@@ -392,6 +421,15 @@ function FileWorkspace({
               onClick={() => setShowNewFile(!showNewFile)}
             >
               <span aria-hidden="true">＋</span> New file
+            </button>
+            <button
+              type="button"
+              class="config-shortcut"
+              disabled={busy}
+              aria-pressed={configSelected}
+              onClick={() => openFile(configuration)}
+            >
+              <span aria-hidden="true">⚙</span> Site config
             </button>
           </div>
           <button
@@ -518,7 +556,7 @@ function FileWorkspace({
                       disabled={busy}
                       aria-description={isDirectory ? "Folder" : undefined}
                       aria-pressed={
-                        !isDirectory ? selection === path : undefined
+                        !isDirectory ? selectedFile === path : undefined
                       }
                       onClick={() =>
                         isDirectory ? openDirectory(path) : openFile(path)
@@ -542,7 +580,87 @@ function FileWorkspace({
           )}
         </section>
         <section class="files-editor" aria-label="File editor">
-          {!hasVersion && !selection ? (
+          {configSelected ? (
+            <>
+              <div class="files-editor-heading">
+                <strong>Site configuration</strong>
+                {configExists && selectedFile && (
+                  <a
+                    href={downloadFile(id, current, selectedFile)}
+                    download
+                    data-native
+                  >
+                    Download {selectedFile}
+                  </a>
+                )}
+              </div>
+              {configRoot === undefined ? (
+                <p role="status">Loading configuration…</p>
+              ) : "error" in configRoot ? (
+                <p role="alert">
+                  {configRoot.error.message}{" "}
+                  <button onClick={() => setConfigRetry((value) => value + 1)}>
+                    Retry
+                  </button>
+                </p>
+              ) : !selectedFile || !isConfigPath(selectedFile) ? (
+                <p role="alert">
+                  The site root has folders named xmit.toml and xmit.json.
+                </p>
+              ) : configExists && text === undefined ? (
+                <p role="status">Loading {selectedFile}…</p>
+              ) : text && "error" in text ? (
+                <p role="alert">
+                  {text.error.message}{" "}
+                  <button onClick={() => setFileRetry((value) => value + 1)}>
+                    Retry
+                  </button>
+                </p>
+              ) : text?.data === null ? (
+                <p>The editor opens UTF-8 text files up to 1 MiB.</p>
+              ) : (
+                <>
+                  {activeConfig === jsonPath && selectedFile === tomlPath && (
+                    <p class="config-override">
+                      This upload uses xmit.json.{" "}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => openFile(jsonPath)}
+                      >
+                        Open xmit.json
+                      </button>
+                    </p>
+                  )}
+                  <Suspense
+                    fallback={
+                      <p role="status">Loading configuration editor…</p>
+                    }
+                  >
+                    <SiteConfigEditor
+                      key={JSON.stringify([current, selectedFile, fileRetry])}
+                      path={selectedFile}
+                      original={text?.data ?? ""}
+                      exists={configExists}
+                      formats={configFormats}
+                      busy={busy}
+                      onDirty={(value) => {
+                        setDirty(value);
+                        delete operations.current.config;
+                      }}
+                      onSave={(path, value) => {
+                        void save(
+                          new Map([[path, new Blob([value])]]),
+                          "config",
+                          !configExists,
+                        );
+                      }}
+                    />
+                  </Suspense>
+                </>
+              )}
+            </>
+          ) : !hasVersion && !selectedFile ? (
             <>
               <div class="files-editor-heading">
                 <code>index.html</code>
@@ -553,7 +671,7 @@ function FileWorkspace({
                   original={starterPage}
                   busy={busy}
                   canSave={canWrite}
-                  firstUpload
+                  allowUnchanged
                   onDirty={(value) => {
                     setDirty(value);
                     delete operations.current.starter;
@@ -570,12 +688,12 @@ function FileWorkspace({
                 />
               </Suspense>
             </>
-          ) : selection ? (
+          ) : selectedFile ? (
             <>
               <div class="files-editor-heading">
-                <code>{selection}</code>
+                <code>{selectedFile}</code>
                 <a
-                  href={downloadFile(id, current, selection)}
+                  href={downloadFile(id, current, selectedFile)}
                   download
                   data-native
                 >
@@ -597,7 +715,7 @@ function FileWorkspace({
                 <Suspense fallback={<p role="status">Loading editor…</p>}>
                   <CodeEditor
                     key={text.key}
-                    path={selection}
+                    path={selectedFile}
                     original={text.data}
                     busy={busy}
                     canSave
@@ -607,7 +725,7 @@ function FileWorkspace({
                     }}
                     onSave={(value) => {
                       void save(
-                        new Map([[selection, new Blob([value])]]),
+                        new Map([[selectedFile, new Blob([value])]]),
                         "edit",
                       );
                     }}
