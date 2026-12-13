@@ -62,6 +62,8 @@ function FileWorkspace({
   const [latestUpload, setLatestUpload] = useState(latest);
   const current = upload ?? latestUpload;
   const previousUpload = useRef(upload);
+  const [mobileFilesOpen, setMobileFilesOpen] = useState<boolean>();
+  const filesToggle = useRef<HTMLButtonElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyToggle = useRef<HTMLButtonElement>(null);
   const [newName, setNewName] = useState("");
@@ -89,6 +91,7 @@ function FileWorkspace({
     previousUpload.current = upload;
     setDirectory("");
     setSelection(undefined);
+    setMobileFilesOpen(undefined);
     setShowNewFile(false);
     setNewName("");
     setPendingFiles(new Map());
@@ -108,6 +111,8 @@ function FileWorkspace({
     entries?.some((entry) => entry.name === "index.html" && !entry.directory)
       ? filePath(directory, "index.html")
       : "");
+  const mobileFilesVisible =
+    mobileFilesOpen ?? (current !== "0" && folder !== undefined && !selection);
   const configSelected = selection === configuration || isConfigPath(selection);
   const configRoot = useResource(
     configSelected ? JSON.stringify([current, configRetry]) : undefined,
@@ -186,6 +191,11 @@ function FileWorkspace({
     historyToggle.current?.focus();
   }
 
+  function closeMobileFiles() {
+    setMobileFilesOpen(false);
+    if (mobileFilesVisible) filesToggle.current?.focus();
+  }
+
   async function openLatest() {
     if (!mayNavigate()) return;
     inFlight.current = true;
@@ -204,12 +214,17 @@ function FileWorkspace({
   }
 
   function openFile(path: string | typeof configuration) {
-    if (path === selection || path === selectedFile || !mayNavigate()) return;
+    if (path === selection || path === selectedFile) {
+      closeMobileFiles();
+      return;
+    }
+    if (!mayNavigate()) return;
     setSelection(path);
     setDirty(false);
     setError("");
     delete operations.current.edit;
     delete operations.current.config;
+    closeMobileFiles();
   }
 
   async function save(
@@ -267,6 +282,7 @@ function FileWorkspace({
       setSelection(path);
       setNewName("");
       setShowNewFile(false);
+      closeMobileFiles();
     }
   }
 
@@ -358,6 +374,16 @@ function FileWorkspace({
     >
       <div class="files-version">
         <strong>{hasVersion ? `Upload #${current}` : "Empty site"}</strong>
+        <button
+          type="button"
+          class="files-toggle"
+          ref={filesToggle}
+          aria-expanded={mobileFilesVisible}
+          aria-controls="site-file-browser"
+          onClick={() => setMobileFilesOpen(!mobileFilesVisible)}
+        >
+          Files <span aria-hidden="true">▾</span>
+        </button>
         <div class="version-actions">
           <button
             type="button"
@@ -415,8 +441,13 @@ function FileWorkspace({
       <div
         key="layout"
         class={historyOpen ? "files-layout with-history" : "files-layout"}
+        data-files-open={mobileFilesVisible ? "" : undefined}
       >
-        <section class="files-browser" aria-label="File browser">
+        <section
+          id="site-file-browser"
+          class="files-browser"
+          aria-label="File browser"
+        >
           <nav class="files-path" aria-label="Folder path">
             {["Site root", ...parts].map((part, index) => (
               <span key={index}>

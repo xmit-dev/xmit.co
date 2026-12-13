@@ -204,7 +204,7 @@ header {
   display: flex;
   flex-wrap: nowrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   padding: 0.75em 1em;
   background-color: #000;
   gap: 0.5em;
@@ -1143,6 +1143,7 @@ a.button:hover {
   font-size: 0.9rem;
 }
 .files-version > strong { margin-inline-end: auto; color: #eee; }
+.files-version .files-toggle { display: none; }
 .version-actions { gap: 0.75rem; }
 .version-actions .history-toggle {
   padding: 0.35rem 0.6rem;
@@ -1519,12 +1520,23 @@ a.button:hover {
 .files-editor .editor-empty { margin: auto; text-align: center; }
 @media (max-width: 44rem) {
   .site-files { min-height: 28rem; }
-  .files-layout {
-    grid-template-columns: minmax(0, 1fr);
+  .files-version .files-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.6rem;
+  }
+  .files-toggle span { color: #d6cd87; }
+  .files-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+  .files-layout { grid-template-columns: minmax(0, 1fr); }
+  .files-layout[data-files-open] {
     grid-template-rows: min(34%, 17rem) minmax(0, 1fr);
   }
   .files-browser { border-inline-end: none; border-bottom: 1px solid #353535; }
+  .files-layout:not([data-files-open]) > .files-browser { display: none; }
   .files-list .file-row, .browser-actions button { min-height: 2.75rem; }
+  .files-editor .text-editor { min-height: 0; }
   .files-editor .editor-empty { padding: 2rem 1rem; }
 }
 
