@@ -30,12 +30,12 @@ const publishMethods = [
   {
     id: "onclebob",
     name: "Oncle Bob",
-    description: "Work in a desktop app. Create or import a project and publish it from Bob.",
+    description: "Build, preview, and publish your site from a desktop app.",
   },
   {
     id: "cli",
     name: "xmit CLI",
-    description: "Deploy from your terminal or CI. Publish your build output and upload only changed files.",
+    description: "Deploy your build output from a terminal or CI.",
   },
 ] as const;
 
