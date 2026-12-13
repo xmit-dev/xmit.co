@@ -1699,6 +1699,34 @@ a.button:hover {
 header nav .nav-action { font-family: inherit; }
 header nav :is(a, .nav-action):focus-visible { outline: 2px solid currentColor; }
 header nav { flex-wrap: wrap; }
+@media (max-width: 44rem) {
+  header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.6rem 0.8rem 0.45rem;
+  }
+  header nav {
+    flex-wrap: nowrap;
+    justify-content: start;
+    gap: 0.15rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  header nav :is(a, .nav-action) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.3rem 0.25rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  header nav :is(a, .nav-action):focus-visible { outline-offset: -2px; }
+  header .nav-icon { display: none; }
+}
 
 .domain-options { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
 .domain-choice { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
