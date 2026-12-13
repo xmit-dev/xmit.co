@@ -30,21 +30,43 @@ export function Header() {
     await action();
     if (location.pathname === "/") route("/admin");
   };
-  const nav = (path: string, label: string, count = 0) => (
-    <Link href={path} class={location.pathname === path || location.pathname.startsWith(path + "/") ? "header-active" : ""}>{label}{count > 0 && <span class="badge">{count}</span>}</Link>
+  const nav = (path: string, icon: string, label: string, count = 0) => (
+    <Link
+      href={path}
+      class={
+        location.pathname === path || location.pathname.startsWith(path + "/")
+          ? "header-active"
+          : ""
+      }
+    >
+      <span class="nav-icon" aria-hidden="true">{icon} </span>
+      {label}
+      {count > 0 && <span class="badge">{count}</span>}
+    </Link>
   );
   return (
     <header>
       <div class="header-left"><h1><Link href="/">{title}</Link></h1></div>
       <nav aria-label="Main navigation">
-        {nav("/docs", "📚 docs")}
-        {user && nav("/support", "💬 support", counts?.customer)}
-        {user && user.support && nav("/helpdesk", "🎫 helpdesk", counts?.staff)}
-        {nav("/admin", "🛠 admin")}
-        {user && nav("/analytics", "📊 analytics")}
-        {user ? <button class="nav-action" onClick={() => signout().then(() => route("/")).catch(logError)}>🚪 sign out</button>
-          : account && <><button class="nav-action" onClick={() => authenticate(enroll).catch(logError)}>🤗 sign up</button>
-            <button class="nav-action" onClick={() => authenticate(signin).catch(logError)}>🚪 sign in</button></>}
+        {nav("/docs", "📚", "docs")}
+        {user && nav("/support", "💬", "support", counts?.customer)}
+        {user && user.support && nav("/helpdesk", "🎫", "helpdesk", counts?.staff)}
+        {nav("/admin", "🛠", "admin")}
+        {user && nav("/analytics", "📊", "analytics")}
+        {user ? (
+          <button class="nav-action" onClick={() => signout().then(() => route("/")).catch(logError)}>
+            <span class="nav-icon" aria-hidden="true">🚪 </span>sign out
+          </button>
+        ) : account && (
+          <>
+            <button class="nav-action" onClick={() => authenticate(enroll).catch(logError)}>
+              <span class="nav-icon" aria-hidden="true">🤗 </span>sign up
+            </button>
+            <button class="nav-action" onClick={() => authenticate(signin).catch(logError)}>
+              <span class="nav-icon" aria-hidden="true">🚪 </span>sign in
+            </button>
+          </>
+        )}
       </nav>
     </header>
   );
