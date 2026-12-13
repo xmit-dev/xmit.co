@@ -149,11 +149,9 @@ function useAction() {
 }
 
 function SiteHeading({
-  id,
   endpoint,
   initial,
 }: {
-  id: string;
   endpoint: string;
   initial: SiteSettings;
 }) {
@@ -196,12 +194,8 @@ function SiteHeading({
       }}
     >
       <h1>
-        <span class="icon" aria-hidden="true">
-          🌐
-        </span>
-        Site #{id}:{" "}
         {draft === null ? (
-          name || <em>unnamed</em>
+          name || <em>Unnamed site</em>
         ) : (
           <input
             aria-label="Site name"
@@ -757,21 +751,23 @@ export function NativeSiteSettings({ id }: { id: string }) {
         <Unavailable error={state.error} retry={reload} />
       ) : (
         <>
-          <SiteHeading
-            key={`heading-${id}`}
-            id={id}
-            endpoint={endpoint}
-            initial={state.data}
-          />
-          <p>
-            <Link href={`/admin/site/${id}/files`}>
-              📁 Browse and edit files
+          <div class="site-settings-header">
+            <div>
+              <SiteHeading
+                key={`heading-${id}`}
+                endpoint={endpoint}
+                initial={state.data}
+              />
+              <p class="site-team">
+                <Link href={`/admin/team/${state.data.team}`}>
+                  Team #{state.data.team}
+                </Link>
+              </p>
+            </div>
+            <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
+              <span aria-hidden="true">📁</span> Browse and edit files
             </Link>
-            {" · "}
-            <Link href={`/admin/team/${state.data.team}`}>
-              Team #{state.data.team}
-            </Link>
-          </p>
+          </div>
           <SiteHistory key={id} id={id} canWrite={state.data.canWrite} />
           <SettingsForm
             key={id}

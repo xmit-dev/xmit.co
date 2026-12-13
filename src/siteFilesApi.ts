@@ -48,7 +48,7 @@ export async function getDirectory(
   site: string,
   upload: string,
   path: string,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<FileEntry[]> {
   return (
     await request(endpoint(site, "/directory", { upload, path }), { signal })
