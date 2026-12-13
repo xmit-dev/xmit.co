@@ -15,7 +15,7 @@ import {
   Decoration,
   EditorView,
   keymap,
-  showPanel,
+  tooltips,
   ViewPlugin,
   WidgetType,
   type ViewUpdate,
@@ -40,13 +40,27 @@ function emmetPreview() {
     EditorView.editable.of(false),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ "aria-label": "Generated Emmet code" }),
-    showPanel.of((view) => {
-      const dom = view.dom.ownerDocument.createElement("div");
-      dom.className = "emmet-preview-heading";
-      dom.textContent = "Emmet preview";
-      return { dom, top: true };
-    }),
   ];
+}
+
+function editorTooltipSpace(view: EditorView) {
+  const bounds = view.scrollDOM.getBoundingClientRect();
+  const document = view.dom.ownerDocument;
+  const viewport = document.defaultView?.visualViewport;
+  const left = viewport?.offsetLeft ?? 0;
+  const top = viewport?.offsetTop ?? 0;
+  return {
+    left: Math.max(bounds.left, left),
+    top: Math.max(bounds.top, top),
+    right: Math.min(
+      bounds.right,
+      left + (viewport?.width ?? document.documentElement.clientWidth),
+    ),
+    bottom: Math.min(
+      bounds.bottom,
+      top + (viewport?.height ?? document.documentElement.clientHeight),
+    ),
+  };
 }
 
 const pastedAbbreviation = StateField.define<AbbreviationRange | null>({
@@ -597,6 +611,10 @@ export default function CodeEditor(props: EditorProps) {
             const syntax = EmmetKnownSyntax[emmet];
             return Prec.high([
               pastedAbbreviation,
+              tooltips({
+                position: "absolute",
+                tooltipSpace: editorTooltipSpace,
+              }),
               abbreviationTracker({
                 syntax,
                 preview: {
