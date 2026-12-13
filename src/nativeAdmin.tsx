@@ -5,11 +5,11 @@ import { useEffect, useState } from "preact/hooks";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { InstallSuggestion } from "./installSuggestion.tsx";
-import { useAccount } from "./account.tsx";
+import { PasskeyActions, useAccount } from "./account.tsx";
 export { useAccount } from "./account.tsx";
 import { useResource } from "./siteFiles.tsx";
 import { request } from "./siteFilesApi.ts";
-import { enroll, signin } from "./webauthn.tsx";
+import { signin } from "./webauthn.tsx";
 
 interface Item {
   id: string;
@@ -181,12 +181,7 @@ export function NativeAdmin() {
         <p role="alert">{account.error.message}</p>
       ) : account.data === null ? (
         <section class="files-actions">
-          <button disabled={busy} onClick={() => authorize(signin)}>
-            Sign in
-          </button>
-          <button disabled={busy} onClick={() => authorize(enroll)}>
-            Sign up
-          </button>
+          <PasskeyActions />
         </section>
       ) : (
         <>

@@ -1,13 +1,12 @@
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
-import { useAccount } from "./account";
+import { PasskeyActions, useAccount } from "./account";
 import { DomainChecker, useDomainChecker } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { resourceResult } from "./siteFiles";
 import { request } from "./siteFilesApi";
-import { enroll, signin } from "./webauthn";
 
 export function NewSite({ team, domain }: { team?: string; domain?: string }) {
   const { account, authorize, busy, message } = useAccount();
@@ -150,24 +149,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
           ) : !user ? (
             <div class="new-site-account">
               <p>Sign in with a passkey to create your site.</p>
-              <div class="new-site-account-actions">
-                <button
-                  class="launch-primary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void authorize(enroll)}
-                >
-                  Sign up
-                </button>
-                <button
-                  class="launch-outlined"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void authorize(signin)}
-                >
-                  Sign in
-                </button>
-              </div>
+              <PasskeyActions />
             </div>
           ) : !user.canWrite ? (
             <p>Site creation is currently unavailable.</p>

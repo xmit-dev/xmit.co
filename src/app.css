@@ -326,10 +326,20 @@ footer p {
 .launch-primary:hover:enabled, a.launch-primary:hover { background: #ffff80; }
 .launch-primary:disabled, .launch-outlined:disabled { opacity: 0.55; cursor: default; }
 .launch-secondary { color: #e2e2d7; text-decoration: underline; text-underline-offset: 0.2em; }
-.launch-home :is(a, button, pre):focus-visible, .new-site :is(a, button, select, input):focus-visible {
+.launch-home :is(a, button, pre):focus-visible,
+.new-site :is(a, button, select, input):focus-visible,
+.passkey-actions > button:focus-visible {
   outline: 2px solid #ff0;
   outline-offset: 3px;
 }
+
+.passkey-actions {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.15rem;
+  max-width: 100%;
+}
+.passkey-actions > button { justify-content: center; }
 
 .launch-benefits {
   display: grid;
@@ -380,13 +390,6 @@ footer p {
   border-top: 1px solid #3a3a32;
 }
 .new-site-account > p { margin: 0 0 0.65rem; }
-.new-site-account-actions {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 1.15rem;
-  max-width: 100%;
-}
-.new-site-account-actions > button { justify-content: center; }
 
 @media (max-width: 44rem) {
   .launch-benefits { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }

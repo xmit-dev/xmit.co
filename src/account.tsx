@@ -2,7 +2,7 @@ import { createContext, type ComponentChildren } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import { useResource } from "./siteFiles";
 import { FilesError, request } from "./siteFilesApi";
-import { accountChanges } from "./webauthn";
+import { accountChanges, enroll, signin } from "./webauthn";
 
 interface Item { id: string; name: string }
 interface Account {
@@ -61,4 +61,28 @@ export function useAccount() {
   const account = useContext(AccountContext);
   if (!account) throw new Error("Account provider missing");
   return account;
+}
+
+export function PasskeyActions() {
+  const { busy, authorize } = useAccount();
+  return (
+    <div class="passkey-actions">
+      <button
+        class="launch-primary"
+        type="button"
+        disabled={busy}
+        onClick={() => void authorize(enroll)}
+      >
+        Sign up
+      </button>
+      <button
+        class="launch-outlined"
+        type="button"
+        disabled={busy}
+        onClick={() => void authorize(signin)}
+      >
+        Sign in
+      </button>
+    </div>
+  );
 }
