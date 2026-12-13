@@ -84,19 +84,21 @@ export interface DomainCheckerState {
   checkingDomain: boolean;
 }
 
-export function useDomainChecker(): DomainCheckerState {
-  const [domainMode, setDomainMode] = useState<"preset" | "custom">("preset");
-  const [domain, setDomain] = useState<string>("");
-  const [label, setLabel] = useState("");
-  const [suffix, setSuffix] = useState(freeDomainSuffixes[0]);
+export function useDomainChecker(initialDomain = "", signedIn = false): DomainCheckerState {
+  const initial = initialDomain.trim().toLowerCase();
+  const freeSuffix = freeDomainSuffixes.find(s => initial.endsWith(s));
+  const custom = !!initial && !freeSuffix;
+  const [domainMode, setDomainMode] = useState<"preset" | "custom">(custom ? "custom" : "preset");
+  const [domain, setDomain] = useState(custom ? initial : "");
+  const [label, setLabel] = useState(freeSuffix ? presetLabel(initial) : "");
+  const [suffix, setSuffix] = useState(freeSuffix ?? freeDomainSuffixes[0]);
   const presetDomain = label ? label + suffix : "";
   function setPresetDomain(value: string) {
     const selected = freeDomainSuffixes.find(s => value.endsWith(s));
     if (selected) setSuffix(selected);
     setLabel(presetLabel(value));
   }
-  const [domainStatus, setDomainStatus] = useState<DomainStatus>(null);
-  const [checkingDomain, setCheckingDomain] = useState(false);
+  const [checked, setChecked] = useState<{key: string; status: DomainStatus}>();
 
   const effectiveDomain = domainMode === "preset" ? presetDomain : domain;
   const trimmedDomain = effectiveDomain.trim().toLowerCase();
@@ -110,44 +112,28 @@ export function useDomainChecker(): DomainCheckerState {
       ? !!trimmedDomain && !domainValidation.valid
       : !!presetDomain && !domainValidation.valid;
 
-  // Check domain status when domain changes
+  const statusKey = trimmedDomain && domainValidation.valid ? JSON.stringify([trimmedDomain, signedIn]) : "";
+  const checkingDomain = !!statusKey && checked?.key !== statusKey;
+  const domainStatus = statusKey && checked?.key === statusKey ? checked.status : null;
   useEffect(() => {
-    if (!effectiveDomain || !domainValidation.valid) {
-      setDomainStatus(null);
-      setCheckingDomain(false);
-      return;
-    }
-
-    const abortController = new AbortController();
-
-    const checkDomainStatus = async () => {
-      setCheckingDomain(true);
+    if (!statusKey) return;
+    const controller = new AbortController();
+    async function check() {
+      let status: DomainStatus = null;
       try {
-        const response = await fetch(
-          `/api/web/status?domain=${encodeURIComponent(trimmedDomain)}`,
-          { signal: abortController.signal },
-        );
+        const response = await fetch(`/api/web/status?domain=${encodeURIComponent(trimmedDomain)}`, {signal: controller.signal});
         if (response.ok) {
-          const status = await response.text();
-          setDomainStatus(status as DomainStatus);
-        } else {
-          setDomainStatus(null);
+          const result = await response.text();
+          if (result === "Available" || result === "AlreadyPresent" || result === "Taken") status = result;
         }
       } catch (error) {
-        if ((error as Error).name !== "AbortError") {
-          logError(error instanceof Error ? error : String(error));
-          setDomainStatus(null);
-        }
-      } finally {
-        if (!abortController.signal.aborted) {
-          setCheckingDomain(false);
-        }
+        if (!controller.signal.aborted) logError(error instanceof Error ? error : String(error));
       }
-    };
-
-    checkDomainStatus();
-    return () => abortController.abort();
-  }, [trimmedDomain, domainValidation.valid]);
+      if (!controller.signal.aborted) setChecked({key: statusKey, status});
+    }
+    void check();
+    return () => controller.abort();
+  }, [statusKey]);
 
   return {
     domainMode,

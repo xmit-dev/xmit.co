@@ -1,10 +1,11 @@
 import { Link } from "preact-router/match";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import tlds from "tlds";
 import { logError } from "./app";
 import { useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
-import { DomainChecker, useDomainChecker } from "./domainChecker.tsx";
+import { BrowserPublisher } from "./newSite";
+import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { teamLabelText } from "./models.tsx";
@@ -21,76 +22,45 @@ function CopiableCode({ children }: { children: string }) {
   );
 }
 
-function getInitialParams() {
-  const params = new URLSearchParams(window.location.search);
+type DeployMethod = "browser" | "onclebob" | "cli";
+
+function getInitialParams(url: string) {
+  const params = new URL(url, window.location.origin).searchParams;
+  const deploy = params.get("deploy");
   return {
     domain: params.get("domain") || "",
-    team: params.get("team") ? params.get("team")! : undefined,
-    deploy: (params.get("deploy") as "onclebob" | "cli") || "onclebob",
+    team: params.get("team") || undefined,
+    deploy: deploy === "browser" || deploy === "cli" ? deploy : "onclebob",
     install: params.get("install") || "brew",
     configTab: params.get("configTab") || "404",
-    configFormat: (params.get("configFormat") as "toml" | "json5") || "toml",
-  };
+    configFormat: params.get("configFormat") === "json5" ? "json5" : "toml",
+  } as const;
 }
 
-export function Docs() {
+export function Docs({ url }: { url: string }) {
+  return <DocsPage key={url} initial={getInitialParams(url)} />;
+}
+
+function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> }) {
   const account = resourceResult(useAccount().account);
   const teams = account.data?.teams || [];
   const teamIDs = teams.map(team => team.id).sort((a,b) => Number(b) - Number(a));
-  const initialParams = useRef(getInitialParams());
-  const [selectedTeamID, setSelectedTeamID] = useState<string | undefined>(
-    initialParams.current.team,
-  );
-  const [installTab, setInstallTab] = useState<string>(
-    initialParams.current.install,
-  );
-  const [configTab, setConfigTab] = useState<string>(
-    initialParams.current.configTab,
-  );
-  const [configFormat, setConfigFormat] = useState<"toml" | "json5">(
-    initialParams.current.configFormat,
-  );
-  const [deployMethod, setDeployMethod] = useState<"onclebob" | "cli">(
-    initialParams.current.deploy,
-  );
-  const domainState = useDomainChecker();
-
-  // Pre-fill domain from URL params
-  useEffect(() => {
-    const domainParam = initialParams.current.domain;
-    if (domainParam) {
-      const trimmed = domainParam.trim().toLowerCase();
-      if (trimmed.endsWith(".xmit.dev") || trimmed.endsWith(".madethis.site")) {
-        domainState.setDomainMode("preset");
-        domainState.setPresetDomain(trimmed);
-      } else {
-        domainState.setDomainMode("custom");
-        domainState.setDomain(trimmed);
-      }
-    }
-  }, []);
-
-  // Auto-select first team when teams become available (only if not set from URL)
-  useEffect(() => {
-    if (teamIDs.length > 0 && selectedTeamID === undefined) {
-      // Check if URL had a team param that matches available teams
-      const urlTeam = initialParams.current.team;
-      if (urlTeam !== undefined && teamIDs.includes(urlTeam)) {
-        setSelectedTeamID(urlTeam);
-      } else {
-        setSelectedTeamID(teamIDs[0]);
-      }
-    }
-  }, [teamIDs.length, selectedTeamID]);
+  const [requestedTeam, setSelectedTeamID] = useState(initial.team);
+  const selectedTeamID = requestedTeam && teamIDs.includes(requestedTeam) ? requestedTeam : teamIDs[0];
+  const [installTab, setInstallTab] = useState(initial.install);
+  const [configTab, setConfigTab] = useState(initial.configTab);
+  const [configFormat, setConfigFormat] = useState(initial.configFormat);
+  const [deployMethod, setDeployMethod] = useState<DeployMethod>(initial.deploy);
+  const domainState = useDomainChecker(initial.domain, !!account.data);
 
   // Update URL when state changes
-  useEffect(() => {
+  useLayoutEffect(() => {
     const params = new URLSearchParams();
     if (domainState.trimmedDomain) {
       params.set("domain", domainState.trimmedDomain);
     }
-    if (selectedTeamID !== undefined) {
-      params.set("team", String(selectedTeamID));
+    if (requestedTeam) {
+      params.set("team", selectedTeamID ?? requestedTeam);
     }
     if (deployMethod !== "onclebob") {
       params.set("deploy", deployMethod);
@@ -105,11 +75,14 @@ export function Docs() {
       params.set("configFormat", configFormat);
     }
     const search = params.toString();
-    const newUrl = search ? `?${search}` : window.location.pathname;
-    window.history.replaceState(null, "", newUrl);
+    const newUrl = `/docs${search ? `?${search}` : ""}${window.location.hash}`;
+    if (window.location.pathname === "/docs") {
+      window.history.replaceState(window.history.state, "", newUrl);
+    }
   }, [
     domainState.trimmedDomain,
     selectedTeamID,
+    requestedTeam,
     deployMethod,
     installTab,
     configTab,
@@ -119,13 +92,17 @@ export function Docs() {
   // Check if we're still loading (state not ready yet)
   const isLoading = account.data === undefined && !account.error;
 
-  const teamNumber = selectedTeamID || 42;
+  const teamNumber = selectedTeamID ?? "<team-id>";
 
   // Parse domain to determine DNS instructions
   const { trimmedDomain, domainMode } = domainState;
-  const canSkipDNS =
-    trimmedDomain.endsWith(".xmit.dev") ||
-    trimmedDomain.endsWith(".madethis.site");
+  const canSkipDNS = freeDomainSuffixes.some(suffix => trimmedDomain.endsWith(suffix));
+  const validDomain = domainState.domainValidation.valid && trimmedDomain;
+  const siteURL = validDomain && (
+    trimmedDomain.endsWith(".localhost") && location.hostname.endsWith(".localhost")
+      ? `${location.protocol}//${trimmedDomain}${location.port ? `:${location.port}` : ""}`
+      : `https://${trimmedDomain}`
+  );
   const parts = trimmedDomain.split(".");
 
   // Find matching TLD by checking all possible suffixes (longest first)
@@ -163,8 +140,8 @@ export function Docs() {
   );
 
   // Format xmit command based on domain and team
-  const xmitCommand = trimmedDomain
-    ? canSkipDNS
+  const xmitCommand = validDomain
+    ? canSkipDNS && selectedTeamID
       ? `xmit ${trimmedDomain}@${teamNumber}`
       : `xmit ${trimmedDomain}`
     : "";
@@ -318,56 +295,32 @@ export function Docs() {
             )}
           </div>
         )}
-        <div className="section">
+        <div className="section" id="publish">
           <h2>
-            <span className="icon">🚀</span>Launch
+            <span className="icon">🚀</span>Publish your site
           </h2>
-          <p>Choose your preferred method:</p>
-          <div style={{ display: "flex", gap: "1em", marginTop: "1em" }}>
-            <div
-              style={{
-                flex: 1,
-                padding: "1em",
-                backgroundColor: deployMethod === "onclebob" ? "#222" : "#111",
-                borderRadius: "0.5em",
-                border:
-                  deployMethod === "onclebob"
-                    ? "2px solid #ff0"
-                    : "2px solid transparent",
-                cursor: "pointer",
-              }}
-              onClick={() => setDeployMethod("onclebob")}
-            >
-              <h3 style={{ marginTop: 0 }}>🖥️ Oncle Bob (GUI)</h3>
-              <p>For those who prefer a graphical interface.</p>
-              {deployMethod === "onclebob" && (
-                <p>
-                  <a href="https://onclebob.com/" target="_blank">
-                    <button>Download Oncle Bob</button>
-                  </a>
-                </p>
-              )}
-            </div>
-            <div
-              style={{
-                flex: 1,
-                padding: "1em",
-                backgroundColor: deployMethod === "cli" ? "#222" : "#111",
-                borderRadius: "0.5em",
-                border:
-                  deployMethod === "cli"
-                    ? "2px solid #ff0"
-                    : "2px solid transparent",
-                cursor: "pointer",
-              }}
-              onClick={() => setDeployMethod("cli")}
-            >
-              <h3 style={{ marginTop: 0 }}>⌨️ Command Line (CLI)</h3>
-              <p>For those who prefer the terminal and/or CI/CD.</p>
-            </div>
+          {siteURL && (
+            <p>Site address{" "}
+              {domainState.domainStatus === "AlreadyPresent" && !domainState.checkingDomain
+                ? <a href={siteURL} target="_blank" rel="noopener">{siteURL}</a>
+                : <code>{siteURL}</code>}
+            </p>
+          )}
+          <div class="publish-methods" role="group" aria-label="Publishing method">
+            <button type="button" aria-pressed={deployMethod === "browser"} onClick={() => setDeployMethod("browser")}>Browser editor</button>
+            <button type="button" aria-pressed={deployMethod === "onclebob"} onClick={() => setDeployMethod("onclebob")}>Oncle Bob</button>
+            <button type="button" aria-pressed={deployMethod === "cli"} onClick={() => setDeployMethod("cli")}>xmit CLI</button>
           </div>
+          {deployMethod === "browser" && <BrowserPublisher team={selectedTeamID} domain={domainState} />}
+          {deployMethod === "onclebob" && (
+            <ol class="bob-steps">
+              <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
+              <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
+              <li>Choose <strong>Launch</strong>. When Bob asks for an API key, approve the request in your browser{selectedTeamID ? <> for <strong>{teams.find(t => t.id === selectedTeamID)?.name || `Team #${selectedTeamID}`}</strong></> : ""}, then return to Bob.</li>
+            </ol>
+          )}
         </div>
-        {deployMethod === "cli" && (
+        {deployMethod === "cli" && !isLoading && (
           <>
             <div className="section" id="install">
               <h2>
@@ -414,7 +367,7 @@ export function Docs() {
                     </li>
                     <li>
                       Run{" "}
-                      <CopiableCode>brew install xmit-co/tap/xmit</CopiableCode>
+                      <CopiableCode>brew install xmit-dev/tap/xmit</CopiableCode>
                       .
                     </li>
                   </ul>
@@ -438,7 +391,7 @@ export function Docs() {
                   <ul>
                     <li>
                       Download from the{" "}
-                      <a href="https://github.com/xmit-co/xmit/releases/latest">
+                      <a href="https://github.com/xmit-dev/xmit/releases/latest">
                         latest release
                       </a>
                       ;
@@ -476,7 +429,7 @@ export function Docs() {
                 )}
                 {installTab === "npm-global" && (
                   <p>
-                    Invoke with <CopiableCode>npx @xmit.co/xmit</CopiableCode>.
+                    Install with <CopiableCode>npm install --global @xmit.co/xmit</CopiableCode>.
                   </p>
                 )}
               </div>
@@ -492,7 +445,7 @@ export function Docs() {
               </p>
               <p>
                 For developer machines, create an API key for your user and
-                store it with <CopiableCode>xmit set-key</CopiableCode>. Pass it
+                store it with <CopiableCode>{installTab === "npm-project" ? "npx xmit set-key" : "xmit set-key"}</CopiableCode>. Pass it
                 as argument, or enter it interactively to keep it out of your
                 shell history and terminal output.
               </p>
