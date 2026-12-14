@@ -728,6 +728,18 @@ export function NativeTeamSettings({ id }: { id: string }) {
   );
 }
 
+function SiteTeam({ id }: { id: string }) {
+  const team = encodeURIComponent(id);
+  const { state } = useSettings<Settings>(`/api/web/account/teams/${team}`);
+  const name = state && "data" in state ? state.data.name.trim() : "";
+
+  return (
+    <p class="site-team">
+      <Link href={`/admin/team/${team}`}>{name || "Team settings"}</Link>
+    </p>
+  );
+}
+
 export function NativeSiteSettings({ id }: { id: string }) {
   const endpoint = `/api/web/sites/${encodeURIComponent(id)}`;
   const { state, reload } = useSettings<SiteSettings>(endpoint);
@@ -749,11 +761,7 @@ export function NativeSiteSettings({ id }: { id: string }) {
                 endpoint={endpoint}
                 initial={state.data}
               />
-              <p class="site-team">
-                <Link href={`/admin/team/${state.data.team}`}>
-                  Team #{state.data.team}
-                </Link>
-              </p>
+              <SiteTeam id={state.data.team} />
             </div>
             <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
               <span aria-hidden="true">📁</span> Browse and edit files
