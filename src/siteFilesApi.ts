@@ -17,6 +17,7 @@ export interface SiteDomain {
   paused: boolean;
   failures: number;
   lastError: string;
+  httpChallengeFailure?: "unreachable" | "unsupportedRedirect";
 }
 
 export class FilesError extends Error {

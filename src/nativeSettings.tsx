@@ -437,8 +437,20 @@ function DomainSettings({
                   Unmap
                 </button>
               )}
-              {domain.lastError && (
-                <p class="files-error">{domain.lastError}</p>
+              {domain.httpChallengeFailure ? (
+                <p class="files-error" role="status">
+                  {domain.httpChallengeFailure === "unsupportedRedirect"
+                    ? "The certificate check hit a redirect it can’t follow. Exclude "
+                    : "The public certificate check couldn’t reach xmit. Route "}
+                  <code>/.well-known/acme-challenge/*</code>
+                  {domain.httpChallengeFailure === "unsupportedRedirect"
+                    ? " from the redirect and route those requests to xmit over HTTP."
+                    : " on this hostname to xmit over HTTP."}
+                </p>
+              ) : (
+                domain.lastError && (
+                  <p class="files-error">{domain.lastError}</p>
+                )
               )}
             </li>
           ))}
