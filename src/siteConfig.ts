@@ -76,7 +76,8 @@ export const ruleGroups: Record<RuleKind, RuleGroup> = {
   redirects: {
     title: "Redirects",
     item: "redirect",
-    description: "Send requests to another URL. The first matching rule wins.",
+    description:
+      "The first matching rule redirects the request and passes along its query string.",
     fields: [
       {
         name: "from",

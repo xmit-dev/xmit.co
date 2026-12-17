@@ -685,6 +685,12 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
   ],
 }`}
                 </pre>
+                <p>
+                  Redirects match only the path and pass the query string
+                  through. For example, <code>/new/page?foo=bar</code> redirects
+                  to <code>/page?foo=bar</code>. If the destination already has
+                  query parameters, xmit appends the incoming ones.
+                </p>
               </>
             )}
             {configTab === "form2mail" && (
