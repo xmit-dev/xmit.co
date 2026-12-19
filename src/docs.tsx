@@ -223,7 +223,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         </div>
         {deployMethod === "browser" && (
           <div class="publish-next">
-            <Link class="launch-primary" href={browserSetup}>Set up browser publishing</Link>
+            <Link class="launch-primary" href={browserSetup}>Publish a site</Link>
           </div>
         )}
         {deployMethod === "onclebob" && (

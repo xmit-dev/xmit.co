@@ -1,5 +1,6 @@
 /* Base styles */
 :root {
+  scrollbar-gutter: stable;
   color-scheme: dark;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -289,6 +290,22 @@ footer p {
   font-size: clamp(2.85rem, 5.8vw, 5.25rem);
 }
 
+@media (min-width: 56rem) {
+  .launch-hero {
+    background: url("/satellite.svg") no-repeat right 3% center / 38% auto;
+  }
+  .launch-intro { max-width: 61%; }
+}
+
+@media (23rem <= width < 56rem) {
+  .launch-intro h1 {
+    --satellite-size: clamp(0px, 100% - 6em, 36%);
+    max-width: none;
+    padding-inline-end: var(--satellite-size);
+    background: url("/satellite.svg") no-repeat right center / var(--satellite-size) 100%;
+  }
+}
+
 .launch-intro p, .new-site > p {
   max-width: 45ch;
   margin-block: 1.25rem 1.5rem;
@@ -296,7 +313,7 @@ footer p {
   line-height: 1.6;
 }
 
-.launch-intro p { max-width: 58ch; font-size: clamp(1rem, 1.7vw, 1.15rem); }
+.launch-intro p { max-width: 62ch; font-size: clamp(1rem, 1.7vw, 1.15rem); }
 
 .launch-actions {
   display: flex;
@@ -326,6 +343,9 @@ footer p {
 .launch-primary:hover:enabled, a.launch-primary:hover { background: #ffff80; }
 .launch-primary:disabled, .launch-outlined:disabled { opacity: 0.55; cursor: default; }
 .launch-secondary { color: #e2e2d7; text-decoration: underline; text-underline-offset: 0.2em; }
+@media (min-width: 17rem) {
+  .launch-secondary { white-space: nowrap; }
+}
 .launch-home :is(a, button, pre):focus-visible,
 .new-site :is(a, button, select, input):focus-visible,
 .passkey-actions > button:focus-visible {

@@ -76,7 +76,7 @@ export function Home() {
           <div>
             <dt>Built-in analytics</dt>
             <dd>
-              See how people find your site without adding a tracking script.
+              See request counts and data transfer without a tracking script.
             </dd>
           </div>
         </dl>
