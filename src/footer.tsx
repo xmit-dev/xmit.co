@@ -2,8 +2,8 @@ export function Footer() {
   return (
     <footer>
       <p>
-        <a href="mailto:help@xmit.dev">Reach out</a> for GDPR requests &amp;
-        abuse reports.
+        <a href="mailto:help@xmit.dev">GDPR requests</a> ·{" "}
+        <a href="https://xmit.dev/abuse/">Report abuse</a>
       </p>
       <p>Running in the European Union on renewable energy.</p>
       <p>Sponsored by <a href="https://ipsomachina.com">Ipso Machina</a>.</p>
