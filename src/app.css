@@ -229,6 +229,12 @@ header {
   flex-shrink: 0;
 }
 
+.header-left a {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
 nav {
   display: flex;
   flex-wrap: wrap;

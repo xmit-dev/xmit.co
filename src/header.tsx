@@ -7,7 +7,7 @@ import { useAccount } from "./account";
 import { enroll, signin, signout } from "./webauthn";
 import { logError } from "./app";
 
-export const title = "🛰 xmit";
+export const title = "xmit";
 
 export function Header() {
   const { account } = useAccount();
@@ -46,7 +46,14 @@ export function Header() {
   );
   return (
     <header>
-      <div class="header-left"><h1><Link href="/">{title}</Link></h1></div>
+      <div class="header-left">
+        <h1>
+          <Link href="/">
+            <img src="/favicon.svg" width="26" height="26" alt="" />
+            {title}
+          </Link>
+        </h1>
+      </div>
       <nav aria-label="Main navigation">
         {nav("/docs", "📚", "docs")}
         {user && nav("/support", "💬", "support", counts?.customer)}
