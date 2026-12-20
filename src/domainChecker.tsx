@@ -238,7 +238,7 @@ export function DomainChecker({
         <p class="domain-taken">⚠ Taken</p>
       )}
       {!checkingDomain && domainStatus === "AlreadyPresent" && (
-        <p class="domain-present">ℹ Already deployed</p>
+        <p class="domain-present">ℹ Already in your account</p>
       )}
     </>
   );

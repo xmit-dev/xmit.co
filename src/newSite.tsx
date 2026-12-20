@@ -5,6 +5,7 @@ import { PasskeyActions, useAccount } from "./account";
 import { DomainChecker, useDomainChecker } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
+import { publishGuide } from "./publish";
 import { resourceResult } from "./siteFiles";
 import { request } from "./siteFilesApi";
 
@@ -49,23 +50,33 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
     !address.checkingDomain &&
     address.domainStatus !== "Taken";
 
-  async function openEditor(event: SubmitEvent) {
+  const existing = address.domainStatus === "AlreadyPresent";
+
+  async function submitSite(event: SubmitEvent) {
     event.preventDefault();
     if (!canOpen || !selected) return;
     setOpening(true);
     setError("");
     try {
-      const site: { id: string } = await (
-        await request(
-          `/api/web/account/teams/${encodeURIComponent(selected.id)}/sites`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ domain: address.trimmedDomain }),
-          },
-        )
-      ).json();
-      route(`/admin/site/${encodeURIComponent(site.id)}/files`);
+      const response = await request(
+        `/api/web/account/teams/${encodeURIComponent(selected.id)}/sites`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: address.trimmedDomain }),
+        },
+      );
+      const site: { id: string; name: string } = await response.json();
+      const path = `/admin/site/${encodeURIComponent(site.id)}`;
+      if (existing && response.status === 200) {
+        route(`${path}/files`);
+      } else {
+        const query = new URLSearchParams({
+          domain: site.name,
+          team: selected.id,
+        });
+        route(`${path}/publish?${query}`);
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -73,29 +84,39 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
     }
   }
 
-  const dnsQuery = new URLSearchParams({
-    domain: address.trimmedDomain,
-    deploy: "browser",
-  });
-  if (selected) dnsQuery.set("team", selected.id);
-
   return (
     <div class="with-header">
       <Header />
       <main class="new-site">
         <h1>Publish a site</h1>
         <p>
-          Choose an address, then open the editor to drop in a folder or start
-          with a sample page.
+          Choose an address, then publish in your browser, with{" "}
+          <Link
+            href={publishGuide("onclebob", address.trimmedDomain, selected?.id)}
+          >
+            Oncle Bob
+          </Link>
+          , or with the{" "}
+          <Link href={publishGuide("cli", address.trimmedDomain, selected?.id)}>
+            xmit CLI
+          </Link>
+          .
         </p>
 
         <section aria-labelledby="site-address">
           <h2 id="site-address">Site address</h2>
-          <form onSubmit={openEditor}>
+          <form onSubmit={submitSite}>
             <DomainChecker state={address} />
             {address.domainMode === "custom" && (
               <p>
-                <Link href={`/docs?${dnsQuery}#dns`}>
+                <Link
+                  href={publishGuide(
+                    "browser",
+                    address.trimmedDomain,
+                    selected?.id,
+                    "dns",
+                  )}
+                >
                   Set up DNS for your domain
                 </Link>
               </p>
@@ -128,10 +149,12 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
 
             {selected && user?.canWrite && !showTeamForm && (
               <button class="launch-primary" type="submit" disabled={!canOpen}>
-                {opening
-                  ? "Opening editor…"
-                  : address.domainStatus === "AlreadyPresent"
-                    ? "Open editor"
+                {existing
+                  ? opening
+                    ? "Opening editor…"
+                    : "Open editor"
+                  : opening
+                    ? "Creating site…"
                     : "Create site"}
               </button>
             )}
@@ -205,11 +228,6 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
             </p>
           )}
         </section>
-
-        <p class="launch-docs">
-          Already have a build workflow?{" "}
-          <Link href="/docs?deploy=cli">Publish with the CLI</Link>
-        </p>
       </main>
       <Footer />
     </div>

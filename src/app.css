@@ -1810,7 +1810,7 @@ select[aria-label="Free domain suffix"] { width: auto; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
-.publish-methods button {
+.publish-methods :is(button, a) {
   display: grid;
   align-content: start;
   gap: 0.4rem;
@@ -1826,7 +1826,10 @@ select[aria-label="Free domain suffix"] { width: auto; }
 }
 .publish-methods strong { font-size: 1.05rem; }
 .publish-methods span { color: #c8c8bb; font-size: 0.9rem; line-height: 1.45; }
-.publish-methods button:hover { background: #23231e; }
+.publish-methods :is(button, a):hover { background: #23231e; }
+.new-site.publish-site { max-width: 56rem; }
+.publish-methods a { grid-template-rows: auto 1fr auto; }
+.publish-methods a b { margin-top: 0.6rem; color: #ff0; font-weight: 600; }
 .publish-methods button[aria-pressed="true"] {
   border-color: #dedc69;
   background: #28281a;

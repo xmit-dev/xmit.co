@@ -8,6 +8,7 @@ import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChe
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { teamLabelText } from "./models.tsx";
+import { publishMethods, type DeployMethod } from "./publish";
 
 function CopiableCode({ children }: { children: string }) {
   return (
@@ -20,26 +21,6 @@ function CopiableCode({ children }: { children: string }) {
     </code>
   );
 }
-
-const publishMethods = [
-  {
-    id: "browser",
-    name: "Browser editor",
-    description: "Edit in your browser. Drop in a folder or start with a sample page, then preview and publish.",
-  },
-  {
-    id: "onclebob",
-    name: "Oncle Bob",
-    description: "Build, preview, and publish your site from a desktop app.",
-  },
-  {
-    id: "cli",
-    name: "xmit CLI",
-    description: "Deploy your build output from a terminal or CI.",
-  },
-] as const;
-
-type DeployMethod = (typeof publishMethods)[number]["id"];
 
 function getInitialParams(url: string) {
   const params = new URL(url, window.location.origin).searchParams;
@@ -64,6 +45,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
   const teamIDs = teams.map(team => team.id).sort((a,b) => Number(b) - Number(a));
   const [requestedTeam, setSelectedTeamID] = useState(initial.team);
   const selectedTeamID = requestedTeam && teamIDs.includes(requestedTeam) ? requestedTeam : teamIDs[0];
+  const selectedTeam = teams.find(team => team.id === selectedTeamID);
   const [installTab, setInstallTab] = useState(initial.install);
   const [configTab, setConfigTab] = useState(initial.configTab);
   const [configFormat, setConfigFormat] = useState(initial.configFormat);
@@ -227,14 +209,16 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
           </div>
         )}
         {deployMethod === "onclebob" && (
-          <div class="section">
+          <div class="section" id="onclebob">
+            <h2>Set up Oncle Bob</h2>
             <ol class="bob-steps">
               <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
               <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
               <li>
                 Choose <strong>Launch</strong>. If Bob asks for an API key, open
                 the request in your browser and choose <strong>Personal account</strong>{" "}
-                or a team under <strong>Issue key for</strong>. Approve the
+                or {selectedTeam ? <strong>{selectedTeam.name || `Team #${selectedTeam.id}`}</strong> : "a team"}{" "}
+                under <strong>Issue key for</strong>. Approve the
                 request, then return to Bob.
               </li>
             </ol>
@@ -245,6 +229,12 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             <h2>
               <span className="icon">📥</span>Install <code>xmit</code>
             </h2>
+            {xmitCommand && !isLoading && (
+              <p>
+                Already installed? <a href="#api">Set an API key</a> or{" "}
+                <a href="#upload">skip to the upload command</a>.
+              </p>
+            )}
             <div className="tabs">
               <button
                 className={installTab === "brew" ? "active" : ""}
