@@ -221,7 +221,7 @@ export function NativeProvideKey({ id }: { id: string }) {
 
   return (
     <Layout>
-      <h1>Approve CLI key request</h1>
+      <h1>API key request</h1>
       {!account ? (
         <p role="status">Loading account…</p>
       ) : "error" in account ? (
@@ -244,7 +244,9 @@ export function NativeProvideKey({ id }: { id: string }) {
             : details.error.message}
         </p>
       ) : approved || details.data.approved ? (
-        <p role="status">Key approved. Return to the CLI.</p>
+        <p role="status">
+          Key approved. You can close this tab and return to your app.
+        </p>
       ) : (
         <section>
           {details.data.name && (
