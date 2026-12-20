@@ -1,0 +1,88 @@
+import { expect, test } from "bun:test";
+import {
+  BlobWriter,
+  Uint8ArrayReader,
+  ZipWriter,
+} from "@zip.js/zip.js/lib/zip-core-native.js";
+import { readSiteZip } from "../src/siteZip";
+import { replaceSite } from "../src/siteFilesApi";
+
+async function archive(paths: string[]) {
+  const zip = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
+  for (const path of paths) {
+    await zip.add(path, new Uint8ArrayReader(new Uint8Array([0, 128, 255])));
+  }
+  return new File([await zip.close()], "site.zip");
+}
+
+test("unwraps the site folder, ignores macOS metadata and preserves binary assets", async () => {
+  const zip = await archive([
+    ".DS_Store",
+    "__MACOSX/._site",
+    "site/assets/café.png",
+    "site/index.html",
+    "site/about/index.html",
+  ]);
+  const files = await readSiteZip(zip);
+  expect([...files.keys()]).toEqual([
+    "assets/café.png",
+    "index.html",
+    "about/index.html",
+  ]);
+  expect(await files.get("assets/café.png")!.bytes()).toEqual(
+    new Uint8Array([0, 128, 255]),
+  );
+});
+
+test("keeps the root homepage and accepts more than 100 files", async () => {
+  const paths = [
+    "index.html",
+    ...Array.from({ length: 101 }, (_, i) => `${i}/index.html`),
+  ];
+  expect([...(await readSiteZip(await archive(paths))).keys()]).toEqual(paths);
+});
+
+test("rejects empty, corrupt, unsafe or ambiguous archives", async () => {
+  await expect(readSiteZip(await archive([]))).rejects.toThrow("No site files");
+  await expect(readSiteZip(new File(["broken"], "bad.zip"))).rejects.toThrow();
+  for (const paths of [
+    ["a", "a/b"],
+    ["a", "./a"],
+    ["site/.env"],
+    ["site/../index.html"],
+  ]) {
+    const zip = await archive(paths);
+    await expect(readSiteZip(zip)).rejects.toThrow();
+  }
+});
+
+test("checks hashes in batches and sends only one copy of each missing file", async () => {
+  const files = new Map<string, Blob>();
+  for (let i = 0; i < 105; i++) files.set(`${i}.txt`, new Blob([String(i)]));
+  files.set("copy.txt", files.get("0.txt")!);
+  const batches: number[] = [];
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith("/missing")) {
+        const hashes = JSON.parse(String(init!.body));
+        batches.push(hashes.length);
+        return Response.json(hashes.slice(0, 1));
+      }
+      const query = new URL(String(url), "https://xmit.localhost").searchParams;
+      expect(query.get("replace")).toBe("true");
+      expect(query.get("upload")).toBe("0");
+      const body = init!.body as FormData;
+      expect(body.getAll("file").map((file) => (file as File).name)).toEqual([
+        "0.txt",
+        "100.txt",
+      ]);
+      expect(body.getAll("hash")).toHaveLength(104);
+      return Response.json({ upload: "2" });
+    };
+    expect(await replaceSite("42", files, () => {})).toBe("2");
+    expect(batches).toEqual([100, 5]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

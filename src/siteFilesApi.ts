@@ -122,6 +122,32 @@ export async function saveFiles(
   return result.upload;
 }
 
+export async function replaceSite(
+  site: string,
+  files: ReadonlyMap<string, Blob>,
+  progress: (message: string) => void,
+): Promise<string> {
+  const url = endpoint(site, "/upload", {
+    upload: "0",
+    replace: "true",
+    operation: crypto.randomUUID(),
+  });
+  // A referenced part can disappear before commit. Recheck instead of
+  // falling back to sending the entire site, including duplicate contents.
+  for (let attempt = 0; ; attempt++) {
+    progress("Checking for changes…");
+    const body = await incrementalUpload(site, files);
+    progress("Saving draft…");
+    try {
+      const response = await request(url, { method: "POST", body });
+      return (await response.json()).upload;
+    } catch (error) {
+      if (attempt || !(error instanceof FilesError) || error.status !== 422)
+        throw error;
+    }
+  }
+}
+
 async function incrementalUpload(site: string, files: ReadonlyMap<string, Blob>) {
   const { blake3 } = await import("@noble/hashes/blake3.js");
   const hashed: { path: string; hash: string; contents: Blob }[] = [];
@@ -134,14 +160,19 @@ async function incrementalUpload(site: string, files: ReadonlyMap<string, Blob>)
     }
     hashed.push({ path, hash: bytesToHex(hash.digest()), contents });
   }
-  const missing: string[] = await (
-    await request(endpoint(site, "/missing"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify([...new Set(hashed.map((file) => file.hash))]),
-    })
-  ).json();
-  const remaining = new Set(missing);
+  const hashes = [...new Set(hashed.map((file) => file.hash))];
+  const remaining = new Set<string>();
+  const batch = 100;
+  for (let i = 0; i < hashes.length; i += batch) {
+    const missing: string[] = await (
+      await request(endpoint(site, "/missing"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(hashes.slice(i, i + batch)),
+      })
+    ).json();
+    for (const hash of missing) remaining.add(hash);
+  }
   const body = new FormData();
   for (const { path, hash, contents } of hashed) {
     const filename = encodeURIComponent(path);

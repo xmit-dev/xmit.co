@@ -24,6 +24,7 @@
         "@emmetio/codemirror6-plugin": "^0.4.2",
         "@noble/hashes": "2.5.0",
         "@preact/signals": "^1.2.3",
+        "@zip.js/zip.js": "^2.28.0",
         "cbor2": "^2.0.1",
         "codemirror": "^6.0.2",
         "preact": "^10.20.2",
@@ -282,6 +283,8 @@
     "@vitejs/plugin-basic-ssl": ["@vitejs/plugin-basic-ssl@1.1.0", "", { "peerDependencies": { "vite": "5.2.8" } }, "sha512-wO4Dk/rm8u7RNhOf95ZzcEmC9rYOncYgvq4z3duaJrCgjN8BxAnDVyndanfcJZ0O6XZzHz6Q0hTimxTg8Y9g/A=="],
 
     "@xmit.co/xmit": ["@xmit.co/xmit@0.4.0-0", "", { "dependencies": { "axios": "1.13.2", "tar": "7.5.2" }, "bin": { "xmit": "run.js" } }, "sha512-/C5lYP6s4DCSiQIajEahqX4UJQt/dbqKSg3CiOVl79b4SRjx7SXFD238Ib1EcG57w/RL5YQqdowBQOzIgfGY/g=="],
+
+    "@zip.js/zip.js": ["@zip.js/zip.js@2.28.0", "", {}, "sha512-yqKlftN+fOTLFoxJSHQaJ5PuZSq24insaQQOStErUUHvmkeNnCdHQVYWppfch9HHCFIOjmim8E16O6uMuuqKkw=="],
 
     "ansi-styles": ["ansi-styles@3.2.1", "", { "dependencies": { "color-convert": "1.9.3" } }, "sha512-VT0ZI6kZRdTh8YyJw3SMbYm/u+NqfsAxEpWO0Pf9sq8/e94WxxOpPKx9FR1FlyCtOVDNOQ+8ntlqFxiRc+r5qA=="],
 

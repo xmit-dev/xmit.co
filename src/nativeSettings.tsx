@@ -775,9 +775,16 @@ export function NativeSiteSettings({ id }: { id: string }) {
               />
               <SiteTeam id={state.data.team} />
             </div>
-            <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
-              <span aria-hidden="true">📁</span> Browse and edit files
-            </Link>
+            <div class="site-publish-actions">
+              <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
+                <span aria-hidden="true">📁</span> Browse and edit files
+              </Link>
+              {state.data.canWrite && (
+                <Link href={`/admin/site/${id}/publish?team=${state.data.team}`}>
+                  Upload a ZIP
+                </Link>
+              )}
+            </div>
           </div>
           <SiteHistory
             key={id}

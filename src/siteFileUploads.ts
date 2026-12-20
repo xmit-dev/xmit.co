@@ -76,17 +76,31 @@ export function stageFiles(
   if (!added.length) throw new Error("No files found in the selection.");
   if (pending.size + added.length > MAX_FILES) throw new Error(countError);
   const files = new Map(pending);
-  const encoder = new TextEncoder();
   for (const { path, file } of added) {
     const destination = directory ? `${directory}/${path}` : path;
-    const parts = destination.split("/");
-    if (parts.length > MAX_DEPTH) {
-      throw new Error(
-        `${destination} is nested more than ${MAX_DEPTH} levels deep.`,
-      );
+    if (file.size > 16 * MIB) throw new Error(`${destination} exceeds 16 MiB.`);
+    if (files.has(destination))
+      throw new Error(`${destination} is already queued.`);
+    files.set(destination, file);
+  }
+  validateFilePaths(files, MAX_DEPTH);
+  if (filesSize(files) > 32 * MIB)
+    throw new Error("The upload exceeds 32 MiB.");
+  return files;
+}
+
+export function validateFilePaths(
+  files: ReadonlyMap<string, unknown>,
+  maxDepth: number,
+) {
+  const encoder = new TextEncoder();
+  for (const path of files.keys()) {
+    const parts = path.split("/");
+    if (parts.length > maxDepth) {
+      throw new Error(`${path} is nested more than ${maxDepth} levels deep.`);
     }
     if (
-      encoder.encode(destination).length > 4096 ||
+      encoder.encode(path).length > 4096 ||
       parts.some(
         (part) =>
           !part ||
@@ -96,14 +110,8 @@ export function stageFiles(
           encoder.encode(part).length > 255,
       )
     ) {
-      throw new Error(`Invalid file path: ${destination}`);
+      throw new Error(`Invalid file path: ${path}`);
     }
-    if (file.size > 16 * MIB) throw new Error(`${destination} exceeds 16 MiB.`);
-    if (files.has(destination))
-      throw new Error(`${destination} is already queued.`);
-    files.set(destination, file);
-  }
-  for (const path of files.keys()) {
     for (
       let slash = path.indexOf("/");
       slash !== -1;
@@ -114,9 +122,6 @@ export function stageFiles(
         throw new Error(`${parent} is queued as both a file and a folder.`);
     }
   }
-  if (filesSize(files) > 32 * MIB)
-    throw new Error("The upload exceeds 32 MiB.");
-  return files;
 }
 
 export async function countReplacements(
