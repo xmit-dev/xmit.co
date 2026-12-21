@@ -26,6 +26,18 @@ function siteRoot(entries: ReadonlyMap<string, FileEntry>) {
   return "";
 }
 
+async function extract(entry: FileEntry) {
+  try {
+    return await entry.getData(new BlobWriter());
+  } catch (error) {
+    if (error instanceof Error && error.message === ERR_INVALID_CRC32)
+      throw new Error(
+        `${entry.filename} is damaged. Try downloading the ZIP again.`,
+      );
+    throw error;
+  }
+}
+
 export async function readSiteZip(archive: File) {
   if (archive.size > 100_000_000)
     throw new Error("Choose a ZIP of 100 MB or less.");
@@ -54,30 +66,26 @@ export async function readSiteZip(archive: File) {
         );
       if (entries.has(path))
         throw new Error(`The ZIP contains two files at ${path}.`);
-      // Bound the file list and expanded data before inflating any entry.
+      // A file needs to fit in one multipart request. The site can span many.
       pathBytes += encoder.encode(path).length + 32;
       if (pathBytes > 16 * 1024 * 1024)
         throw new Error("The site file list is too large.");
+      if (entry.uncompressedSize >= 256 * 1024 * 1024)
+        throw new Error(`${path} is too large for a single file upload.`);
       expanded += entry.uncompressedSize;
-      if (expanded > 256 * 1024 * 1024)
-        throw new Error("This site exceeds 256 MiB when unzipped.");
       entries.set(path, entry);
     }
     if (!entries.size) throw new Error("No site files found in this ZIP.");
     validateFilePaths(entries, 32);
     const root = siteRoot(entries);
-    const files = new Map<string, Blob>();
+    const files = new Map<string, () => Promise<Blob>>();
     for (const [path, entry] of entries) {
-      files.set(path.slice(root.length), await entry.getData(new BlobWriter()));
+      files.set(path.slice(root.length), () => extract(entry));
     }
-    return files;
+    return { files, expanded };
   } catch (error) {
     if (error instanceof Error) {
-      if (
-        [ERR_BAD_FORMAT, ERR_EOCDR_NOT_FOUND, ERR_INVALID_CRC32].includes(
-          error.message,
-        )
-      )
+      if ([ERR_BAD_FORMAT, ERR_EOCDR_NOT_FOUND].includes(error.message))
         throw new Error(
           "The ZIP is invalid or damaged. Try downloading it again.",
         );

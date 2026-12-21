@@ -23,13 +23,13 @@ test("unwraps the site folder, ignores macOS metadata and preserves binary asset
     "site/index.html",
     "site/about/index.html",
   ]);
-  const files = await readSiteZip(zip);
+  const { files } = await readSiteZip(zip);
   expect([...files.keys()]).toEqual([
     "assets/café.png",
     "index.html",
     "about/index.html",
   ]);
-  expect(await files.get("assets/café.png")!.bytes()).toEqual(
+  expect(await (await files.get("assets/café.png")!()).bytes()).toEqual(
     new Uint8Array([0, 128, 255]),
   );
 });
@@ -39,7 +39,9 @@ test("keeps the root homepage and accepts more than 100 files", async () => {
     "index.html",
     ...Array.from({ length: 101 }, (_, i) => `${i}/index.html`),
   ];
-  expect([...(await readSiteZip(await archive(paths))).keys()]).toEqual(paths);
+  expect([...(await readSiteZip(await archive(paths))).files.keys()]).toEqual(
+    paths,
+  );
 });
 
 test("rejects empty, corrupt, unsafe or ambiguous archives", async () => {
@@ -82,6 +84,44 @@ test("checks hashes in batches and sends only one copy of each missing file", as
     };
     expect(await replaceSite("42", files, () => {})).toBe("2");
     expect(batches).toEqual([100, 5]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("stages large sets once and saves one complete draft across batches", async () => {
+  const files = new Map<string, () => Promise<Blob>>();
+  for (let i = 0; i <= 1000; i++)
+    files.set(`${i}.txt`, async () => new Blob([String(i)]));
+  files.set("copy.txt", files.get("0.txt")!);
+  const writes: string[] = [];
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(String(url), "https://xmit.localhost").pathname;
+      if (path.endsWith("/missing"))
+        return Response.json(JSON.parse(String(init!.body)));
+      const body = init!.body as FormData;
+      writes.push(path);
+      if (path.endsWith("/parts")) {
+        expect(body.getAll("file")).toHaveLength(1000);
+        expect(body.has("hash")).toBe(false);
+        return new Response(null, { status: 204 });
+      }
+      expect(body.getAll("file").map((file) => (file as File).name)).toEqual([
+        "1000.txt",
+      ]);
+      const refs = body.getAll("hash") as File[];
+      expect(refs).toHaveLength(1001);
+      expect(refs.at(-1)!.name).toBe("copy.txt");
+      expect(await refs.at(-1)!.text()).toBe(await refs[0].text());
+      return Response.json({ upload: "3" });
+    };
+    expect(await replaceSite("42", files, () => {})).toBe("3");
+    expect(writes).toEqual([
+      "/api/web/files/42/parts",
+      "/api/web/files/42/upload",
+    ]);
   } finally {
     globalThis.fetch = original;
   }

@@ -122,9 +122,11 @@ export async function saveFiles(
   return result.upload;
 }
 
+type UploadSource = Blob | (() => Promise<Blob>);
+
 export async function replaceSite(
   site: string,
-  files: ReadonlyMap<string, Blob>,
+  files: ReadonlyMap<string, UploadSource>,
   progress: (message: string) => void,
 ): Promise<string> {
   const url = endpoint(site, "/upload", {
@@ -135,8 +137,7 @@ export async function replaceSite(
   // A referenced part can disappear before commit. Recheck instead of
   // falling back to sending the entire site, including duplicate contents.
   for (let attempt = 0; ; attempt++) {
-    progress("Checking for changes…");
-    const body = await incrementalUpload(site, files);
+    const body = await incrementalUpload(site, files, progress);
     progress("Saving draft…");
     try {
       const response = await request(url, { method: "POST", body });
@@ -148,19 +149,7 @@ export async function replaceSite(
   }
 }
 
-async function incrementalUpload(site: string, files: ReadonlyMap<string, Blob>) {
-  const { blake3 } = await import("@noble/hashes/blake3.js");
-  const hashed: { path: string; hash: string; contents: Blob }[] = [];
-  const chunkSize = 1024 * 1024;
-  for (const [path, contents] of files) {
-    const hash = blake3.create();
-    for (let offset = 0; offset < contents.size; offset += chunkSize) {
-      const bytes = await contents.slice(offset, offset + chunkSize).arrayBuffer();
-      hash.update(new Uint8Array(bytes));
-    }
-    hashed.push({ path, hash: bytesToHex(hash.digest()), contents });
-  }
-  const hashes = [...new Set(hashed.map((file) => file.hash))];
+async function missingHashes(site: string, hashes: string[]) {
   const remaining = new Set<string>();
   const batch = 100;
   for (let i = 0; i < hashes.length; i += batch) {
@@ -173,10 +162,70 @@ async function incrementalUpload(site: string, files: ReadonlyMap<string, Blob>)
     ).json();
     for (const hash of missing) remaining.add(hash);
   }
+  return remaining;
+}
+
+async function incrementalUpload(
+  site: string,
+  files: ReadonlyMap<string, UploadSource>,
+  progress?: (message: string) => void,
+) {
+  const { blake3 } = await import("@noble/hashes/blake3.js");
+  const hashed = new Map<string, string>();
+  const seen = new Set<string>();
+  const pending = new Map<string, Blob>();
+  const chunkSize = 1024 * 1024;
+  const batchBytes = 32 * chunkSize;
+  let bytes = 0;
+
+  // Stage large imports as we read them. Retain only the path and hash of
+  // each staged file, so an expanded site needn't fit in memory or one POST.
+  async function stage() {
+    const missing = await missingHashes(site, [...pending.keys()]);
+    if (missing.size) {
+      progress?.(
+        `Uploading changes (${hashed.size} of ${files.size} files checked)…`,
+      );
+      const body = new FormData();
+      for (const hash of missing) body.append("file", pending.get(hash)!, hash);
+      await request(endpoint(site, "/parts"), { method: "POST", body });
+    }
+    pending.clear();
+    bytes = 0;
+  }
+
+  progress?.("Checking for changes…");
+  for (const [path, source] of files) {
+    const contents = typeof source === "function" ? await source() : source;
+    const hash = blake3.create();
+    for (let offset = 0; offset < contents.size; offset += chunkSize) {
+      const chunk = contents.slice(offset, offset + chunkSize);
+      hash.update(new Uint8Array(await chunk.arrayBuffer()));
+    }
+    const digest = bytesToHex(hash.digest());
+    if (!seen.has(digest)) {
+      if (
+        pending.size &&
+        (bytes + contents.size > batchBytes || pending.size >= 1000)
+      ) {
+        await stage();
+        progress?.(`Checking files (${hashed.size} of ${files.size})…`);
+      }
+      pending.set(digest, contents);
+      seen.add(digest);
+      bytes += contents.size;
+    }
+    hashed.set(path, digest);
+    // Keep an oversized individual file separate from the final manifest.
+    if (bytes > batchBytes) await stage();
+  }
+
+  const remaining = await missingHashes(site, [...pending.keys()]);
   const body = new FormData();
-  for (const { path, hash, contents } of hashed) {
+  for (const [path, hash] of hashed) {
     const filename = encodeURIComponent(path);
-    if (remaining.delete(hash)) body.append("file", contents, filename);
+    if (remaining.delete(hash))
+      body.append("file", pending.get(hash)!, filename);
     else body.append("hash", new Blob([hash]), filename);
   }
   return body;

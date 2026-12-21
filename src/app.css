@@ -1881,8 +1881,28 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .zip-description { display: grid; gap: 0.25rem; color: #cecec4; }
 .zip-description strong { font-size: 1.25rem; color: #f7f7f0; }
 .zip-dropzone .launch-primary { margin-inline-start: auto; flex: none; }
-.zip-prompt summary { width: fit-content; color: #ff0; cursor: pointer; }
-.zip-prompt blockquote {
+.zip-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding: 0;
+  margin: 1.15rem 0;
+  list-style-position: inside;
+}
+.zip-steps li::marker { color: #f1ed9b; font-weight: 650; }
+.zip-steps strong { color: #f7f7f0; }
+.zip-steps strong::after { content: ""; display: block; margin-top: 0.2rem; }
+.publish-tip {
+  font-size: 0.925rem;
+  color: #c8c8bb;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.publish-tip + .publish-tip { margin-top: 0.45rem; }
+.publish-methods + .publish-tip { margin-top: 1rem; }
+.publish-tip summary { width: fit-content; color: #ff0; cursor: pointer; }
+.publish-tip summary:focus-visible { outline: 2px solid #ff0; outline-offset: 3px; }
+.publish-tip :is(blockquote, pre) {
   margin: 0.75rem 0;
   padding: 0.75rem 1rem;
   border-left: 2px solid #a3a260;
@@ -1890,10 +1910,12 @@ select[aria-label="Free domain suffix"] { width: auto; }
   color: #f2f2ec;
   user-select: all;
 }
-.zip-prompt button { margin: 0 0.75rem 0 0; font: inherit; }
+.publish-tip button { margin: 0 0.75rem 0 0; font: inherit; }
 
 @media (max-width: 48rem) {
   .publish-methods { grid-template-columns: minmax(0, 1fr); }
+  .zip-steps { grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
+  .zip-steps strong::after { display: inline; content: ". "; }
 }
 @media (max-width: 39rem) {
   .zip-dropzone { flex-direction: column; padding: 1rem; text-align: center; }

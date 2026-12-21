@@ -1,10 +1,11 @@
 import { Link } from "preact-router/match";
 import { useAccount } from "./account";
+import { validateDomain } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { PublishZip } from "./publishZip";
+import { CopyText, PublishZip } from "./publishZip";
 import { resourceResult, useResource } from "./resource";
-import { getFileSite } from "./siteFilesApi";
+import { getSiteDomains, request } from "./siteFilesApi";
 
 export const publishMethods = [
   {
@@ -59,15 +60,33 @@ export function PublishSite({
   team?: string;
 }) {
   const { data: user } = resourceResult(useAccount().account);
-  const teamName = user?.teams.find((entry) => entry.id === team)?.name;
   const site = `/admin/site/${encodeURIComponent(id)}`;
-  const { data: fileSite } = resourceResult(
-    useResource(id, (signal) => getFileSite(id, signal)),
+  const { data: settings } = resourceResult(
+    useResource(
+      id,
+      async (
+        signal,
+      ): Promise<{ name: string; team: string; publishInstantly: boolean }> =>
+        (
+          await request(`/api/web/sites/${encodeURIComponent(id)}`, { signal })
+        ).json(),
+    ),
   );
-  const address = fileSite?.name || domain;
+  const { data: domains } = resourceResult(
+    useResource(id, (signal) => getSiteDomains(id, signal)),
+  );
+  const teamId = settings?.team || team;
+  const teamName = user?.teams.find((entry) => entry.id === teamId)?.name;
+  // A site's display name can be changed independently of its domain.
+  const host =
+    domains?.find(({ name }) => name === settings?.name)?.name ||
+    domains?.[0]?.name;
+  const address = host || settings?.name || domain;
+  const command =
+    host && validateDomain(host).valid ? `xmit ${host} dist/` : undefined;
   const destinations = {
     browser: `${site}/files`,
-    cli: publishGuide("cli", address, team, "install"),
+    cli: publishGuide("cli", host || domain, teamId, "install"),
   };
   return (
     <div class="with-header">
@@ -76,7 +95,7 @@ export function PublishSite({
         <h1>Choose how to publish</h1>
         <p class="publish-address">
           <strong>{address || `Site #${id}`}</strong>
-          {team && ` · ${teamName || `Team #${team}`}`}
+          {teamId && ` · ${teamName || `Team #${teamId}`}`}
         </p>
         <PublishZip key={id} id={id} />
         <h2>Other ways to publish</h2>
@@ -115,6 +134,37 @@ export function PublishSite({
             );
           })}
         </div>
+        {host && (
+          <details class="publish-tip">
+            <summary>How do I connect Oncle Bob to this site?</summary>
+            <p>
+              Import your site folder into Oncle Bob. Under{" "}
+              <strong>Launch</strong>, add a target with <code>xmit.co</code> as
+              the provider and <code>{host}</code> as the domain. Click{" "}
+              <strong>Launch</strong> and approve the API key request if
+              prompted.
+            </p>
+          </details>
+        )}
+        {command && settings && (
+          <details class="publish-tip">
+            <summary>
+              Already have the CLI? Show this site’s deploy command
+            </summary>
+            <p>
+              Run <code>xmit set-key</code> once on your computer. In CI, store
+              a team API key as the <code>XMIT_KEY</code> secret. Replace{" "}
+              <code>dist/</code> with your build output folder.
+            </p>
+            <pre>{command}</pre>
+            <CopyText key={command} text={command} label="Copy command" />
+            <p>
+              {settings.publishInstantly
+                ? "This site goes live as soon as the CLI upload finishes."
+                : "Open Site settings and choose Uploads to preview and launch this version."}
+            </p>
+          </details>
+        )}
         <p class="launch-docs">
           You can switch methods at any time.{" "}
           <Link href={site}>Site settings</Link>
