@@ -158,8 +158,8 @@ function ZipUpload({
               (dragging ? "Drop to upload" : "Drop your site ZIP here")}
           </strong>
           <span>
-            Include the whole site with <code>index.html</code> at the top
-            level. Up to 100 MB.
+            Zip the folder containing <code>index.html</code> or just its
+            contents. Up to 100 MB.
           </span>
         </span>
         <span class="launch-primary">

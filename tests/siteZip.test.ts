@@ -10,7 +10,9 @@ import { replaceSite } from "../src/siteFilesApi";
 async function archive(paths: string[]) {
   const zip = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
   for (const path of paths) {
-    await zip.add(path, new Uint8ArrayReader(new Uint8Array([0, 128, 255])));
+    if (path.endsWith("/")) await zip.add(path, undefined, { directory: true });
+    else
+      await zip.add(path, new Uint8ArrayReader(new Uint8Array([0, 128, 255])));
   }
   return new File([await zip.close()], "site.zip");
 }
@@ -32,6 +34,37 @@ test("unwraps the site folder, ignores macOS metadata and preserves binary asset
   expect(await (await files.get("assets/café.png")!()).bytes()).toEqual(
     new Uint8Array([0, 128, 255]),
   );
+});
+
+test("unwraps a single Finder folder even without index.html", async () => {
+  const zip = await archive([
+    "My Site/",
+    "__MACOSX/._My Site",
+    "My Site/.DS_Store",
+    "My Site/home.htm",
+    "__MACOSX/My Site/._home.htm",
+    "My Site/assets/logo.svg",
+  ]);
+  const { files, expanded } = await readSiteZip(zip);
+  expect([...files.keys()]).toEqual(["home.htm", "assets/logo.svg"]);
+  expect(expanded).toBe(6);
+});
+
+test("strips only one folder and keeps nested pages in place", async () => {
+  const zip = await archive(["site/docs/index.html", "site/docs/page.html"]);
+  const { files } = await readSiteZip(zip);
+  expect([...files.keys()]).toEqual(["docs/index.html", "docs/page.html"]);
+});
+
+test("keeps paths when there are root files or sibling folders", async () => {
+  for (const paths of [
+    ["site/index.html", "robots.txt"],
+    ["site/index.html", "site-images/logo.svg"],
+    ["home.htm"],
+  ]) {
+    const { files } = await readSiteZip(await archive(paths));
+    expect([...files.keys()]).toEqual(paths);
+  }
 });
 
 test("keeps the root homepage and accepts more than 100 files", async () => {

@@ -10,20 +10,17 @@ import {
 } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { validateFilePaths } from "./siteFileUploads";
 
-// Strip a common wrapper only when it puts the site's homepage at the root.
-function siteRoot(entries: ReadonlyMap<string, FileEntry>) {
-  if (entries.has("index.html")) return "";
-  const paths = [...entries.keys()];
-  const first = paths[0];
-  for (let i = first.indexOf("/"); i !== -1; i = first.indexOf("/", i + 1)) {
-    const prefix = first.slice(0, i + 1);
-    if (
-      entries.has(prefix + "index.html") &&
-      paths.every((path) => path.startsWith(prefix))
-    )
-      return prefix;
+// Finder includes the folder itself when compressing a site folder.
+function siteRoot(paths: Iterable<string>) {
+  let root = "";
+  for (const path of paths) {
+    if (!root) {
+      const slash = path.indexOf("/");
+      if (slash === -1) return "";
+      root = path.slice(0, slash + 1);
+    } else if (!path.startsWith(root)) return "";
   }
-  return "";
+  return root;
 }
 
 async function extract(entry: FileEntry) {
@@ -77,7 +74,7 @@ export async function readSiteZip(archive: File) {
     }
     if (!entries.size) throw new Error("No site files found in this ZIP.");
     validateFilePaths(entries, 32);
-    const root = siteRoot(entries);
+    const root = siteRoot(entries.keys());
     const files = new Map<string, () => Promise<Blob>>();
     for (const [path, entry] of entries) {
       files.set(path.slice(root.length), () => extract(entry));
