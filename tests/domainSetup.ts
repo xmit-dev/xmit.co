@@ -265,7 +265,12 @@ try {
   async function checkSection(section: Section, hash?: string) {
     await tab(section).and(page.locator('[aria-selected="true"]')).waitFor();
     assert.equal(await page.getByRole("tab", { selected: true }).count(), 1);
-    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    const panel = page.getByRole("tabpanel");
+    assert.equal(await panel.count(), 1);
+    assert(
+      await panel.locator(":scope > .section:first-child > h2").isVisible(),
+      `${sections[section]} must start with a section with a visible heading`,
+    );
     if (section === "dns") await address.waitFor();
     assert.equal(await address.isVisible(), section === "dns");
     assert.equal(await teamPicker.isVisible(), section === "dns");

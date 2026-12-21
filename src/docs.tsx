@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useLayoutEffect, useState } from "preact/hooks";
@@ -16,6 +17,28 @@ import { t as admin } from "./locales/admin";
 import { t as files } from "./locales/files";
 import { t as publish } from "./locales/publish";
 import { t, rich } from "./locales/docs";
+
+function DocsSection({
+  id,
+  icon,
+  title,
+  children,
+}: {
+  id?: string;
+  icon: string;
+  title: ComponentChildren;
+  children: ComponentChildren;
+}) {
+  return (
+    <section class="section" id={id}>
+      <h2>
+        <span aria-hidden="true">{icon}</span>
+        <span>{title}</span>
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 function CopiableCode({ children }: { children: string }) {
   return (
@@ -274,11 +297,7 @@ function DocsContent({
   function renderDNS() {
     return (
       <>
-        <div className="section">
-          <h2>
-            <span className="icon">🌐</span>
-            {t("Choose a domain")}
-          </h2>
+        <DocsSection icon="🌐" title={t("Choose a domain")}>
           <DomainChecker state={domainState} />
           {canSkipDNS && validDomain && (
             <p>{t("Free subdomains don’t need any DNS changes.")}</p>
@@ -286,14 +305,10 @@ function DocsContent({
           {!isLoading && !account.data && !canSkipDNS && (
             <p>{t("Sign in to get the DNS records for your team.")}</p>
           )}
-        </div>
+        </DocsSection>
 
         {account.data && (
-          <div className="section">
-            <h2>
-              <span className="icon">👥</span>
-              {t("Choose a team")}
-            </h2>
+          <DocsSection icon="👥" title={t("Choose a team")}>
             {teamIDs.length > 0 ? (
               <>
                 {teamIDs.map((teamID: string) => {
@@ -323,14 +338,10 @@ function DocsContent({
                 <Link href="/admin">{t("Manage teams")}</Link>.
               </p>
             )}
-          </div>
+          </DocsSection>
         )}
         {!canSkipDNS && validDomain && (
-          <div className="section">
-            <h2>
-              <span className="icon">📇</span>
-              {t("Configure DNS")}
-            </h2>
+          <DocsSection icon="📇" title={t("Configure DNS")}>
             {isLoading || (checkZone && !setup) ? (
               <p>{t("Loading…")}</p>
             ) : (
@@ -417,7 +428,7 @@ function DocsContent({
                 )}
               </>
             )}
-          </div>
+          </DocsSection>
         )}
         {validDomain && (
           <p>
@@ -433,8 +444,7 @@ function DocsContent({
   function renderPublish() {
     return (
       <>
-        <div class="publish-guide">
-          <h2>{publish("Choose how to publish")}</h2>
+        <DocsSection icon="🚀" title={publish("Choose how to publish")}>
           <PublishMethods
             selected={deployMethod}
             onSelect={(method) => {
@@ -458,70 +468,71 @@ function DocsContent({
               })}
             </p>
           )}
-        </div>
+        </DocsSection>
         {usesSiteForm && (
-          <div class="section publish-next" id={deployMethod}>
+          <DocsSection
+            id={deployMethod}
+            icon={deployMethod === "zip" ? "📦" : "✏️"}
+            title={
+              deployMethod === "zip"
+                ? t("Upload a ZIP")
+                : t("Edit in the browser")
+            }
+          >
             {deployMethod === "zip" ? (
-              <>
-                <h2>{t("Upload a ZIP")}</h2>
-                <ol class="publish-steps">
-                  <li>
-                    {rich(
-                      "Zip the folder containing {index} or its contents. Include the whole site, even when updating it. The ZIP can be up to 100 MB.",
-                      { index: <code>index.html</code> },
-                    )}
-                  </li>
-                  <li>
-                    {rich(
-                      "Choose a site address, then drop your ZIP into {upload}. This saves a private draft.",
-                      { upload: <strong>{publish("ZIP upload")}</strong> },
-                    )}
-                  </li>
-                  <li>
-                    {rich(
-                      "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.",
-                      {
-                        preview: <strong>{files("Open preview")}</strong>,
-                        launch: <strong>{publish("Launch site")}</strong>,
-                      },
-                    )}
-                  </li>
-                </ol>
-              </>
+              <ol class="publish-steps">
+                <li>
+                  {rich(
+                    "Zip the folder containing {index} or its contents. Include the whole site, even when updating it. The ZIP can be up to 100 MB.",
+                    { index: <code>index.html</code> },
+                  )}
+                </li>
+                <li>
+                  {rich(
+                    "Choose a site address, then drop your ZIP into {upload}. This saves a private draft.",
+                    { upload: <strong>{publish("ZIP upload")}</strong> },
+                  )}
+                </li>
+                <li>
+                  {rich(
+                    "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.",
+                    {
+                      preview: <strong>{files("Open preview")}</strong>,
+                      launch: <strong>{publish("Launch site")}</strong>,
+                    },
+                  )}
+                </li>
+              </ol>
             ) : (
-              <>
-                <h2>{t("Edit in the browser")}</h2>
-                <ol class="publish-steps">
-                  <li>
-                    {rich("Choose a site address, then click {editor}.", {
-                      editor: <strong>{publish("Open editor")}</strong>,
-                    })}
-                  </li>
-                  <li>
-                    {t(
-                      "Drop in a folder, edit existing files or start with a sample page.",
-                    )}
-                  </li>
-                  <li>
-                    {rich(
-                      "Save your changes, click {preview} to check them and choose {launch} when you’re ready.",
-                      {
-                        preview: <strong>{files("Preview")}</strong>,
-                        launch: <strong>{files("Launch")}</strong>,
-                      },
-                    )}
-                  </li>
-                </ol>
-              </>
+              <ol class="publish-steps">
+                <li>
+                  {rich("Choose a site address, then click {editor}.", {
+                    editor: <strong>{publish("Open editor")}</strong>,
+                  })}
+                </li>
+                <li>
+                  {t(
+                    "Drop in a folder, edit existing files or start with a sample page.",
+                  )}
+                </li>
+                <li>
+                  {rich(
+                    "Save your changes, click {preview} to check them and choose {launch} when you’re ready.",
+                    {
+                      preview: <strong>{files("Preview")}</strong>,
+                      launch: <strong>{files("Launch")}</strong>,
+                    },
+                  )}
+                </li>
+              </ol>
             )}
             <Link class="launch-primary" href={`/admin/new?${siteParams}`}>
               {publish("Publish a site")}
             </Link>
-          </div>
+          </DocsSection>
         )}
         {deployMethod === "onclebob" && (
-          <div class="section" id="onclebob">
-            <h2>{t("Set up Oncle Bob")}</h2>
+          <DocsSection id="onclebob" icon="🖥️" title={t("Set up Oncle Bob")}>
             <ol class="publish-steps">
               <li>
                 {rich(
@@ -572,14 +583,14 @@ function DocsContent({
                 )}
               </li>
             </ol>
-          </div>
+          </DocsSection>
         )}
         {deployMethod === "cli" && (
-          <div className="section" id="install">
-            <h2>
-              <span className="icon">📥</span>
-              {rich("Install {cli}", { cli: <code>xmit</code> })}
-            </h2>
+          <DocsSection
+            id="install"
+            icon="📥"
+            title={rich("Install {cli}", { cli: <code>xmit</code> })}
+          >
             {xmitCommand && !isLoading && (
               <p>
                 {rich("Already installed? {key} or {skip}.", {
@@ -721,15 +732,11 @@ function DocsContent({
                 </p>
               )}
             </div>
-          </div>
+          </DocsSection>
         )}
         {deployMethod === "cli" && !isLoading && (
           <>
-            <div className="section" id="api">
-              <h2>
-                <span className="icon">🔑</span>
-                {t("Set an API key")}
-              </h2>
+            <DocsSection id="api" icon="🔑" title={t("Set an API key")}>
               <p>
                 {rich(
                   "On your own computer, create a {key} and run {command}. Enter the key when prompted to keep it out of your shell history and terminal output. A personal key works across your teams.",
@@ -774,12 +781,8 @@ function DocsContent({
                   { variable: <code>XMIT_KEY</code> },
                 )}
               </p>
-            </div>
-            <div className="section" id="upload">
-              <h2>
-                <span className="icon">📦</span>
-                {t("Upload your site")}
-              </h2>
+            </DocsSection>
+            <DocsSection id="upload" icon="📦" title={t("Upload your site")}>
               <p>
                 {validDomain && !canSkipDNS
                   ? rich("You’ve already {key} and {dns}.", {
@@ -811,7 +814,7 @@ function DocsContent({
                   )}
                 </li>
               </ul>
-            </div>
+            </DocsSection>
           </>
         )}
       </>
@@ -820,122 +823,121 @@ function DocsContent({
 
   function renderConfig() {
     return (
-      <div className="section">
-        <p>
-          {t("Choose your preferred configuration format.")}{" "}
-          <button
-            className={configFormat === "toml" ? "active" : ""}
-            onClick={() => setConfigFormat("toml")}
-          >
-            TOML
-          </button>
-          <button
-            className={configFormat === "json5" ? "active" : ""}
-            onClick={() => setConfigFormat("json5")}
-          >
-            JSON5
-          </button>
-        </p>
-        <p>
-          {rich(
-            "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).",
-            {
-              file: (
-                <code>
-                  {configFormat === "toml" ? "xmit.toml" : "xmit.json"}
-                </code>
-              ),
-              public: <code>public</code>,
-            },
-          )}
-        </p>
-        {configFormat === "json5" ? (
+      <>
+        <DocsSection icon="⚙️" title={t("Choose a file format")}>
+          <div class="docs-formats">
+            <button
+              className={configFormat === "toml" ? "active" : ""}
+              aria-pressed={configFormat === "toml"}
+              onClick={() => setConfigFormat("toml")}
+            >
+              TOML
+            </button>
+            <button
+              className={configFormat === "json5" ? "active" : ""}
+              aria-pressed={configFormat === "json5"}
+              onClick={() => setConfigFormat("json5")}
+            >
+              JSON5
+            </button>
+          </div>
           <p>
             {rich(
-              "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.",
+              "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).",
               {
-                format: (
-                  <a href="https://json5.org/" target="_blank">
-                    JSON5
-                  </a>
+                file: (
+                  <code>
+                    {configFormat === "toml" ? "xmit.toml" : "xmit.json"}
+                  </code>
                 ),
+                public: <code>public</code>,
               },
             )}
           </p>
-        ) : (
-          <p>
-            <a href="https://toml.io/" target="_blank">
-              {t("Learn more about TOML syntax")}
-            </a>
-            .
-          </p>
-        )}
-        <div className="tabs">
-          <button
-            className={configTab === "404" ? "active" : ""}
-            onClick={() => setConfigTab("404")}
-          >
-            {t("Custom 404")}
-          </button>
-          <button
-            className={configTab === "headers" ? "active" : ""}
-            onClick={() => setConfigTab("headers")}
-          >
-            {t("Custom headers")}
-          </button>
-          <button
-            className={configTab === "redirects" ? "active" : ""}
-            onClick={() => setConfigTab("redirects")}
-          >
-            {t("Redirects")}
-          </button>
-          <button
-            className={configTab === "spa" ? "active" : ""}
-            onClick={() => setConfigTab("spa")}
-          >
-            SPA
-          </button>
-          <button
-            className={configTab === "form2mail" ? "active" : ""}
-            onClick={() => setConfigTab("form2mail")}
-          >
-            Form2Mail
-          </button>
-          <button
-            className={configTab === "indieauth" ? "active" : ""}
-            onClick={() => setConfigTab("indieauth")}
-          >
-            IndieAuth
-          </button>
-        </div>
-        <div className="tab-content">
-          {configTab === "spa" && (
-            <>
-              <p>
-                {t(
-                  "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.",
-                )}
-              </p>
-              <pre>
-                {configFormat === "toml"
-                  ? 'fallback = "index.html"'
-                  : "{ fallback: 'index.html' }"}
-              </pre>
-            </>
+          {configFormat === "json5" ? (
+            <p>
+              {rich(
+                "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.",
+                {
+                  format: (
+                    <a href="https://json5.org/" target="_blank">
+                      JSON5
+                    </a>
+                  ),
+                },
+              )}
+            </p>
+          ) : (
+            <p>
+              <a href="https://toml.io/" target="_blank">
+                {t("Learn more about TOML syntax")}
+              </a>
+              .
+            </p>
           )}
-          {configTab === "404" && (
-            <>
-              <p>{t("Example configuration")}</p>
+        </DocsSection>
+        <DocsSection icon="📄" title={t("Configuration examples")}>
+          <div className="tabs">
+            <button
+              className={configTab === "404" ? "active" : ""}
+              onClick={() => setConfigTab("404")}
+            >
+              {t("Custom 404")}
+            </button>
+            <button
+              className={configTab === "headers" ? "active" : ""}
+              onClick={() => setConfigTab("headers")}
+            >
+              {t("Custom headers")}
+            </button>
+            <button
+              className={configTab === "redirects" ? "active" : ""}
+              onClick={() => setConfigTab("redirects")}
+            >
+              {t("Redirects")}
+            </button>
+            <button
+              className={configTab === "spa" ? "active" : ""}
+              onClick={() => setConfigTab("spa")}
+            >
+              SPA
+            </button>
+            <button
+              className={configTab === "form2mail" ? "active" : ""}
+              onClick={() => setConfigTab("form2mail")}
+            >
+              Form2Mail
+            </button>
+            <button
+              className={configTab === "indieauth" ? "active" : ""}
+              onClick={() => setConfigTab("indieauth")}
+            >
+              IndieAuth
+            </button>
+          </div>
+          <div className="tab-content">
+            {configTab === "spa" && (
+              <>
+                <p>
+                  {t(
+                    "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.",
+                  )}
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? 'fallback = "index.html"'
+                    : "{ fallback: 'index.html' }"}
+                </pre>
+              </>
+            )}
+            {configTab === "404" && (
               <pre>
                 {configFormat === "toml"
                   ? '404 = "404.html"'
                   : "{ '404': '404.html' }"}
               </pre>
-            </>
-          )}
-          {configTab === "headers" && (
-            <>
-              <p>{t("Example configuration")}</p>
+            )}
+            {configTab === "headers" && (
               <pre>
                 {configFormat === "toml"
                   ? `[[headers]] # ${t("cache assets for a year")}
@@ -960,120 +962,119 @@ name = "referrer-policy"`
   ],
 }`}
               </pre>
-            </>
-          )}
-          {configTab === "redirects" && (
-            <>
-              <p>{t("Example configuration")}</p>
-              <pre>
-                {configFormat === "toml"
-                  ? '[[redirects]]\nfrom = "^/login$"\nto = "https://login.acme.com"\n\n[[redirects]]\nfrom = "^/new/(.*)"\nto = "/$1"\npermanent = true'
-                  : `{
+            )}
+            {configTab === "redirects" && (
+              <>
+                <pre>
+                  {configFormat === "toml"
+                    ? '[[redirects]]\nfrom = "^/login$"\nto = "https://login.acme.com"\n\n[[redirects]]\nfrom = "^/new/(.*)"\nto = "/$1"\npermanent = true'
+                    : `{
   redirects: [
     { from: '^/login$', to: 'https://login.acme.com' },
     { from: '^/new/(.*)', to: '/$1', permanent: true },
   ],
 }`}
-              </pre>
-              <p>
-                {rich(
-                  "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.",
-                  {
-                    from: <code>/new/page?foo=bar</code>,
-                    to: <code>/page?foo=bar</code>,
-                  },
-                )}
-              </p>
-            </>
-          )}
-          {configTab === "form2mail" && (
-            <>
-              <p>
-                {t("Receive form submissions by email without backend code.")}
-              </p>
-              <pre>
-                {configFormat === "toml"
-                  ? '[[forms]]\nfrom = "/contact"\nto = "you@example.com"\nthen = "/thank-you"'
-                  : `{
+                </pre>
+                <p>
+                  {rich(
+                    "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.",
+                    {
+                      from: <code>/new/page?foo=bar</code>,
+                      to: <code>/page?foo=bar</code>,
+                    },
+                  )}
+                </p>
+              </>
+            )}
+            {configTab === "form2mail" && (
+              <>
+                <p>
+                  {t("Receive form submissions by email without backend code.")}
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? '[[forms]]\nfrom = "/contact"\nto = "you@example.com"\nthen = "/thank-you"'
+                    : `{
   forms: [
     { from: '/contact', to: 'you@example.com', then: '/thank-you' },
   ],
 }`}
-              </pre>
-              <p>
-                <a
-                  href="https://nothing.pcarrier.com/posts/form2mail/"
-                  target="_blank"
-                >
-                  {t("Learn how to configure and use Form2Mail")}
-                </a>
-                .
-              </p>
-            </>
-          )}
-          {configTab === "indieauth" && (
-            <>
-              <p>
-                {rich(
-                  "Your site is an {indieAuth} identity by default. Members of its team can sign in to IndieAuth clients with the site’s URL and approve sign-ins with their xmit passkey. This section supplies data for the {profile} and {email} scopes. All fields are optional.",
-                  {
-                    indieAuth: (
-                      <a
-                        href="https://indieauth.spec.indieweb.org/"
-                        target="_blank"
-                      >
-                        IndieAuth
-                      </a>
-                    ),
-                    profile: <code>profile</code>,
-                    email: <code>email</code>,
-                  },
-                )}
-              </p>
-              <pre>
-                {configFormat === "toml"
-                  ? '[indieauth]\nname = "Alice"\nphoto = "https://example.com/me.jpg"\nemail = "alice@example.com"'
-                  : `{
+                </pre>
+                <p>
+                  <a
+                    href="https://nothing.pcarrier.com/posts/form2mail/"
+                    target="_blank"
+                  >
+                    {t("Learn how to configure and use Form2Mail")}
+                  </a>
+                  .
+                </p>
+              </>
+            )}
+            {configTab === "indieauth" && (
+              <>
+                <p>
+                  {rich(
+                    "Your site is an {indieAuth} identity by default. Members of its team can sign in to IndieAuth clients with the site’s URL and approve sign-ins with their xmit passkey. This section supplies data for the {profile} and {email} scopes. All fields are optional.",
+                    {
+                      indieAuth: (
+                        <a
+                          href="https://indieauth.spec.indieweb.org/"
+                          target="_blank"
+                        >
+                          IndieAuth
+                        </a>
+                      ),
+                      profile: <code>profile</code>,
+                      email: <code>email</code>,
+                    },
+                  )}
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? '[indieauth]\nname = "Alice"\nphoto = "https://example.com/me.jpg"\nemail = "alice@example.com"'
+                    : `{
   indieauth: {
     name: 'Alice',
     photo: 'https://example.com/me.jpg',
     email: 'alice@example.com',
   },
 }`}
-              </pre>
-              <p>
-                {t(
-                  "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.",
-                )}
-              </p>
-              <pre>
-                {configFormat === "toml"
-                  ? "[indieauth]\ndisable = true"
-                  : `{ indieauth: { disable: true } }`}
-              </pre>
-              <p>
-                {rich(
-                  "You can then advertise another IndieAuth provider with a custom {header} header or a {element} element in your HTML. Learn more in the {announcement}.",
-                  {
-                    header: <code>link</code>,
-                    element: (
-                      <code>&lt;link rel="authorization_endpoint"&gt;</code>
-                    ),
-                    announcement: (
-                      <a
-                        href="https://xmit.dev/posts/indieauth/"
-                        target="_blank"
-                      >
-                        {t("IndieAuth announcement")}
-                      </a>
-                    ),
-                  },
-                )}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+                </pre>
+                <p>
+                  {t(
+                    "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.",
+                  )}
+                </p>
+                <pre>
+                  {configFormat === "toml"
+                    ? "[indieauth]\ndisable = true"
+                    : `{ indieauth: { disable: true } }`}
+                </pre>
+                <p>
+                  {rich(
+                    "You can then advertise another IndieAuth provider with a custom {header} header or a {element} element in your HTML. Learn more in the {announcement}.",
+                    {
+                      header: <code>link</code>,
+                      element: (
+                        <code>&lt;link rel="authorization_endpoint"&gt;</code>
+                      ),
+                      announcement: (
+                        <a
+                          href="https://xmit.dev/posts/indieauth/"
+                          target="_blank"
+                        >
+                          {t("IndieAuth announcement")}
+                        </a>
+                      ),
+                    },
+                  )}
+                </p>
+              </>
+            )}
+          </div>
+        </DocsSection>
+      </>
     );
   }
 }

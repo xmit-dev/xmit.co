@@ -400,11 +400,11 @@ export const { t, rich } = defineMessages({
     "Configuración opcional",
     "Configurazione facoltativa",
   ],
-  "Choose your preferred configuration format.": [
-    "Choisissez le format de configuration que vous préférez.",
-    "Wähle dein bevorzugtes Konfigurationsformat.",
-    "Elige el formato de configuración que prefieras.",
-    "Scegli il formato di configurazione che preferisci.",
+  "Choose a file format": [
+    "Choisir un format de fichier",
+    "Dateiformat auswählen",
+    "Elige un formato de archivo",
+    "Scegli un formato di file",
   ],
   "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).":
     [
@@ -451,11 +451,11 @@ export const { t, rich } = defineMessages({
       "Usa esta opción si tu aplicación de una sola página (SPA) debe mostrar la misma página en todas las rutas que no correspondan a un archivo. Un sitio web convencional de una sola página no necesita esta opción.",
       "Usa questa impostazione se la tua applicazione a pagina singola (SPA) deve mostrare la stessa pagina per tutti i percorsi che non corrispondono a un file. Un normale sito di una sola pagina non ne ha bisogno.",
     ],
-  "Example configuration": [
-    "Exemple de configuration",
-    "Beispielkonfiguration",
-    "Ejemplo de configuración",
-    "Esempio di configurazione",
+  "Configuration examples": [
+    "Exemples de configuration",
+    "Beispiele zur Konfiguration",
+    "Ejemplos de configuración",
+    "Esempi di configurazione",
   ],
   "cache assets for a year": [
     "mettre les ressources en cache pendant un an",
