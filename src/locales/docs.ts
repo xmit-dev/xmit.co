@@ -20,8 +20,8 @@ export const { t, rich } = defineMessages({
     "Documentazione",
   ],
   "Choose how to publish": [
-    "Choisissez comment publier votre site",
-    "Wähle, wie du deine Website veröffentlichen möchtest",
+    "Choisir un mode de publication",
+    "Veröffentlichungsmethode wählen",
     "Elige cómo publicar tu sitio",
     "Scegli come pubblicare il sito",
   ],
@@ -46,9 +46,9 @@ export const { t, rich } = defineMessages({
     ],
   "Choose a site address, then drop your ZIP into {upload}. This saves a private draft.":
     [
-      "Choisissez une adresse pour le site, puis déposez le fichier ZIP dans la zone {upload}. Vous enregistrez ainsi un brouillon privé.",
+      "Choisissez une adresse pour le site, puis déposez votre fichier ZIP dans la zone « {upload} ». Un brouillon privé sera enregistré.",
       "Wähle eine Website-Adresse und ziehe deine ZIP-Datei in den Bereich {upload}. Dadurch wird ein privater Entwurf gespeichert.",
-      "Elige una dirección para el sitio y suelta el ZIP en {upload}. Se guardará un borrador privado.",
+      "Elige una dirección para el sitio y suelta el archivo ZIP en la sección {upload}. Se guardará un borrador privado.",
       "Scegli un indirizzo per il sito, poi trascina il file ZIP in {upload}. Verrà salvata una bozza privata.",
     ],
   "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.":
@@ -117,7 +117,7 @@ export const { t, rich } = defineMessages({
   "a team": ["une équipe", "ein Team", "un equipo", "un team"],
   "Choose {launch}. If Bob asks for an API key, open the request in your browser and choose {personal} or {team} under {issue}. Approve the request, then return to Bob.":
     [
-      "Choisissez {launch}. Si Bob demande une clé API, ouvrez la demande dans votre navigateur. Sous {issue}, choisissez {personal} ou {team}. Approuvez la demande, puis revenez dans Bob.",
+      "Cliquez sur {launch}. Si Oncle Bob demande une clé d’API, ouvrez la demande dans votre navigateur. Sous « {issue} », sélectionnez {personal} ou {team}. Approuvez la demande, puis revenez dans Oncle Bob.",
       "Wähle {launch}. Falls Bob einen API-Schlüssel anfordert, öffne die Anfrage im Browser und wähle unter {issue} entweder {personal} oder {team}. Bestätige die Anfrage und kehre zu Bob zurück.",
       "Elige {launch}. Si Bob te pide una clave de API, abre la solicitud en el navegador y elige {personal} o {team} en {issue}. Aprueba la solicitud y vuelve a Bob.",
       "Scegli {launch}. Se Bob richiede una chiave API, apri la richiesta nel browser e scegli {personal} o {team} in {issue}. Approva la richiesta e torna a Bob.",
@@ -129,7 +129,7 @@ export const { t, rich } = defineMessages({
     "Installa {cli}",
   ],
   "Set an API key": [
-    "Configurer une clé API",
+    "Configurer une clé d’API",
     "API-Schlüssel einrichten",
     "Configurar una clave de API",
     "Configura una chiave API",
@@ -141,7 +141,7 @@ export const { t, rich } = defineMessages({
     "passa al comando di caricamento",
   ],
   "Already installed? {key} or {skip}.": [
-    "Déjà installé ? {key} ou {skip}.",
+    "xmit est déjà installé ? {key} ou {skip}.",
     "Schon installiert? {key} oder {skip}.",
     "¿Ya lo has instalado? {key} o {skip}.",
     "Lo hai già installato? {key} o {skip}.",
@@ -154,7 +154,7 @@ export const { t, rich } = defineMessages({
   ],
   "npm (global)": [
     "npm (installation globale)",
-    "npm (systemweit)",
+    "npm (globale Installation)",
     "npm (instalación global)",
     "npm (installazione globale)",
   ],
@@ -185,19 +185,19 @@ export const { t, rich } = defineMessages({
   ],
   "latest release": [
     "dernière version",
-    "neuesten Version",
+    "neueste Version",
     "última versión",
     "ultima versione",
   ],
   "Download xmit from the {release}.": [
-    "Téléchargez xmit depuis la page de la {release}.",
-    "Lade xmit von der Seite der {release} herunter.",
+    "Téléchargez la {release} de xmit.",
+    "Lade die {release} von xmit herunter.",
     "Descarga xmit desde la página de la {release}.",
     "Scarica xmit dalla pagina dell’{release}.",
   ],
   "Place the {binary} binary in your {path}.": [
-    "Placez l’exécutable {binary} dans un dossier de votre {path}.",
-    "Lege die ausführbare Datei {binary} in einem Verzeichnis in deinem {path} ab.",
+    "Placez l’exécutable {binary} dans un répertoire figurant dans la variable {path}.",
+    "Lege die ausführbare Datei {binary} in einem Verzeichnis ab, das in {path} aufgeführt ist.",
     "Coloca el ejecutable {binary} en un directorio de tu {path}.",
     "Inserisci l’eseguibile {binary} in una directory del tuo {path}.",
   ],
@@ -294,7 +294,7 @@ export const { t, rich } = defineMessages({
     "Per il sottodominio, crea un record {cname}.",
   ],
   "personal API key": [
-    "clé API personnelle",
+    "clé d’API personnelle",
     "persönlichen API-Schlüssel",
     "clave de API personal",
     "chiave API personale",
@@ -308,16 +308,16 @@ export const { t, rich } = defineMessages({
     ],
   "For CI and shared deployments, open {keys}.": [
     "Pour l’intégration continue et les déploiements partagés, ouvrez {keys}.",
-    "Öffne für CI und gemeinsame Bereitstellungen {keys}.",
+    "Öffne für CI und gemeinsame Deployments die Seite „{keys}“.",
     "Para la integración continua y los despliegues compartidos, abre {keys}.",
-    "Per l’integrazione continua e i deployment condivisi, apri {keys}.",
+    "Per l’integrazione continua e per pubblicare in team, apri {keys}.",
   ],
   "For CI and shared deployments, go to {admin} and choose {keys} under your team.":
     [
-      "Pour l’intégration continue et les déploiements partagés, accédez à {admin} et choisissez {keys} sous votre équipe.",
-      "Gehe für CI und gemeinsame Bereitstellungen zu {admin} und wähle unter deinem Team {keys}.",
+      "Pour l’intégration continue et les déploiements partagés, ouvrez {admin}, puis sélectionnez {keys} sous le nom de votre équipe.",
+      "Öffne für CI und gemeinsame Deployments die „{admin}“ und wähle bei deinem Team „{keys}“.",
       "Para la integración continua y los despliegues compartidos, ve a {admin} y elige {keys} en tu equipo.",
-      "Per l’integrazione continua e i deployment condivisi, vai su {admin} e scegli {keys} sotto il tuo team.",
+      "Per l’integrazione continua e per pubblicare in team, vai su {admin} e scegli {keys} nella sezione del tuo team.",
     ],
   "Create a key and store it as the {variable} environment variable.": [
     "Créez une clé et enregistrez-la dans la variable d’environnement {variable}.",
@@ -332,10 +332,10 @@ export const { t, rich } = defineMessages({
     "Carica il sito",
   ],
   "provisioned an API key": [
-    "configuré une clé API",
+    "créé une clé d’API",
     "einen API-Schlüssel eingerichtet",
-    "configurado una clave de API",
-    "configurato una chiave API",
+    "creado una clave de API",
+    "creato una chiave API",
   ],
   "configured DNS": [
     "configuré le DNS",
@@ -421,10 +421,10 @@ export const { t, rich } = defineMessages({
   ],
   "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.":
     [
-      "Utilisez ce réglage pour les applications monopages (SPA) qui doivent servir la même page pour tous les chemins ne correspondant à aucun fichier. Un site classique d’une seule page n’en a pas besoin.",
-      "Verwende diese Einstellung für Single-Page-Anwendungen (SPAs), die für jeden Pfad ohne passende Datei dieselbe Seite ausliefern sollen. Eine gewöhnliche Website mit nur einer Seite braucht sie nicht.",
-      "Usa esta opción para aplicaciones de una sola página (SPA) que deban servir la misma página en todas las rutas que no correspondan a un archivo. Un sitio web convencional de una sola página no necesita esta opción.",
-      "Usa questa impostazione per le applicazioni a pagina singola (SPA) che devono servire la stessa pagina per ogni percorso senza un file corrispondente. Un normale sito di una sola pagina non ne ha bisogno.",
+      "Pour une application monopage (SPA), indiquez la page à renvoyer par défaut quand aucun fichier ne correspond au chemin demandé. L’application peut alors gérer le routage dans le navigateur. Un site classique d’une seule page n’a pas besoin de ce réglage.",
+      "Nutze diese Einstellung für eine Single-Page-App (SPA), wenn xmit für alle Pfade ohne passende Datei dieselbe Seite ausliefern soll. Für eine einfache Website mit nur einer Seite brauchst du keinen solchen Fallback.",
+      "Usa esta opción si tu aplicación de una sola página (SPA) debe mostrar la misma página en todas las rutas que no correspondan a un archivo. Un sitio web convencional de una sola página no necesita esta opción.",
+      "Usa questa impostazione se la tua applicazione a pagina singola (SPA) deve mostrare la stessa pagina per tutti i percorsi che non corrispondono a un file. Un normale sito di una sola pagina non ne ha bisogno.",
     ],
   "Example configuration": [
     "Exemple de configuration",
@@ -473,7 +473,7 @@ export const { t, rich } = defineMessages({
     [
       "Par défaut, votre site fait office d’identité {indieAuth}. Les membres de son équipe peuvent se connecter aux clients IndieAuth avec l’URL du site et confirmer la connexion avec leur clé d’accès xmit. Cette section fournit les données correspondant aux autorisations {profile} et {email}. Tous les champs sont facultatifs.",
       "Deine Website dient standardmäßig als {indieAuth}-Identität. Teammitglieder können sich mit der URL der Website bei IndieAuth-Clients anmelden und die Anmeldung mit ihrem xmit-Passkey bestätigen. Dieser Abschnitt liefert die Daten für die Berechtigungen {profile} und {email}. Alle Felder sind optional.",
-      "De forma predeterminada, tu sitio sirve como identidad de {indieAuth}. Los miembros de su equipo pueden iniciar sesión en clientes de IndieAuth con la URL del sitio y confirmar el inicio de sesión con su clave de acceso de xmit. Esta sección proporciona los datos para los permisos {profile} y {email}. Todos los campos son opcionales.",
+      "Por defecto, tu sitio funciona como identidad de {indieAuth}. Los miembros del equipo pueden iniciar sesión en clientes de IndieAuth con la URL del sitio y confirmar su identidad con su llave de acceso de xmit. Esta sección proporciona los datos para los permisos {profile} y {email}. Todos los campos son opcionales.",
       "Per impostazione predefinita, il tuo sito funge da identità {indieAuth}. I membri del team possono accedere ai client IndieAuth con l’URL del sito e confermare l’accesso con la passkey di xmit. Questa sezione fornisce i dati per le autorizzazioni {profile} ed {email}. Tutti i campi sono facoltativi.",
     ],
   "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.":

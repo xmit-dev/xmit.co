@@ -12,7 +12,7 @@ export const { t, has } = defineMessages({
   "This site, upload, or file is unavailable.": [
     "Ce site, cet envoi ou ce fichier est indisponible.",
     "Diese Website, dieser Upload oder diese Datei ist nicht verfügbar.",
-    "Este sitio, subida o archivo no está disponible.",
+    "No se puede acceder al sitio, a la versión subida o al archivo.",
     "Questo sito, caricamento o file non è disponibile."
   ],
   "The base upload is no longer available. Select another upload.": [
@@ -28,7 +28,7 @@ export const { t, has } = defineMessages({
     "Questo file o pacchetto supera il limite del browser."
   ],
   "Invalid file hash": ["Empreinte de fichier invalide", "Ungültiger Datei-Hash", "Hash de archivo no válido", "Hash del file non valido"],
-  "Expected a file or hash field": ["Un champ de fichier ou d’empreinte est requis", "Ein Datei- oder Hash-Feld wird erwartet", "Se esperaba un campo de archivo o de hash", "È richiesto un campo per il file o l’hash"],
+  "Expected a file or hash field": ["Indiquez un fichier ou son empreinte", "Ein Datei- oder Hash-Feld wird erwartet", "Se esperaba un campo de archivo o de hash", "È richiesto un campo per il file o l’hash"],
   "A file needs a path": ["Un chemin est requis pour chaque fichier", "Eine Datei benötigt einen Pfad", "Cada archivo necesita una ruta", "Ogni file richiede un percorso"],
   "Invalid UTF-8 file path": ["Chemin de fichier UTF-8 invalide", "Ungültiger UTF-8-Dateipfad", "Ruta de archivo UTF-8 no válida", "Percorso del file UTF-8 non valido"],
   "Use distinct file paths": ["Utilisez des chemins de fichiers distincts", "Verwende unterschiedliche Dateipfade", "Usa rutas de archivo distintas", "Usa percorsi di file distinti"],
@@ -50,9 +50,9 @@ export const { t, has } = defineMessages({
   "Expected file contents": ["Le contenu du fichier est requis", "Dateiinhalt erwartet", "Se esperaba el contenido del archivo", "È richiesto il contenuto del file"],
   "File upload timed out": ["Délai d’envoi du fichier dépassé", "Zeitüberschreitung beim Datei-Upload", "Se agotó el tiempo de subida del archivo", "Tempo scaduto durante il caricamento del file"],
   "Publishing writes are disabled": [
-    "Les modifications de publication sont désactivées",
+    "Les opérations de publication sont désactivées",
     "Schreibzugriffe für die Veröffentlichung sind deaktiviert",
-    "Las operaciones de escritura para publicar están desactivadas",
+    "La publicación de cambios está desactivada",
     "Le operazioni di scrittura per la pubblicazione sono disattivate"
   ],
   "The request must come from this site": ["La demande doit provenir de ce site", "Die Anfrage muss von dieser Website stammen", "La solicitud debe proceder de este sitio", "La richiesta deve provenire da questo sito"],
@@ -84,7 +84,7 @@ export const { t, has } = defineMessages({
     "El sitio cambió durante la publicación. Inténtalo de nuevo.",
     "Il sito è cambiato durante la pubblicazione. Riprova."
   ],
-  "The live upload cannot be deleted": ["Impossible de supprimer l’envoi actuellement en ligne", "Der veröffentlichte Upload kann nicht gelöscht werden", "No se puede eliminar la subida publicada", "Non puoi eliminare il caricamento attualmente online"],
+  "The live upload cannot be deleted": ["Impossible de supprimer l’envoi actuellement en ligne", "Der veröffentlichte Upload kann nicht gelöscht werden", "No se puede eliminar la versión publicada", "Non puoi eliminare la versione attualmente online"],
   "The site changed during deletion. Try again.": [
     "Le site a changé pendant la suppression. Réessayez.",
     "Die Website wurde während des Löschens geändert. Versuche es erneut.",
@@ -92,7 +92,7 @@ export const { t, has } = defineMessages({
     "Il sito è cambiato durante l’eliminazione. Riprova."
   ],
   "Move or remove the team's sites first": ["Commencez par déplacer ou supprimer les sites de l’équipe", "Verschiebe oder lösche zuerst die Websites des Teams", "Primero mueve o elimina los sitios del equipo", "Prima sposta o elimina i siti del team"],
-  "Expected a file field": ["Un champ de fichier est requis", "Ein Dateifeld wird erwartet", "Se esperaba un campo de archivo", "È richiesto un campo per il file"],
+  "Expected a file field": ["Un fichier est requis", "Ein Dateifeld wird erwartet", "Se esperaba un campo de archivo", "È richiesto un campo per il file"],
   "Invalid domain": ["Domaine invalide", "Ungültige Domain", "Dominio no válido", "Dominio non valido"],
   "Invalid settings value": ["Valeur de paramètre invalide", "Ungültiger Einstellungswert", "Valor de configuración no válido", "Valore dell’impostazione non valido"],
   "Invalid passkey ID": ["Identifiant de clé d’accès invalide", "Ungültige Passkey-ID", "Identificador de llave de acceso no válido", "ID della passkey non valido"],
@@ -129,7 +129,7 @@ export const { t, has } = defineMessages({
   ],
   "Enter a name up to 512 bytes": ["Saisissez un nom de 512 octets maximum", "Gib einen Namen mit höchstens 512 Byte ein", "Introduce un nombre de hasta 512 bytes", "Inserisci un nome di massimo 512 byte"],
   "Enter a password up to 1024 bytes": ["Saisissez un mot de passe de 1 024 octets maximum", "Gib ein Passwort mit höchstens 1.024 Byte ein", "Introduce una contraseña de hasta 1024 bytes", "Inserisci una password di massimo 1.024 byte"],
-  "No settings changes supplied": ["Aucune modification des paramètres fournie", "Keine Einstellungsänderungen angegeben", "No se han indicado cambios de configuración", "Non è stata specificata alcuna modifica alle impostazioni"],
+  "No settings changes supplied": ["Aucune modification des paramètres n’a été indiquée", "Keine Einstellungsänderungen angegeben", "No se han indicado cambios de configuración", "Non è stata specificata alcuna modifica alle impostazioni"],
   "Enter a team name up to 512 bytes": ["Saisissez un nom d’équipe de 512 octets maximum", "Gib einen Teamnamen mit höchstens 512 Byte ein", "Introduce un nombre de equipo de hasta 512 bytes", "Inserisci un nome per il team di massimo 512 byte"],
   "Invalid destination team": ["Équipe destinataire invalide", "Ungültiges Zielteam", "Equipo de destino no válido", "Team di destinazione non valido"],
   "The site is missing from its current team": ["Le site est absent de son équipe actuelle", "Die Website fehlt im aktuellen Team", "El sitio no figura en su equipo actual", "Il sito non è presente nel team attuale"],
@@ -169,10 +169,10 @@ export const { t, has } = defineMessages({
   "Secret required": ["Secret requis", "Geheimwert erforderlich", "Se requiere un secreto", "Segreto richiesto"],
   "Too many active key requests": ["Trop de demandes de clés actives", "Zu viele aktive Schlüsselanfragen", "Demasiadas solicitudes de clave activas", "Troppe richieste di chiavi attive"],
   "Invalid secret": ["Secret invalide", "Ungültiger Geheimwert", "Secreto no válido", "Segreto non valido"],
-  "The team must keep at least one member": ["L’équipe doit conserver au moins un membre", "Das Team muss mindestens ein Mitglied behalten", "El equipo debe conservar al menos un miembro", "Il team deve mantenere almeno un membro"],
+  "The team must keep at least one member": ["L’équipe doit compter au moins un membre", "Das Team muss mindestens ein Mitglied haben", "El equipo debe conservar al menos un miembro", "Il team deve mantenere almeno un membro"],
   "Invalid invitation code": ["Code d’invitation invalide", "Ungültiger Einladungscode", "Código de invitación no válido", "Codice di invito non valido"],
   "Enter a title of at most 1024 bytes": ["Saisissez un titre de 1 024 octets maximum", "Gib einen Titel mit höchstens 1.024 Byte ein", "Introduce un título de hasta 1024 bytes", "Inserisci un titolo di massimo 1.024 byte"],
-  "Invalid ticket status": ["Statut de ticket invalide", "Ungültiger Ticketstatus", "Estado de la solicitud no válido", "Stato del ticket non valido"],
+  "Invalid ticket status": ["Statut de conversation invalide", "Ungültiger Ticketstatus", "Estado de la conversación no válido", "Stato del ticket non valido"],
   "Message is empty": ["Le message est vide", "Die Nachricht ist leer", "El mensaje está vacío", "Il messaggio è vuoto"],
   "Message required": ["Message requis", "Nachricht erforderlich", "Se requiere un mensaje", "Messaggio richiesto"],
   "Invalid analytics view": ["Vue statistique invalide", "Ungültige Statistikansicht", "Vista de estadísticas no válida", "Vista delle statistiche non valida"],
@@ -181,7 +181,7 @@ export const { t, has } = defineMessages({
   "Expected a list": ["Une liste est requise", "Liste erwartet", "Se esperaba una lista", "È richiesto un elenco"],
   "Expected text in list": ["La liste doit contenir du texte", "Text in der Liste erwartet", "Se esperaba texto en la lista", "L’elenco deve contenere testo"],
   "Invalid date": ["Date invalide", "Ungültiges Datum", "Fecha no válida", "Data non valida"],
-  "Invalid granularity": ["Niveau de détail invalide", "Ungültige zeitliche Auflösung", "Nivel de detalle no válido", "Livello di dettaglio non valido"],
+  "Invalid granularity": ["Granularité invalide", "Ungültige Zeitauflösung", "Nivel de detalle no válido", "Livello di dettaglio non valido"],
   "Invalid analytics request": ["Demande de statistiques invalide", "Ungültige Statistikanfrage", "Solicitud de estadísticas no válida", "Richiesta di statistiche non valida"],
   "Analytics is unavailable": ["Les statistiques sont indisponibles", "Statistiken sind nicht verfügbar", "Las estadísticas no están disponibles", "Le statistiche non sono disponibili"],
   "Select at least one site": ["Sélectionnez au moins un site", "Wähle mindestens eine Website aus", "Selecciona al menos un sitio", "Seleziona almeno un sito"],
@@ -193,7 +193,7 @@ export const { t, has } = defineMessages({
   "Analytics response too large": ["Réponse du service de statistiques trop volumineuse", "Die Antwort des Statistikdienstes ist zu groß", "La respuesta de estadísticas es demasiado grande", "La risposta del servizio statistiche è troppo grande"],
   "WebAuthn request could not be completed": ["La demande WebAuthn n’a pas pu aboutir", "Die WebAuthn-Anfrage konnte nicht abgeschlossen werden", "No se pudo completar la solicitud de WebAuthn", "Impossibile completare la richiesta WebAuthn"],
   "IndieAuth is disabled for this site": ["IndieAuth est désactivé pour ce site", "IndieAuth ist für diese Website deaktiviert", "IndieAuth está desactivado para este sitio", "IndieAuth è disattivato per questo sito"],
-  "A valid PKCE challenge is required": ["Un défi PKCE valide est requis", "Eine gültige PKCE-Challenge ist erforderlich", "Se requiere un desafío PKCE válido", "È richiesta una verifica PKCE valida"],
+  "A valid PKCE challenge is required": ["Le paramètre code_challenge de PKCE est manquant ou invalide", "Eine gültige PKCE-Challenge ist erforderlich", "Se requiere un desafío PKCE válido", "È richiesto un parametro code_challenge PKCE valido"],
   "Invalid client_id": ["Paramètre client_id invalide", "Ungültige client_id", "Parámetro client_id no válido", "Parametro client_id non valido"],
   "Invalid redirect_uri": ["Paramètre redirect_uri invalide", "Ungültige redirect_uri", "Parámetro redirect_uri no válido", "Parametro redirect_uri non valido"],
   "The redirect_uri is not registered by the client": ["Le client n’a pas enregistré cette valeur de redirect_uri", "Der Client hat diese redirect_uri nicht registriert", "El cliente no ha registrado esta redirect_uri", "Il client non ha registrato questo valore di redirect_uri"],

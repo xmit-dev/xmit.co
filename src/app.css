@@ -1872,7 +1872,7 @@ header nav { flex-wrap: wrap; }
 .publish-site .launch-docs a { white-space: nowrap; }
 .publish-site h2 { font-size: 1.25rem; }
 .publish-site .publish-methods { margin-bottom: 1.75rem; }
-.publish-methods .publish-level {
+.publish-methods .publish-label {
   margin-bottom: 0.2rem;
   font-size: 0.8rem;
   font-weight: 650;
@@ -1884,8 +1884,8 @@ header nav { flex-wrap: wrap; }
   background: #2b2b19;
   box-shadow: inset 0 0 0 1px #ff0;
 }
-.publish-methods [aria-pressed="true"] .publish-level { color: #ff0; }
-.publish-methods [aria-pressed="true"] .publish-level::after { content: "✓"; float: right; }
+.publish-methods [aria-pressed="true"] .publish-label { color: #ff0; }
+.publish-methods [aria-pressed="true"] .publish-label::after { content: "✓"; float: right; }
 .publish-instructions { line-height: 1.5; color: #cecec4; overflow-wrap: anywhere; }
 .publish-instructions p { margin-block: 0.8rem; }
 .bob-downloads { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -2032,7 +2032,7 @@ header nav { flex-wrap: wrap; }
 @media (max-width: 39rem) {
   .publish-site > section { padding: 1rem; }
   .publish-methods button { padding: 0.7rem; }
-  .publish-methods .publish-level { font-size: 0.73rem; }
+  .publish-methods .publish-label { font-size: 0.73rem; }
   .publish-methods button > span:last-child { font-size: 0.83rem; }
   .zip-steps { gap: 0.35rem; font-size: 0.84rem; }
   .zip-steps li { gap: 0.3rem; }

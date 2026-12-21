@@ -3,20 +3,20 @@ import { defineMessages } from "../i18n";
 export const { t, rich } = defineMessages({
   "Language": ["Langue", "Sprache", "Idioma", "Lingua"],
   "Main navigation": ["Navigation principale", "Hauptnavigation", "Navegación principal", "Navigazione principale"],
-  "docs": ["documentation", "Doku", "documentación", "documentazione"],
-  "support": ["assistance", "Support", "soporte", "assistenza"],
-  "helpdesk": ["tickets", "Helpdesk", "mesa de ayuda", "gestione ticket"],
-  "admin": ["gestion", "Verwaltung", "administración", "gestione"],
-  "analytics": ["statistiques", "Statistiken", "estadísticas", "statistiche"],
-  "sign out": ["déconnexion", "abmelden", "cerrar sesión", "esci"],
-  "sign up": ["s’inscrire", "registrieren", "registrarse", "registrati"],
-  "sign in": ["se connecter", "anmelden", "iniciar sesión", "accedi"],
+  "Docs": ["Documentation", "Doku", "Documentación", "Documentazione"],
+  "Support": ["Assistance", "Support", "Soporte", "Assistenza"],
+  "Helpdesk": ["Tickets", "Helpdesk", "Mesa de ayuda", "Gestione ticket"],
+  "Admin": ["Administration", "Verwaltung", "Administración", "Amministrazione"],
+  "Analytics": ["Statistiques", "Statistiken", "Estadísticas", "Statistiche"],
+  "Sign out": ["Se déconnecter", "Abmelden", "Cerrar sesión", "Esci"],
+  "Sign up": ["S’inscrire", "Registrieren", "Registrarse", "Registrati"],
+  "Sign in": ["Se connecter", "Anmelden", "Iniciar sesión", "Accedi"],
   "Dismiss error": ["Fermer le message d’erreur", "Fehlermeldung schließen", "Cerrar el mensaje de error", "Chiudi il messaggio di errore"],
-  "GDPR requests": ["Demandes RGPD", "DSGVO-Anfragen", "Solicitudes del RGPD", "Richieste GDPR"],
+  "GDPR requests": ["Demandes relatives au RGPD", "DSGVO-Anfragen", "Solicitudes relativas al RGPD", "Richieste GDPR"],
   "Report abuse": ["Signaler un abus", "Missbrauch melden", "Denunciar abuso", "Segnala un abuso"],
   "Running in the European Union on renewable energy.": [
-    "Hébergé dans l’Union européenne avec de l’énergie renouvelable.",
-    "Betrieben in der Europäischen Union mit erneuerbarer Energie.",
+    "Nos serveurs sont situés dans l’Union européenne et fonctionnent à l’énergie renouvelable.",
+    "Wir betreiben xmit in der EU mit Strom aus erneuerbaren Quellen.",
     "Alojado en la Unión Europea con energía renovable.",
     "Ospitato nell’Unione europea con energia rinnovabile."
   ],
@@ -38,10 +38,10 @@ export const { t, rich } = defineMessages({
   ],
   "From folder to live site.": ["D’un dossier à un site en ligne.", "Vom Ordner zur Website.", "De una carpeta a la web.", "Da una cartella a un sito online."],
   "Free static hosting for your projects. Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.": [
-    "Un hébergement statique gratuit pour vos projets. Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
-    "Kostenloses Hosting für deine statischen Projekte. Veröffentliche deine Website direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
+    "Hébergez gratuitement vos sites statiques. Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
+    "Kostenloses Hosting für deine statischen Websites. Veröffentliche deine Website direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
     "Alojamiento estático gratuito para tus proyectos. Publica desde {browser}, con {desktop} o desde {terminal}. Usa un subdominio gratuito o tu propio dominio.",
-    "Hosting statico gratuito per i tuoi progetti. Pubblica da {browser}, con {desktop} o da {terminal}. Usa un sottodominio gratuito o il tuo dominio."
+    "Hosting statico gratuito per i tuoi progetti. Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa un sottodominio gratuito o il tuo dominio."
   ],
   "your browser": ["votre navigateur", "im Browser", "tu navegador", "browser"],
   "Oncle Bob desktop app": ["l’application de bureau Oncle Bob", "der Desktop-App Oncle Bob", "la aplicación de escritorio Oncle Bob", "l’app desktop Oncle Bob"],
@@ -50,16 +50,16 @@ export const { t, rich } = defineMessages({
   "{count} domains on xmit": ["{count} domaines sur xmit", "{count} Domains bei xmit", "{count} dominios en xmit", "{count} domini su xmit"],
   "Upload what changed": ["Envoyez uniquement les modifications", "Nur Änderungen hochladen", "Sube solo los cambios", "Carica solo le modifiche"],
   "The browser editor, Oncle Bob, and the xmit CLI skip files xmit already has.": [
-    "L’éditeur en ligne, Oncle Bob et la CLI xmit ignorent les fichiers déjà présents sur xmit.",
+    "Dans le navigateur, avec Oncle Bob ou en ligne de commande, seuls les fichiers manquants sont envoyés à xmit.",
     "Der Browser-Editor, Oncle Bob und die xmit-CLI überspringen Dateien, die bereits bei xmit vorliegen.",
     "El editor web, Oncle Bob y la CLI de xmit omiten los archivos que xmit ya tiene.",
     "L’editor nel browser, Oncle Bob e la CLI di xmit saltano i file già presenti su xmit."
   ],
-  "Preview before you publish": ["Vérifiez avant de publier", "Vorschau vor der Veröffentlichung", "Revisa antes de publicar", "Anteprima prima di pubblicare"],
+  "Preview before you publish": ["Aperçu privé", "Vorschau vor der Veröffentlichung", "Revisa antes de publicar", "Controlla il sito prima di pubblicarlo"],
   "Check an upload privately, then put it live when it’s ready.": [
-    "Vérifiez votre envoi en privé, puis publiez-le quand il est prêt.",
+    "Vérifiez la nouvelle version de votre site avant de la mettre en ligne.",
     "Prüfe deinen Upload in einer privaten Vorschau und veröffentliche ihn, wenn alles passt.",
-    "Revisa la subida en privado y publícala cuando esté lista.",
+    "Revisa la nueva versión en privado y publícala cuando esté lista.",
     "Controlla in privato ciò che hai caricato e pubblicalo quando è pronto."
   ],
   "Built-in analytics": ["Statistiques intégrées", "Integrierte Statistiken", "Estadísticas integradas", "Statistiche integrate"],
@@ -70,10 +70,10 @@ export const { t, rich } = defineMessages({
     "Consulta il numero di richieste e il volume di dati trasferiti senza script di tracciamento."
   ],
   "Need redirects, custom headers, or an SPA fallback?": [
-    "Besoin de redirections, d’en-têtes personnalisés ou d’une page de secours pour une SPA ?",
-    "Brauchst du Weiterleitungen, eigene Header oder einen SPA-Fallback?",
-    "¿Necesitas redirecciones, cabeceras personalizadas o una página alternativa para una SPA?",
-    "Ti servono reindirizzamenti, intestazioni personalizzate o una pagina di riserva per una SPA?"
+    "Besoin de redirections, d’en-têtes personnalisés ou d’une page par défaut pour votre SPA ?",
+    "Brauchst du Weiterleitungen, eigene HTTP-Header oder einen Fallback für deine Single-Page-App?",
+    "¿Necesitas redirecciones, cabeceras personalizadas o una página predeterminada para tu SPA?",
+    "Ti servono reindirizzamenti, intestazioni personalizzate o una pagina predefinita per una SPA?"
   ],
   "Explore configuration": ["Découvrir la configuration", "Konfiguration ansehen", "Explora la configuración", "Esplora la configurazione"],
   "Install xmit": ["Installer xmit", "xmit installieren", "Instalar xmit", "Installa xmit"],
@@ -95,6 +95,6 @@ export const { t, rich } = defineMessages({
     "En Chrome, abre el menú y selecciona {shortcut} y luego {install}.",
     "In Chrome, apri il menu e scegli {shortcut}, poi {install}."
   ],
-  "Install and create shortcut": ["Installer et créer un raccourci", "Installieren und Verknüpfung erstellen", "Instalar y crear acceso directo", "Installa e crea scorciatoia"],
+  "Install and create shortcut": ["Installer et créer un raccourci", "Installieren und Verknüpfung erstellen", "Instalar y crear acceso directo", "Installa e crea una scorciatoia"],
   "Install": ["Installer", "Installieren", "Instalar", "Installa"]
 });

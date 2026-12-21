@@ -39,25 +39,25 @@ export function PublishMethods({
     {
       id: "zip",
       name: t("ZIP upload"),
-      level: t("Beginner"),
+      label: t("Drop"),
       use: t("Publish a finished site"),
     },
     {
       id: "browser",
       name: t("Browser editor"),
-      level: t("Intermediate"),
+      label: t("Tinker"),
       use: t("Edit files online"),
     },
     {
       id: "onclebob",
       name: "Oncle Bob",
-      level: t("Advanced"),
+      label: t("Build"),
       use: t("Work in a desktop app"),
     },
     {
       id: "cli",
       name: "xmit CLI",
-      level: t("Expert"),
+      label: t("Automate"),
       use: t("Use a terminal or CI"),
     },
   ] as const;
@@ -68,18 +68,18 @@ export function PublishMethods({
       role="group"
       aria-label={t("Publishing method")}
     >
-      {publishMethods.map(({ id, name, level, use }) => (
+      {publishMethods.map(({ id, name, label, use }) => (
         <button
           key={id}
           type="button"
           aria-label={name}
-          aria-describedby={`level-${id} use-${id}`}
+          aria-describedby={`publish-label-${id} use-${id}`}
           aria-pressed={selected === id}
           disabled={disabled}
           onClick={() => onSelect(id)}
         >
-          <span class="publish-level" id={`level-${id}`}>
-            {level}
+          <span class="publish-label" id={`publish-label-${id}`}>
+            {label}
           </span>
           <strong>{name}</strong>
           <span id={`use-${id}`}>{use}</span>

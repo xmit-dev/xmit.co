@@ -145,6 +145,20 @@ try {
   });
   const picker = page.locator(".language-picker");
   const main = page.locator("main");
+
+  async function checkHeader(expected: string[]) {
+    const menu = page.getByRole("navigation", {
+      name: common("Main navigation"),
+    });
+    // The account request determines which actions are shown.
+    await menu.getByRole("button").first().waitFor();
+    const items = await menu.locator("a, button").allTextContents();
+    // Strip leading icons. The fixtures have no ticket-count badges.
+    const labels = items.map((item) => item.replace(/^[^\p{L}]+/u, ""));
+    assert.deepEqual(labels, expected);
+    for (const label of labels) assert.match(label, /^\p{Lu}/u);
+  }
+
   await page.goto("/support/1");
   assert.equal(await picker.inputValue(), "fr");
   assert.deepEqual(
@@ -164,6 +178,14 @@ try {
     await picker.selectOption(language);
     // A real navigation checks persistence. Subsequent visits exercise the SPA router.
     await page.goto("/");
+    await checkHeader([
+      common("Docs"),
+      admin("Support"),
+      admin("Helpdesk"),
+      admin("Admin"),
+      analytics("Analytics"),
+      common("Sign out"),
+    ]);
     for (const { path, english, text } of checks) {
       try {
         if (path !== "/")
@@ -182,6 +204,21 @@ try {
             !(await main.innerText()).includes(english),
             "Untranslated screen text: " + english,
           );
+        if (path === "/admin/site/1/files") {
+          await main.locator(".config-shortcut").click();
+          assert.equal(
+            await main
+              .getByLabel(files("SPA fallback"))
+              .getAttribute("placeholder"),
+            "index.html",
+          );
+          assert.equal(
+            await main
+              .getByLabel(files("Custom 404 page"))
+              .getAttribute("placeholder"),
+            "404.html",
+          );
+        }
         assert.equal(await picker.inputValue(), language);
         assert.equal(
           await picker.getAttribute("aria-label"),
@@ -227,6 +264,22 @@ try {
     }
     console.log(`${language}: ${paths.length} routes passed`);
   }
+  // Guests see sign-up and sign-in actions instead of the staff menu.
+  await page.route("**/api/web/account", (route) =>
+    route.fulfill({ status: 401 }),
+  );
+  await page.goto("/");
+  for (const language of locales) {
+    locale.value = language;
+    await picker.selectOption(language);
+    await checkHeader([
+      common("Docs"),
+      admin("Admin"),
+      admin("Sign up"),
+      admin("Sign in"),
+    ]);
+  }
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
   await server.close();

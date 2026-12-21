@@ -67,13 +67,13 @@ export function Header() {
         <LanguagePicker />
       </div>
       <nav aria-label={t("Main navigation")}>
-        {nav("/docs", "📚", t("docs"))}
-        {user && nav("/support", "💬", t("support"), counts?.customer)}
+        {nav("/docs", "📚", t("Docs"))}
+        {user && nav("/support", "💬", t("Support"), counts?.customer)}
         {user &&
           user.support &&
-          nav("/helpdesk", "🎫", t("helpdesk"), counts?.staff)}
-        {nav("/admin", "🛠", t("admin"))}
-        {user && nav("/analytics", "📊", t("analytics"))}
+          nav("/helpdesk", "🎫", t("Helpdesk"), counts?.staff)}
+        {nav("/admin", "🛠", t("Admin"))}
+        {user && nav("/analytics", "📊", t("Analytics"))}
         {user ? (
           <button
             class="nav-action"
@@ -86,7 +86,7 @@ export function Header() {
             <span class="nav-icon" aria-hidden="true">
               🚪{" "}
             </span>
-            {t("sign out")}
+            {t("Sign out")}
           </button>
         ) : (
           account && (
@@ -98,7 +98,7 @@ export function Header() {
                 <span class="nav-icon" aria-hidden="true">
                   🤗{" "}
                 </span>
-                {t("sign up")}
+                {t("Sign up")}
               </button>
               <button
                 class="nav-action"
@@ -107,7 +107,7 @@ export function Header() {
                 <span class="nav-icon" aria-hidden="true">
                   🚪{" "}
                 </span>
-                {t("sign in")}
+                {t("Sign in")}
               </button>
             </>
           )

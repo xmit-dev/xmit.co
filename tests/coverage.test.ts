@@ -39,7 +39,6 @@ const unchanged: Record<string, Set<string>> = {
     "Source",
     "Format",
     "Diagnostics",
-    "Expert",
   ]),
   de: new Set([
     "Team {name}",
