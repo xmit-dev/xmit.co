@@ -1938,6 +1938,37 @@ header nav { flex-wrap: wrap; }
 .domain-setup p { margin-block: 0.45rem; }
 .domain-setup details { margin-top: 0.65rem; }
 .domain-setup summary { color: #bdbeb1; cursor: pointer; }
+.manual-dns { margin-block: 0.75rem; }
+.manual-dns .dns-caution { color: #ffbf66; }
+.dns-records {
+  width: 100%;
+  max-width: 35rem;
+  border-collapse: collapse;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.dns-records :is(th, td) {
+  padding: 0.4rem 0.4rem 0.4rem 0;
+  border-bottom: 1px solid #33342d;
+  text-align: start;
+}
+.dns-records th { color: #bdbeb1; font-size: 0.875rem; overflow-wrap: normal; }
+.dns-records td:first-child { white-space: nowrap; }
+.dns-records :is(th, td):last-child { padding-inline-end: 0; }
+.dns-records code { user-select: all; color: #f5f5ed; }
+.dns-records button {
+  margin: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.dns-records button:focus-visible { outline: 2px solid #ff0; }
+.dns-records [role="status"]:not(:empty) { display: block; margin-top: 0.25rem; }
+@media (max-width: 28rem) {
+  .dns-records { font-size: 0.875rem; }
+  .dns-records button { display: block; margin-top: 0.25rem; }
+}
 .domain-registrars, .domain-actions {
   display: flex;
   flex-wrap: wrap;

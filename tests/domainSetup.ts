@@ -31,6 +31,12 @@ try {
   const existing = { name: "mine.example.com", team: "7", site: "1" };
   const mappedRoot = { name: "xmit.co", team: "42", site: "0" };
   const mapped = [existing, mappedRoot];
+  const manualZones = new Map([
+    ["name.example.com", "Name.com"],
+    ["cheap.example.com", "Namecheap"],
+    ["gandi.example.com", "Gandi LiveDNS"],
+    ["signed.example.com", "Gandi LiveDNS"],
+  ]);
   // Both a direct CNAME and a parent TXT can identify the publishing team.
   const dnsTeams = new Map([
     ["foo.xmit.co", "42"],
@@ -89,9 +95,14 @@ try {
             ) ?? domain;
           const wildcard = url.searchParams.get("wildcard") === "true";
           const dnsTeam = wildcard ? undefined : dnsTeams.get(domain);
-          const zone = domain.endsWith("delegated.example.com")
-            ? "delegated.example.com"
-            : root;
+          const manualZone = [...manualZones.keys()].find(
+            (zone) => domain === zone || domain.endsWith("." + zone),
+          );
+          const zone =
+            manualZone ??
+            (domain.endsWith("delegated.example.com")
+              ? "delegated.example.com"
+              : root);
           const provider = [
             "blog.example.com",
             "slow.example.com",
@@ -111,7 +122,8 @@ try {
                   : domain === "unknown.example.com"
                     ? "unknown"
                     : "registered",
-              provider,
+              provider: manualZones.get(zone) ?? provider,
+              dnssec: zone === "signed.example.com",
               canConnect: !!provider && domain !== "example.net",
               dnsTeam,
               verified: wildcard
@@ -449,6 +461,92 @@ try {
     assert.deepEqual(await records.allTextContents(), expected, domain);
   }
 
+  // The DNS host can be different from the registrar. Editors use the
+  // delegated zone, and no credentials or provider redirect are required.
+  const guide = page.locator(".manual-dns");
+  const rows = guide.locator("tbody tr");
+  const shownRecords = () =>
+    rows.evaluateAll((rows) =>
+      rows.map((row) =>
+        [...row.querySelectorAll("td")].map(
+          (cell) => cell.querySelector("code, em")?.textContent,
+        ),
+      ),
+    );
+  await open("name.example.com");
+  await guide.waitFor();
+  assert.equal(await connect.count(), 0);
+  assert.equal(
+    await guide.locator("a").first().getAttribute("href"),
+    "https://www.name.com/account/domain/details/name.example.com/dns",
+  );
+  assert.deepEqual(await shownRecords(), [
+    ["ANAME", "Leave blank", "42.xmit.co"],
+    ["CNAME", "www", "42.xmit.co"],
+    ["TXT", "Leave blank", "xmit=42"],
+  ]);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await rows.last().getByRole("button", { name: "Copy value" }).click();
+  await rows.last().getByText("Copied").waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "xmit=42",
+  );
+  await teamSelect.selectOption("7");
+  await rows.last().getByText("xmit=7", { exact: true }).waitFor();
+  assert.deepEqual(connections, []);
+
+  await open("blog.cheap.example.com");
+  await guide.waitFor();
+  assert.equal(
+    await guide.locator("a").first().getAttribute("href"),
+    "https://ap.www.namecheap.com/domains/domaincontrolpanel/cheap.example.com/advancedns",
+  );
+  assert.deepEqual(await shownRecords(), [
+    ["CNAME", "blog", "42.xmit.co"],
+    ["CNAME", "www.blog", "42.xmit.co"],
+  ]);
+  await manual.click();
+  await page.locator("#dns .manual-dns").waitFor();
+  const wildcardLookups = () => lookups.filter((q) => "wildcard" in q);
+  assert.deepEqual(wildcardLookups(), []);
+  const manualWildcard = page.waitForResponse((response) =>
+    response.url().includes("wildcard=true"),
+  );
+  await page.locator("#dns details.publish-tip summary").click();
+  await manualWildcard;
+  assert.equal(
+    await page.locator("#dns details.publish-tip pre").innerText(),
+    "*.blog CNAME 42.xmit.co",
+  );
+  await visit("/docs?domain=cheap.example.com&team=42#dns");
+  await guide.waitFor();
+  assert.deepEqual(await shownRecords(), [
+    ["ALIAS", "@", "42.xmit.co"],
+    ["CNAME", "www", "42.xmit.co"],
+    ["TXT", "@", "xmit=42"],
+  ]);
+  await open("gandi.example.com");
+  await guide.waitFor();
+  assert.equal(
+    await guide.locator("a").first().getAttribute("href"),
+    "https://admin.gandi.net/domain/table",
+  );
+  assert.deepEqual(await shownRecords(), [
+    ["ALIAS", "@", "42.xmit.co."],
+    ["CNAME", "www", "42.xmit.co."],
+    ["TXT", "@", "xmit=42"],
+  ]);
+  await open("signed.example.com");
+  await guide.getByText(/DNSSEC is enabled/).waitFor();
+  assert.deepEqual(await shownRecords(), [["CNAME", "www", "42.xmit.co."]]);
+  await guide.getByRole("button", { name: "www.signed.example.com" }).click();
+  await guide.waitFor();
+  assert.equal(await address.inputValue(), "www.signed.example.com");
+  assert.equal(await guide.locator(".dns-caution").count(), 0);
+  assert.deepEqual(await shownRecords(), [["CNAME", "www", "42.xmit.co."]]);
+  assert.deepEqual(connections, []);
+
   // A stale provider response must not replace the new name's registrar links.
   const started = page.waitForRequest((req) =>
     req.url().includes("/domain-setup?"),
@@ -611,8 +709,9 @@ try {
 
   // Ordinary setup never requests a wildcard. Opening the disclosure opts in
   // only for names below the chosen host, even when the host is a subdomain.
-  const wildcardLookups = () => lookups.filter((q) => "wildcard" in q);
-  assert.deepEqual(wildcardLookups(), []);
+  assert.deepEqual(wildcardLookups(), [
+    { domain: "blog.cheap.example.com", team: "42", wildcard: "true" },
+  ]);
   const wildcard = page.locator("#dns details.publish-tip");
   const wildcardConnect = wildcard.locator(".domain-wildcard-connect");
   for (const [domain, owner] of [

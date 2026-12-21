@@ -7,6 +7,7 @@ import type { DeployMethod } from "./publish";
 interface Props {
   host: string;
   subdomain: string;
+  target?: string;
   team?: string;
   canWrite: boolean;
   deploy: DeployMethod;
@@ -18,6 +19,7 @@ export function WildcardSetup({
   host,
   subdomain,
   team,
+  target = `${team ?? "<team-id>"}.xmit.co.`,
   canWrite,
   deploy,
   returning,
@@ -46,7 +48,7 @@ export function WildcardSetup({
           { host: <code>{host}</code> },
         )}
       </p>
-      <pre>{`${name} CNAME ${team ?? "<team-id>"}.xmit.co.`}</pre>
+      <pre>{`${name} CNAME ${target}`}</pre>
       <p>{t("Use DNS only, with proxying and CNAME flattening disabled.")}</p>
       {open && canWrite && team && (
         <>

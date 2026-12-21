@@ -3,10 +3,11 @@ import { Link } from "preact-router/match";
 import { getDomain } from "tldts";
 import { t } from "./locales/domainSetup";
 import { t as publish } from "./locales/publish";
+import { ManualDNS, manualDNS } from "./manualDNS";
 import { publishGuide, type DeployMethod } from "./publish";
 import { request } from "./siteFilesApi";
 
-interface Setup {
+export interface Setup {
   domain: string;
   zone: string;
   registration: "registered" | "unregistered" | "unknown";
@@ -14,6 +15,7 @@ interface Setup {
   canConnect: boolean;
   verified: boolean;
   dnsTeam?: string;
+  dnssec?: boolean;
 }
 
 export function useDomainSetup(
@@ -192,6 +194,7 @@ function ConnectAction({
 
 interface Props {
   host: string;
+  onChangeHost: (host: string) => void;
   team?: string;
   canWrite: boolean;
   deploy: DeployMethod;
@@ -202,6 +205,7 @@ interface Props {
 
 export function DomainSetup({
   host,
+  onChangeHost,
   team,
   canWrite,
   deploy,
@@ -261,6 +265,7 @@ export function DomainSetup({
   }
   const registered = registration === "registered";
   const available = registration === "unregistered";
+  const manual = team && !dnsTeam && manualDNS(data, host, team);
   return (
     <div class="domain-setup">
       <div role="status">
@@ -284,10 +289,12 @@ export function DomainSetup({
                     domain,
                   })}
             </p>
-            {(registered || returning) && <p>{guidance()}</p>}
+            {(registered || returning) &&
+              (!manual || returning || cancelled) && <p>{guidance()}</p>}
           </>
         )}
       </div>
+      {manual && <ManualDNS setup={manual} onChangeHost={onChangeHost} />}
       {!registered && (
         <>
           <strong>

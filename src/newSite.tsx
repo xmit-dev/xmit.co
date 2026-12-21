@@ -173,6 +173,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
               <DomainSetup
                 key={JSON.stringify([setupHost, setupTeam])}
                 host={setupHost}
+                onChangeHost={address.setInput}
                 team={setupTeam}
                 canWrite={!!user?.canWrite && !busy && !opening}
                 deploy={getDeployMethod(initial.get("deploy"))}

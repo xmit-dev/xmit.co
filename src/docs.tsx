@@ -4,6 +4,7 @@ import { Link } from "preact-router/match";
 import { useLayoutEffect, useState } from "preact/hooks";
 import { getDomain } from "tldts";
 import { useDomainSetup } from "./domainSetup";
+import { ManualDNS, manualDNS } from "./manualDNS";
 import { WildcardSetup } from "./wildcardSetup";
 import { logError } from "./app";
 import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
@@ -236,19 +237,17 @@ function DocsContent({
     location.hostname.endsWith(".localhost")
       ? `${location.protocol}//${trimmedDomain}${location.port ? `:${location.port}` : ""}`
       : `https://${trimmedDomain}`);
-  // A separately delegated subdomain also needs apex records in its own zone.
+  // Discover the DNS provider even at the root. A separately delegated
+  // subdomain also needs apex records in its own zone.
   const registeredDomain = validDomain ? getDomain(trimmedDomain) : null;
-  const checkZone =
-    active === "dns" &&
-    !canSkipDNS &&
-    registeredDomain &&
-    registeredDomain !== trimmedDomain;
+  const checkZone = active === "dns" && !canSkipDNS && registeredDomain;
   const { data: setup } = useDomainSetup(
     checkZone ? trimmedDomain : "",
     undefined,
     false,
   );
   const rootDomain = checkZone ? setup?.zone : registeredDomain;
+  const manual = manualDNS(setup, trimmedDomain, selectedTeamID);
   const isZoneApex = trimmedDomain === rootDomain;
   const subdomainName =
     rootDomain && !isZoneApex
@@ -350,59 +349,69 @@ function DocsContent({
                 )}
                 {rootDomain && (
                   <>
-                    <ul>
-                      {isZoneApex ? (
-                        <li>
-                          {rich(
-                            "For the zone apex, create an {alias} or {aname} record.",
-                            {
-                              alias: <strong>ALIAS</strong>,
-                              aname: <strong>ANAME</strong>,
-                            },
-                          )}
-                          <pre>{`@ ALIAS ${teamNumber}.xmit.co.`}</pre>
-                          {rich(
-                            "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.",
-                            {
-                              cname: <strong>CNAME</strong>,
-                              root: <code>@</code>,
-                              alias: <strong>ALIAS</strong>,
-                            },
-                          )}
-                        </li>
-                      ) : (
-                        <li>
-                          {rich("For the subdomain, create a {cname} record.", {
-                            cname: <strong>CNAME</strong>,
-                          })}
-                          <pre>{`${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
-                        </li>
-                      )}
-                      {!trimmedDomain.startsWith("www.") && (
-                        <li>
-                          {rich(
-                            "For its {www} subdomain, create a {cname} record.",
-                            {
-                              www: <code>www</code>,
-                              cname: <strong>CNAME</strong>,
-                            },
-                          )}
-                          <pre>{`${wwwName} CNAME ${teamNumber}.xmit.co.`}</pre>
-                        </li>
-                      )}
-                      {isZoneApex && (
-                        <li>
-                          {rich(
-                            "Create a {txt} record to establish ownership.",
-                            {
-                              txt: <strong>TXT</strong>,
-                            },
-                          )}
-                          <pre>{`@ TXT "xmit=${teamNumber}"`}</pre>
-                        </li>
-                      )}
-                    </ul>
-                    {!isZoneApex && (
+                    {manual ? (
+                      <ManualDNS
+                        setup={manual}
+                        onChangeHost={domainState.setInput}
+                      />
+                    ) : (
+                      <ul>
+                        {isZoneApex ? (
+                          <li>
+                            {rich(
+                              "For the zone apex, create an {alias} or {aname} record.",
+                              {
+                                alias: <strong>ALIAS</strong>,
+                                aname: <strong>ANAME</strong>,
+                              },
+                            )}
+                            <pre>{`@ ALIAS ${teamNumber}.xmit.co.`}</pre>
+                            {rich(
+                              "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.",
+                              {
+                                cname: <strong>CNAME</strong>,
+                                root: <code>@</code>,
+                                alias: <strong>ALIAS</strong>,
+                              },
+                            )}
+                          </li>
+                        ) : (
+                          <li>
+                            {rich(
+                              "For the subdomain, create a {cname} record.",
+                              {
+                                cname: <strong>CNAME</strong>,
+                              },
+                            )}
+                            <pre>{`${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
+                          </li>
+                        )}
+                        {!trimmedDomain.startsWith("www.") && (
+                          <li>
+                            {rich(
+                              "For its {www} subdomain, create a {cname} record.",
+                              {
+                                www: <code>www</code>,
+                                cname: <strong>CNAME</strong>,
+                              },
+                            )}
+                            <pre>{`${wwwName} CNAME ${teamNumber}.xmit.co.`}</pre>
+                          </li>
+                        )}
+                        {isZoneApex && (
+                          <li>
+                            {rich(
+                              "Create a {txt} record to establish ownership.",
+                              {
+                                txt: <strong>TXT</strong>,
+                              },
+                            )}
+                            <pre>{`@ TXT "xmit=${teamNumber}"`}</pre>
+                          </li>
+                        )}
+                      </ul>
+                    )}
+                    {!isZoneApex && !manual && (
                       <p>
                         {t(
                           "Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.",
@@ -413,6 +422,7 @@ function DocsContent({
                       key={`${trimmedDomain}/${selectedTeamID}`}
                       host={trimmedDomain}
                       subdomain={subdomainName}
+                      target={manual?.target}
                       team={selectedTeamID}
                       canWrite={!!account.data?.canWrite}
                       deploy={deployMethod}

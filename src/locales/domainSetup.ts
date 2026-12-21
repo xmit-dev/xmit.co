@@ -75,6 +75,61 @@ export const { t, rich } = defineMessages({
     "Configurar el DNS manualmente",
     "Configura il DNS manualmente",
   ],
+  "Open DNS settings at {provider}": [
+    "Ouvrir les paramètres DNS chez {provider}",
+    "DNS-Einstellungen bei {provider} öffnen",
+    "Abrir la configuración de DNS en {provider}",
+    "Apri le impostazioni DNS su {provider}",
+  ],
+  "Enter these records for {zone}.": [
+    "Saisissez ces enregistrements pour {zone}.",
+    "Trage diese Einträge für {zone} ein.",
+    "Introduce estos registros para {zone}.",
+    "Inserisci questi record per {zone}.",
+  ],
+  "Select {zone} and open DNS Records. Keep the final dot on each target.": [
+    "Sélectionnez {zone} et ouvrez les enregistrements DNS. Conservez le point final de chaque cible.",
+    "Wähle {zone} aus und öffne die DNS-Einträge. Lass den Punkt am Ende jedes Ziels stehen.",
+    "Selecciona {zone} y abre los registros DNS. Conserva el punto final de cada destino.",
+    "Seleziona {zone} e apri i record DNS. Mantieni il punto finale di ogni destinazione.",
+  ],
+  "DNSSEC is enabled. Change the site address to {www} and add just this CNAME.":
+    [
+      "DNSSEC est activé. Utilisez {www} comme adresse du site et ajoutez uniquement ce CNAME.",
+      "DNSSEC ist aktiviert. Ändere die Website-Adresse in {www} und füge nur diesen CNAME-Eintrag hinzu.",
+      "DNSSEC está activado. Cambia la dirección del sitio a {www} y añade solo este registro CNAME.",
+      "DNSSEC è attivo. Imposta {www} come indirizzo del sito e aggiungi solo questo record CNAME.",
+    ],
+  "Gandi’s root ALIAS is incompatible with DNSSEC. If DNSSEC is enabled, use {www} as the site address and add only its CNAME.":
+    [
+      "Chez Gandi, un ALIAS à la racine est incompatible avec DNSSEC. Si DNSSEC est activé, utilisez {www} comme adresse du site et ajoutez uniquement son CNAME.",
+      "Bei Gandi ist ein ALIAS für die Stammdomain nicht mit DNSSEC kompatibel. Wenn DNSSEC aktiviert ist, verwende {www} als Website-Adresse und füge nur den zugehörigen CNAME-Eintrag hinzu.",
+      "El registro ALIAS en la raíz de Gandi es incompatible con DNSSEC. Si DNSSEC está activado, usa {www} como dirección del sitio y añade solo su registro CNAME.",
+      "Su Gandi un record ALIAS alla radice è incompatibile con DNSSEC. Se DNSSEC è attivo, usa {www} come indirizzo del sito e aggiungi solo il relativo record CNAME.",
+    ],
+  "Record type": ["Type", "Typ", "Tipo", "Tipo"],
+  "Host name": ["Nom d’hôte", "Hostname", "Nombre de host", "Nome host"],
+  "Answer": ["Réponse", "Antwort", "Respuesta", "Risposta"],
+  "Value": ["Valeur", "Wert", "Valor", "Valore"],
+  "Leave blank": [
+    "Laisser vide",
+    "Leer lassen",
+    "Dejar en blanco",
+    "Lascia vuoto",
+  ],
+  "Copy value": [
+    "Copier la valeur",
+    "Wert kopieren",
+    "Copiar valor",
+    "Copia valore",
+  ],
+  "Check for conflicting A, AAAA or redirect records at the root. Keep your MX records and unrelated TXT records.":
+    [
+      "Vérifiez les éventuels conflits avec des enregistrements A, AAAA ou de redirection à la racine. Conservez vos enregistrements MX et les TXT sans rapport avec xmit.",
+      "Prüfe, ob A-, AAAA- oder Weiterleitungseinträge für die Stammdomain in Konflikt stehen. Behalte deine MX-Einträge und alle TXT-Einträge, die nicht zu xmit gehören.",
+      "Comprueba si hay conflictos con registros A, AAAA o de redirección en la raíz. Conserva tus registros MX y los registros TXT ajenos a xmit.",
+      "Verifica eventuali conflitti con record A, AAAA o di reindirizzamento alla radice. Mantieni i record MX e i record TXT che non riguardano xmit.",
+    ],
   "Check again": [
     "Vérifier à nouveau",
     "Erneut prüfen",
