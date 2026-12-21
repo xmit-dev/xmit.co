@@ -200,6 +200,24 @@ try {
             dispatchEvent(new PopStateEvent("popstate"));
           }, path);
         await main.getByText(text()).first().waitFor();
+        if (path === "/docs") {
+          const tabs = main.getByRole("tab");
+          assert.deepEqual(await tabs.allTextContents(), [
+            docs("Setup DNS"),
+            docs("Publish"),
+            docs("Optional configuration"),
+          ]);
+          await page.setViewportSize({ width: 320, height: 800 });
+          assert(
+            await tabs.evaluateAll((items) =>
+              items.every(
+                (tab) => tab.getBoundingClientRect().right <= innerWidth,
+              ),
+            ),
+            "All docs tabs must fit on a narrow screen",
+          );
+          await page.setViewportSize({ width: 1280, height: 720 });
+        }
         if (path === testURLs["/analytics"]) {
           assert.equal(
             await main.locator("td.count").innerText(),
@@ -251,6 +269,12 @@ try {
             files("Launch"),
           ])
             assert(instructions.includes(label), label);
+          await main
+            .getByRole("button", { name: "xmit CLI", exact: true })
+            .click();
+          await main
+            .locator('a[href="/docs?deploy=cli&team=1#publish"]')
+            .waitFor();
         }
         if (language !== "en")
           assert(

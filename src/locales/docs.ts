@@ -37,6 +37,19 @@ export const { t, rich } = defineMessages({
     "Documentación",
     "Documentazione",
   ],
+  "Setup DNS": [
+    "Configurer le DNS",
+    "DNS einrichten",
+    "Configurar el DNS",
+    "Configurare il DNS",
+  ],
+  "Publish": ["Publier", "Veröffentlichen", "Publicar", "Pubblicare"],
+  "Free subdomains don’t need any DNS changes.": [
+    "Les sous-domaines gratuits ne nécessitent aucune modification du DNS.",
+    "Für kostenlose Subdomains musst du keine DNS-Einstellungen ändern.",
+    "Los subdominios gratuitos no requieren cambios en el DNS.",
+    "I sottodomini gratuiti non richiedono modifiche al DNS.",
+  ],
   "Site address {address}": [
     "Adresse du site : {address}",
     "Website-Adresse: {address}",
@@ -227,12 +240,6 @@ export const { t, rich } = defineMessages({
       "Crea uno script {deploy} in {file}. In questo esempio viene eseguito prima uno script di build.",
     ],
   "Loading…": ["Chargement…", "Wird geladen…", "Cargando…", "Caricamento…"],
-  "Sign in to see your teams and get DNS instructions for your site.": [
-    "Connectez-vous pour voir vos équipes et obtenir les instructions de configuration DNS de votre site.",
-    "Melde dich an, um deine Teams und die DNS-Anleitung für deine Website zu sehen.",
-    "Inicia sesión para ver tus equipos y las instrucciones de configuración del DNS de tu sitio.",
-    "Accedi per vedere i tuoi team e le istruzioni per configurare il DNS del tuo sito.",
-  ],
   "Choose a domain": [
     "Choisir un domaine",
     "Domain auswählen",

@@ -43,11 +43,11 @@ export const { t, rich } = defineMessages({
     "Alojamiento gratuito y sencillo para sitios estáticos.",
     "Hosting semplice e gratuito per siti statici."
   ],
-  "Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.": [
-    "Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
-    "Veröffentliche dein Projekt direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
-    "Publica desde {browser}, con {desktop} o desde {terminal}. Usa un subdominio gratuito o tu propio dominio.",
-    "Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa un sottodominio gratuito o il tuo dominio."
+  "Publish in {browser}, with the {desktop}, or from {terminal}. Bring your own domain or pick a free one.": [
+    "Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez votre propre domaine ou choisissez un sous-domaine gratuit.",
+    "Veröffentliche dein Projekt direkt {browser}, mit {desktop} oder über {terminal}. Nutze deine eigene Domain oder wähle eine kostenlose Subdomain.",
+    "Publica desde {browser}, con {desktop} o desde {terminal}. Usa tu propio dominio o elige un subdominio gratuito.",
+    "Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa il tuo dominio o scegli un sottodominio gratuito."
   ],
   "your browser": ["votre navigateur", "im Browser", "tu navegador", "browser"],
   "Oncle Bob desktop app": ["l’application de bureau Oncle Bob", "der Desktop-App Oncle Bob", "la aplicación de escritorio Oncle Bob", "l’app desktop Oncle Bob"],

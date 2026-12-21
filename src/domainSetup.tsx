@@ -308,7 +308,7 @@ export function DomainSetup({
         {!available && (
           <Link
             class="domain-manual"
-            href={publishGuide("browser", host, team, "dns")}
+            href={publishGuide(deploy, host, team, "dns")}
           >
             {t("Set up DNS manually")}
           </Link>

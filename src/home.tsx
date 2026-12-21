@@ -2,6 +2,7 @@ import { isOne, locale } from "./i18n";
 import { t, rich } from "./locales/common";
 import { t as publish } from "./locales/publish";
 import { Link } from "preact-router/match";
+import { publishGuide } from "./publish";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { resourceResult, useResource } from "./siteFiles";
@@ -31,12 +32,12 @@ export function Home() {
             <p>{t("Static site hosting, free and simple.")}</p>
             <p>
               {rich(
-                "Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.",
+                "Publish in {browser}, with the {desktop}, or from {terminal}. Bring your own domain or pick a free one.",
                 {
                   browser: (
                     <Link
                       class="launch-secondary"
-                      href="/docs?deploy=browser#publish"
+                      href={publishGuide("browser")}
                     >
                       {t("your browser")}
                     </Link>
@@ -44,16 +45,13 @@ export function Home() {
                   desktop: (
                     <Link
                       class="launch-secondary"
-                      href="/docs?deploy=onclebob#publish"
+                      href={publishGuide("onclebob")}
                     >
                       {t("Oncle Bob desktop app")}
                     </Link>
                   ),
                   terminal: (
-                    <Link
-                      class="launch-secondary"
-                      href="/docs?deploy=cli#publish"
-                    >
+                    <Link class="launch-secondary" href={publishGuide("cli")}>
                       {t("your terminal")}
                     </Link>
                   ),

@@ -253,12 +253,64 @@ try {
   await open(mappedRoot.name, existing.team);
   await checkMapped(mappedRoot);
 
-  await visit("/docs?deploy=cli&team=42");
+  const sections = {
+    dns: "Setup DNS",
+    publish: "Publish",
+    config: "Optional configuration",
+  };
+  type Section = keyof typeof sections;
+  const tab = (section: Section) =>
+    page.getByRole("tab", { name: sections[section], exact: true });
+  const teamPicker = page.locator('input[name="team"]:checked');
+  async function checkSection(section: Section, hash?: string) {
+    await tab(section).and(page.locator('[aria-selected="true"]')).waitFor();
+    assert.equal(await page.getByRole("tab", { selected: true }).count(), 1);
+    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    if (section === "dns") await address.waitFor();
+    assert.equal(await address.isVisible(), section === "dns");
+    assert.equal(await teamPicker.isVisible(), section === "dns");
+    assert.equal(
+      await page.locator(".publish-methods").isVisible(),
+      section === "publish",
+    );
+    assert.equal(
+      await page.locator("#config").isVisible(),
+      section === "config",
+    );
+    if (hash) assert.equal(new URL(page.url()).hash, hash);
+  }
+
+  await visit("/docs");
+  await checkSection("dns");
+  await tab("dns").focus();
+  for (const [key, section] of [
+    ["ArrowRight", "publish"],
+    ["End", "config"],
+    ["ArrowLeft", "publish"],
+    ["Home", "dns"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await checkSection(section, `#${section}`);
+    assert(await tab(section).evaluate((element) => element.matches(":focus")));
+  }
+
+  for (const method of ["zip", "browser", "onclebob", "cli"]) {
+    await visit(`/docs?deploy=${method}#publish`);
+    await checkSection("publish", "#publish");
+    await page.locator(method === "cli" ? "#install" : "#" + method).waitFor();
+  }
+
+  // An explicit section wins over the saved method.
+  await visit("/docs?deploy=cli&team=42#dns");
+  await checkSection("dns", "#dns");
   await address.fill("demo");
   assert.equal(await suggestion("demo.xmit.co").count(), 0);
   await suggestion("demo.xmit.dev").click();
   await available.waitFor();
-  assert.equal(await page.locator("#dns").count(), 0);
+  assert.equal(await page.locator("#dns ul pre").count(), 0);
+  await page.getByText("Free subdomains don’t need any DNS changes.").waitFor();
+  await page.locator("#dns .docs-next").click();
+  await checkSection("publish", "#publish");
   assert.match(
     await page.locator("#upload").innerText(),
     /xmit demo\.xmit\.dev@42/,
@@ -266,6 +318,49 @@ try {
   assert.equal(await registrars.count(), 0);
   assert.deepEqual(lookups, []);
   assert.deepEqual(connections, []);
+
+  // Changing tabs and traversing history must preserve every guide choice.
+  await page.goto("/docs?configTab=redirects&configFormat=json5#config");
+  await checkSection("config");
+  const config = page.locator("#config pre");
+  assert.match(await config.innerText(), /redirects: \[/);
+  await tab("dns").click();
+  await checkSection("dns", "#dns");
+  await address.fill("example.org");
+  await page.locator('input[name="team"][value="7"]').check();
+  await tab("publish").click();
+  await page.getByRole("button", { name: "xmit CLI", exact: true }).click();
+  await page
+    .locator("#install")
+    .getByRole("button", { name: "go", exact: true })
+    .click();
+  await tab("config").click();
+  await checkSection("config", "#config");
+  assert.match(await config.innerText(), /redirects: \[/);
+  await page.goBack();
+  await checkSection("publish", "#publish");
+  assert.match(await page.locator("#upload").innerText(), /xmit example\.org/);
+  await page.goForward();
+  await checkSection("config", "#config");
+  assert.match(await config.innerText(), /redirects: \[/);
+  await tab("publish").click();
+  await page.locator('#install a[href="#upload"]').click();
+  await checkSection("publish", "#upload");
+  const dnsLink = page.locator('#upload a[href$="#dns"]');
+  await dnsLink.click();
+  await checkSection("dns", "#dns");
+  assert.equal(await address.inputValue(), "example.org");
+  assert.equal(await teamPicker.inputValue(), "7");
+  const params = new URL(page.url()).searchParams;
+  for (const [name, value] of Object.entries({
+    domain: "example.org",
+    team: "7",
+    deploy: "cli",
+    install: "go",
+    configTab: "redirects",
+    configFormat: "json5",
+  }))
+    assert.equal(params.get(name), value, name);
 
   // Pasted hostnames follow the same DNS lookup regardless of the parent.
   await visit("/admin/new?team=7");
@@ -372,6 +467,7 @@ try {
     const url = new URL((await manual.getAttribute("href")) ?? "", baseURL);
     assert.equal(url.pathname + url.hash, "/docs#dns");
     assert.equal(url.searchParams.get("domain"), domain);
+    assert.equal(url.searchParams.get("deploy"), "zip");
     assert.equal(url.searchParams.get("team"), "42");
     assert.equal(await page.locator(".domain-available").count(), 0);
   }

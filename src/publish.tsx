@@ -94,7 +94,7 @@ export function publishGuide(
   deploy: DeployMethod,
   domain?: string,
   team?: string,
-  section = "publish",
+  section: "publish" | "dns" = "publish",
 ) {
   const query = new URLSearchParams({ deploy });
   if (domain) query.set("domain", domain);
@@ -259,7 +259,7 @@ export function PublishSite({
             <h2>{t("Deploy from your terminal or CI")}</h2>
             <Link
               class="launch-primary"
-              href={publishGuide("cli", host || domain, teamId, "install")}
+              href={publishGuide("cli", host || domain, teamId)}
             >
               {t("Install and deploy")} →
             </Link>

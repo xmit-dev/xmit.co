@@ -1,15 +1,13 @@
+import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { getDomain } from "tldts";
 import { useDomainSetup } from "./domainSetup";
 import { WildcardSetup } from "./wildcardSetup";
 import { logError } from "./app";
 import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
-import {
-  DomainChecker,
-  useDomainChecker,
-} from "./domainChecker.tsx";
+import { DomainChecker, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { teamLabelText } from "./models.tsx";
@@ -31,15 +29,6 @@ function CopiableCode({ children }: { children: string }) {
   );
 }
 
-const guideSections: Record<string, DeployMethod> = {
-  "#zip": "zip",
-  "#browser": "browser",
-  "#onclebob": "onclebob",
-  "#install": "cli",
-  "#api": "cli",
-  "#upload": "cli",
-};
-
 function getInitialParams(url: string) {
   const params = new URL(url, window.location.origin).searchParams;
   return {
@@ -47,23 +36,103 @@ function getInitialParams(url: string) {
     team: params.get("team") || undefined,
     wildcard: params.get("dns") === "wildcard",
     error: params.get("error"),
-    deploy: getDeployMethod(
-      params.get("deploy") ?? guideSections[location.hash],
-    ),
+    deploy: getDeployMethod(params.get("deploy")),
     install: params.get("install") || "brew",
     configTab: params.get("configTab") || "404",
     configFormat: params.get("configFormat") === "json5" ? "json5" : "toml",
   } as const;
 }
 
-export function Docs({ url }: { url: string }) {
-  return <DocsPage key={url} initial={getInitialParams(url)} />;
+const tabIDs = ["dns", "publish", "config"] as const;
+type DocsTab = (typeof tabIDs)[number];
+
+function isCliAnchor(method: DeployMethod, hash: string) {
+  return method === "cli" && (hash === "#api" || hash === "#upload");
 }
 
-function DocsPage({
+export function Docs({ url }: { url: string }) {
+  const initial = getInitialParams(url);
+  const labels = {
+    dns: t("Setup DNS"),
+    publish: t("Publish"),
+    config: t("Optional configuration"),
+  };
+  const hash = location.hash;
+  const active =
+    hash === "#config"
+      ? "config"
+      : hash === "#publish" || isCliAnchor(initial.deploy, hash)
+        ? "publish"
+        : "dns";
+
+  function selectTab(id: DocsTab) {
+    if (active !== id) route("/docs" + location.search + "#" + id);
+  }
+
+  return (
+    <div class="with-header">
+      <Header />
+      <main className="docs">
+        <h1>
+          <span className="icon">📚</span>
+          {t("Documentation")}
+        </h1>
+
+        <div class="tabs" role="tablist" aria-label={t("Documentation")}>
+          {tabIDs.map((id, index) => (
+            <button
+              key={id}
+              role="tab"
+              id={"tab-" + id}
+              class={active === id ? "active" : ""}
+              aria-controls={id}
+              aria-selected={active === id}
+              tabIndex={active === id ? 0 : -1}
+              onClick={() => selectTab(id)}
+              onKeyDown={(event) => {
+                const keys: Record<string, number> = {
+                  ArrowLeft: (index + tabIDs.length - 1) % tabIDs.length,
+                  ArrowRight: (index + 1) % tabIDs.length,
+                  Home: 0,
+                  End: tabIDs.length - 1,
+                };
+                const next = tabIDs[keys[event.key]];
+                if (!next) return;
+                event.preventDefault();
+                document.getElementById("tab-" + next)?.focus();
+                selectTab(next);
+              }}
+            >
+              {labels[id]}
+            </button>
+          ))}
+        </div>
+        <DocsContent
+          key={url.split("#")[0]}
+          initial={initial}
+          active={active}
+        />
+        <p>
+          {rich("We also publish guides on {blog}.", {
+            blog: (
+              <a href="https://xmit.dev/" target="_blank" rel="noopener">
+                {t("our blog")}
+              </a>
+            ),
+          })}
+        </p>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function DocsContent({
   initial,
+  active,
 }: {
   initial: ReturnType<typeof getInitialParams>;
+  active: DocsTab;
 }) {
   const account = resourceResult(useAccount().account);
   const teams = account.data?.teams || [];
@@ -90,74 +159,53 @@ function DocsPage({
     !!initial.team &&
     initial.team === siteTeam &&
     initial.domain === domainState.trimmedDomain;
-  const pendingFragment = useRef(window.location.hash);
   const isLoading = account.data === undefined && !account.error;
+  const hash = location.hash;
+  const cliAnchor = isCliAnchor(deployMethod, hash);
 
-  // Update URL when state changes
+  // Keep the address and guide choices when sharing or switching tabs.
+  const params = new URLSearchParams();
+  if (domainState.input) {
+    params.set("domain", domainState.input);
+  }
+  if (requestedTeam && siteTeam) {
+    params.set("team", siteTeam);
+  }
+  if (wildcardReturn) {
+    params.set("dns", "wildcard");
+    if (initial.error !== null) params.set("error", initial.error);
+  }
+  if (deployMethod !== "zip") {
+    params.set("deploy", deployMethod);
+  }
+  if (deployMethod === "cli" && installTab !== "brew") {
+    params.set("install", installTab);
+  }
+  if (configTab !== "404") {
+    params.set("configTab", configTab);
+  }
+  if (configFormat !== "toml") {
+    params.set("configFormat", configFormat);
+  }
+  const search = params.toString();
+  const path = search ? "/docs?" + search : "/docs";
   useLayoutEffect(() => {
-    const params = new URLSearchParams();
-    if (domainState.input) {
-      params.set("domain", domainState.input);
-    }
-    if (requestedTeam && siteTeam) {
-      params.set("team", siteTeam);
-    }
-    if (wildcardReturn) {
-      params.set("dns", "wildcard");
-      if (initial.error !== null) params.set("error", initial.error);
-    }
-    if (deployMethod !== "zip") {
-      params.set("deploy", deployMethod);
-    }
-    if (deployMethod === "cli" && installTab !== "brew") {
-      params.set("install", installTab);
-    }
-    if (configTab !== "404") {
-      params.set("configTab", configTab);
-    }
-    if (configFormat !== "toml") {
-      params.set("configFormat", configFormat);
-    }
-    const search = params.toString();
-    const section = guideSections[location.hash];
-    const hash =
-      section && section !== deployMethod ? "#publish" : location.hash;
-    const newUrl = `/docs${search ? `?${search}` : ""}${hash}`;
-    if (window.location.pathname === "/docs") {
-      window.history.replaceState(window.history.state, "", newUrl);
-    }
-  }, [
-    domainState.input,
-    siteTeam,
-    requestedTeam,
-    wildcardReturn,
-    initial.error,
-    deployMethod,
-    installTab,
-    configTab,
-    configFormat,
-  ]);
+    if (
+      location.pathname === "/docs" &&
+      location.pathname + location.search !== path
+    )
+      history.replaceState(history.state, "", path + hash);
+  }, [path, hash]);
 
   useLayoutEffect(() => {
-    const fragment = pendingFragment.current;
-    if (isLoading || !fragment) return;
-    pendingFragment.current = "";
-
-    let id: string;
-    try {
-      id = decodeURIComponent(fragment.slice(1));
-    } catch {
-      return;
+    if (cliAnchor) {
+      if (!isLoading) document.getElementById(hash.slice(1))?.scrollIntoView();
+    } else {
+      document
+        .querySelector('.docs [role="tablist"]')
+        ?.scrollIntoView({ block: "nearest" });
     }
-
-    // The router uses history.pushState, so fragment navigation needs a scroll
-    // after the account-dependent sections have rendered.
-    const frame = requestAnimationFrame(() => {
-      if (window.location.hash === fragment)
-        document.getElementById(id)?.scrollIntoView();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [isLoading]);
+  }, [hash, cliAnchor, isLoading]);
 
   const teamNumber = selectedTeamID ?? "<team-id>";
 
@@ -173,7 +221,10 @@ function DocsPage({
   // A separately delegated subdomain also needs apex records in its own zone.
   const registeredDomain = validDomain ? getDomain(trimmedDomain) : null;
   const checkZone =
-    account.data && !canSkipDNS && registeredDomain && registeredDomain !== trimmedDomain;
+    active === "dns" &&
+    !canSkipDNS &&
+    registeredDomain &&
+    registeredDomain !== trimmedDomain;
   const { data: setup } = useDomainSetup(
     checkZone ? trimmedDomain : "",
     undefined,
@@ -181,9 +232,10 @@ function DocsPage({
   );
   const rootDomain = checkZone ? setup?.zone : registeredDomain;
   const isZoneApex = trimmedDomain === rootDomain;
-  const subdomainName = rootDomain && !isZoneApex
-    ? trimmedDomain.slice(0, -rootDomain.length - 1)
-    : "";
+  const subdomainName =
+    rootDomain && !isZoneApex
+      ? trimmedDomain.slice(0, -rootDomain.length - 1)
+      : "";
   const wwwName = subdomainName ? `www.${subdomainName}` : "www";
 
   // Format xmit command based on domain and team
@@ -196,17 +248,201 @@ function DocsPage({
   if (domainState.input) siteParams.set("domain", domainState.input);
   if (siteTeam) siteParams.set("team", siteTeam);
 
+  const render = {
+    dns: renderDNS,
+    publish: renderPublish,
+    config: renderConfig,
+  };
   return (
-    <div class="with-header">
-      <Header />
-      <main className="docs">
-        <h1>
-          <span className="icon">📚</span>
-          {t("Documentation")}
-        </h1>
-        <div class="publish-guide" id="publish">
+    <>
+      {tabIDs.map((id) => (
+        <div
+          key={id}
+          class="tab-content"
+          role="tabpanel"
+          id={id}
+          aria-labelledby={"tab-" + id}
+          hidden={id !== active}
+          tabIndex={0}
+        >
+          {id === active && render[id]()}
+        </div>
+      ))}
+    </>
+  );
+
+  function renderDNS() {
+    return (
+      <>
+        <div className="section">
+          <h2>
+            <span className="icon">🌐</span>
+            {t("Choose a domain")}
+          </h2>
+          <DomainChecker state={domainState} />
+          {canSkipDNS && validDomain && (
+            <p>{t("Free subdomains don’t need any DNS changes.")}</p>
+          )}
+          {!isLoading && !account.data && !canSkipDNS && (
+            <p>{t("Sign in to get the DNS records for your team.")}</p>
+          )}
+        </div>
+
+        {account.data && (
+          <div className="section">
+            <h2>
+              <span className="icon">👥</span>
+              {t("Choose a team")}
+            </h2>
+            {teamIDs.length > 0 ? (
+              <>
+                {teamIDs.map((teamID: string) => {
+                  const team = teams.find((team) => team.id === teamID);
+                  return (
+                    <p key={teamID}>
+                      <label>
+                        <input
+                          type="radio"
+                          name="team"
+                          value={teamID}
+                          checked={selectedTeamID === teamID}
+                          onChange={() => setSelectedTeamID(teamID)}
+                        />{" "}
+                        {teamLabelText(teamID, team?.name)}
+                      </label>
+                    </p>
+                  );
+                })}
+                <p>
+                  <Link href="/admin">{t("Manage teams")}</Link>.
+                </p>
+              </>
+            ) : (
+              <p>
+                {t("You don’t have any teams yet.")}{" "}
+                <Link href="/admin">{t("Manage teams")}</Link>.
+              </p>
+            )}
+          </div>
+        )}
+        {!canSkipDNS && validDomain && (
+          <div className="section">
+            <h2>
+              <span className="icon">📇</span>
+              {t("Configure DNS")}
+            </h2>
+            {isLoading || (checkZone && !setup) ? (
+              <p>{t("Loading…")}</p>
+            ) : (
+              <>
+                {!rootDomain && (
+                  <p>
+                    {t(
+                      "Enter a domain above to see DNS configuration instructions.",
+                    )}
+                  </p>
+                )}
+                {rootDomain && (
+                  <>
+                    <ul>
+                      {isZoneApex ? (
+                        <li>
+                          {rich(
+                            "For the zone apex, create an {alias} or {aname} record.",
+                            {
+                              alias: <strong>ALIAS</strong>,
+                              aname: <strong>ANAME</strong>,
+                            },
+                          )}
+                          <pre>{`@ ALIAS ${teamNumber}.xmit.co.`}</pre>
+                          {rich(
+                            "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.",
+                            {
+                              cname: <strong>CNAME</strong>,
+                              root: <code>@</code>,
+                              alias: <strong>ALIAS</strong>,
+                            },
+                          )}
+                        </li>
+                      ) : (
+                        <li>
+                          {rich("For the subdomain, create a {cname} record.", {
+                            cname: <strong>CNAME</strong>,
+                          })}
+                          <pre>{`${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
+                        </li>
+                      )}
+                      {!trimmedDomain.startsWith("www.") && (
+                        <li>
+                          {rich(
+                            "For its {www} subdomain, create a {cname} record.",
+                            {
+                              www: <code>www</code>,
+                              cname: <strong>CNAME</strong>,
+                            },
+                          )}
+                          <pre>{`${wwwName} CNAME ${teamNumber}.xmit.co.`}</pre>
+                        </li>
+                      )}
+                      {isZoneApex && (
+                        <li>
+                          {rich(
+                            "Create a {txt} record to establish ownership.",
+                            {
+                              txt: <strong>TXT</strong>,
+                            },
+                          )}
+                          <pre>{`@ TXT "xmit=${teamNumber}"`}</pre>
+                        </li>
+                      )}
+                    </ul>
+                    {!isZoneApex && (
+                      <p>
+                        {t(
+                          "Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.",
+                        )}
+                      </p>
+                    )}
+                    <WildcardSetup
+                      key={`${trimmedDomain}/${selectedTeamID}`}
+                      host={trimmedDomain}
+                      subdomain={subdomainName}
+                      team={selectedTeamID}
+                      canWrite={!!account.data?.canWrite}
+                      deploy={deployMethod}
+                      returning={wildcardReturn}
+                      cancelled={wildcardReturn && initial.error !== null}
+                    />
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {validDomain && (
+          <p>
+            <Link class="docs-next" href={path + "#publish"}>
+              {t("Publish")} →
+            </Link>
+          </p>
+        )}
+      </>
+    );
+  }
+
+  function renderPublish() {
+    return (
+      <>
+        <div class="publish-guide">
           <h2>{publish("Choose how to publish")}</h2>
-          <PublishMethods selected={deployMethod} onSelect={setDeployMethod} />
+          <PublishMethods
+            selected={deployMethod}
+            onSelect={(method) => {
+              if (cliAnchor)
+                history.replaceState(history.state, "", path + "#publish");
+              setDeployMethod(method);
+            }}
+          />
           {siteURL && (
             <p class="publish-address">
               {rich("Site address {address}", {
@@ -487,155 +723,6 @@ function DocsPage({
             </div>
           </div>
         )}
-        {usesSiteForm ? null : isLoading ? (
-          <div className="section">
-            <p>{t("Loading…")}</p>
-          </div>
-        ) : !account.data ? (
-          <div className="section">
-            <p>
-              {t(
-                "Sign in to see your teams and get DNS instructions for your site.",
-              )}
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="section">
-              <h2>
-                <span className="icon">🌐</span>
-                {t("Choose a domain")}
-              </h2>
-              <DomainChecker state={domainState} />
-            </div>
-            <div className="section">
-              <h2>
-                <span className="icon">👥</span>
-                {t("Choose a team")}
-              </h2>
-              {teamIDs.length > 0 ? (
-                <>
-                  {teamIDs.map((teamID: string) => {
-                    const team = teams.find((team) => team.id === teamID);
-                    return (
-                      <p key={teamID}>
-                        <label>
-                          <input
-                            type="radio"
-                            name="team"
-                            value={teamID}
-                            checked={selectedTeamID === teamID}
-                            onChange={() => setSelectedTeamID(teamID)}
-                          />{" "}
-                          {teamLabelText(teamID, team?.name)}
-                        </label>
-                      </p>
-                    );
-                  })}
-                  <p>
-                    <Link href="/admin">{t("Manage teams")}</Link>.
-                  </p>
-                </>
-              ) : (
-                <p>
-                  {t("You don’t have any teams yet.")}{" "}
-                  <Link href="/admin">{t("Manage teams")}</Link>.
-                </p>
-              )}
-            </div>
-          </>
-        )}
-        {!canSkipDNS && validDomain && (
-          <div className="section" id="dns">
-            <h2>
-              <span className="icon">📇</span>
-              {t("Configure DNS")}
-            </h2>
-            {isLoading || (checkZone && !setup) ? (
-              <p>{t("Loading…")}</p>
-            ) : !account.data ? (
-              <p>{t("Sign in to get the DNS records for your team.")}</p>
-            ) : (
-              <>
-                {!rootDomain && (
-                  <p>
-                    {t(
-                      "Enter a domain above to see DNS configuration instructions.",
-                    )}
-                  </p>
-                )}
-                {rootDomain && (
-                  <>
-                    <ul>
-                      {isZoneApex ? (
-                        <li>
-                          {rich(
-                            "For the zone apex, create an {alias} or {aname} record.",
-                            {
-                              alias: <strong>ALIAS</strong>,
-                              aname: <strong>ANAME</strong>,
-                            },
-                          )}
-                          <pre>{`@ ALIAS ${teamNumber}.xmit.co.`}</pre>
-                          {rich(
-                            "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.",
-                            {
-                              cname: <strong>CNAME</strong>,
-                              root: <code>@</code>,
-                              alias: <strong>ALIAS</strong>,
-                            },
-                          )}
-                        </li>
-                      ) : (
-                        <li>
-                          {rich("For the subdomain, create a {cname} record.", {
-                            cname: <strong>CNAME</strong>,
-                          })}
-                          <pre>{`${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
-                        </li>
-                      )}
-                      {!trimmedDomain.startsWith("www.") && (
-                        <li>
-                          {rich(
-                            "For its {www} subdomain, create a {cname} record.",
-                            {
-                              www: <code>www</code>,
-                              cname: <strong>CNAME</strong>,
-                            },
-                          )}
-                          <pre>{`${wwwName} CNAME ${teamNumber}.xmit.co.`}</pre>
-                        </li>
-                      )}
-                      {isZoneApex && (
-                        <li>
-                          {rich("Create a {txt} record to establish ownership.", {
-                            txt: <strong>TXT</strong>,
-                          })}
-                          <pre>{`@ TXT "xmit=${teamNumber}"`}</pre>
-                        </li>
-                      )}
-                    </ul>
-                    {!isZoneApex && (
-                      <p>
-                        {t("Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.")}
-                      </p>
-                    )}
-                    <WildcardSetup
-                      key={`${trimmedDomain}/${selectedTeamID}`}
-                      host={trimmedDomain}
-                      subdomain={subdomainName}
-                      team={selectedTeamID}
-                      canWrite={account.data.canWrite}
-                      deploy={deployMethod}
-                      returning={wildcardReturn}
-                      cancelled={wildcardReturn && initial.error !== null}
-                    />
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        )}
         {deployMethod === "cli" && !isLoading && (
           <>
             <div className="section" id="api">
@@ -697,7 +784,7 @@ function DocsPage({
                 {validDomain && !canSkipDNS
                   ? rich("You’ve already {key} and {dns}.", {
                       key: <a href="#api">{t("provisioned an API key")}</a>,
-                      dns: <a href="#dns">{t("configured DNS")}</a>,
+                      dns: <a href={path + "#dns"}>{t("configured DNS")}</a>,
                     })
                   : rich("You’ve already {key}.", {
                       key: <a href="#api">{t("provisioned an API key")}</a>,
@@ -727,129 +814,131 @@ function DocsPage({
             </div>
           </>
         )}
-        <div className="section" id="config">
-          <h2>
-            <span className="icon">⚙️</span>
-            {t("Optional configuration")}
-          </h2>
-          <p>
-            {t("Choose your preferred configuration format.")}{" "}
-            <button
-              className={configFormat === "toml" ? "active" : ""}
-              onClick={() => setConfigFormat("toml")}
-            >
-              TOML
-            </button>
-            <button
-              className={configFormat === "json5" ? "active" : ""}
-              onClick={() => setConfigFormat("json5")}
-            >
-              JSON5
-            </button>
-          </p>
+      </>
+    );
+  }
+
+  function renderConfig() {
+    return (
+      <div className="section">
+        <p>
+          {t("Choose your preferred configuration format.")}{" "}
+          <button
+            className={configFormat === "toml" ? "active" : ""}
+            onClick={() => setConfigFormat("toml")}
+          >
+            TOML
+          </button>
+          <button
+            className={configFormat === "json5" ? "active" : ""}
+            onClick={() => setConfigFormat("json5")}
+          >
+            JSON5
+          </button>
+        </p>
+        <p>
+          {rich(
+            "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).",
+            {
+              file: (
+                <code>
+                  {configFormat === "toml" ? "xmit.toml" : "xmit.json"}
+                </code>
+              ),
+              public: <code>public</code>,
+            },
+          )}
+        </p>
+        {configFormat === "json5" ? (
           <p>
             {rich(
-              "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).",
+              "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.",
               {
-                file: (
-                  <code>
-                    {configFormat === "toml" ? "xmit.toml" : "xmit.json"}
-                  </code>
+                format: (
+                  <a href="https://json5.org/" target="_blank">
+                    JSON5
+                  </a>
                 ),
-                public: <code>public</code>,
               },
             )}
           </p>
-          {configFormat === "json5" ? (
-            <p>
-              {rich(
-                "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.",
-                {
-                  format: (
-                    <a href="https://json5.org/" target="_blank">
-                      JSON5
-                    </a>
-                  ),
-                },
-              )}
-            </p>
-          ) : (
-            <p>
-              <a href="https://toml.io/" target="_blank">
-                {t("Learn more about TOML syntax")}
-              </a>
-              .
-            </p>
+        ) : (
+          <p>
+            <a href="https://toml.io/" target="_blank">
+              {t("Learn more about TOML syntax")}
+            </a>
+            .
+          </p>
+        )}
+        <div className="tabs">
+          <button
+            className={configTab === "404" ? "active" : ""}
+            onClick={() => setConfigTab("404")}
+          >
+            {t("Custom 404")}
+          </button>
+          <button
+            className={configTab === "headers" ? "active" : ""}
+            onClick={() => setConfigTab("headers")}
+          >
+            {t("Custom headers")}
+          </button>
+          <button
+            className={configTab === "redirects" ? "active" : ""}
+            onClick={() => setConfigTab("redirects")}
+          >
+            {t("Redirects")}
+          </button>
+          <button
+            className={configTab === "spa" ? "active" : ""}
+            onClick={() => setConfigTab("spa")}
+          >
+            SPA
+          </button>
+          <button
+            className={configTab === "form2mail" ? "active" : ""}
+            onClick={() => setConfigTab("form2mail")}
+          >
+            Form2Mail
+          </button>
+          <button
+            className={configTab === "indieauth" ? "active" : ""}
+            onClick={() => setConfigTab("indieauth")}
+          >
+            IndieAuth
+          </button>
+        </div>
+        <div className="tab-content">
+          {configTab === "spa" && (
+            <>
+              <p>
+                {t(
+                  "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.",
+                )}
+              </p>
+              <pre>
+                {configFormat === "toml"
+                  ? 'fallback = "index.html"'
+                  : "{ fallback: 'index.html' }"}
+              </pre>
+            </>
           )}
-          <div className="tabs">
-            <button
-              className={configTab === "404" ? "active" : ""}
-              onClick={() => setConfigTab("404")}
-            >
-              {t("Custom 404")}
-            </button>
-            <button
-              className={configTab === "headers" ? "active" : ""}
-              onClick={() => setConfigTab("headers")}
-            >
-              {t("Custom headers")}
-            </button>
-            <button
-              className={configTab === "redirects" ? "active" : ""}
-              onClick={() => setConfigTab("redirects")}
-            >
-              {t("Redirects")}
-            </button>
-            <button
-              className={configTab === "spa" ? "active" : ""}
-              onClick={() => setConfigTab("spa")}
-            >
-              SPA
-            </button>
-            <button
-              className={configTab === "form2mail" ? "active" : ""}
-              onClick={() => setConfigTab("form2mail")}
-            >
-              Form2Mail
-            </button>
-            <button
-              className={configTab === "indieauth" ? "active" : ""}
-              onClick={() => setConfigTab("indieauth")}
-            >
-              IndieAuth
-            </button>
-          </div>
-          <div className="tab-content">
-            {configTab === "spa" && (
-              <>
-                <p>
-                  {t(
-                    "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.",
-                  )}
-                </p>
-                <pre>
-                  {configFormat === "toml"
-                    ? 'fallback = "index.html"'
-                    : "{ fallback: 'index.html' }"}
-                </pre>
-              </>
-            )}
-            {configTab === "404" && (
-              <>
-                <p>{t("Example configuration")}</p>
-                <pre>
-                  {configFormat === "toml"
-                    ? '404 = "404.html"'
-                    : "{ '404': '404.html' }"}
-                </pre>
-              </>
-            )}
-            {configTab === "headers" && (
-              <>
-                <p>{t("Example configuration")}</p>
-                <pre>
-                  {configFormat === "toml"
-                    ? `[[headers]] # ${t("cache assets for a year")}
+          {configTab === "404" && (
+            <>
+              <p>{t("Example configuration")}</p>
+              <pre>
+                {configFormat === "toml"
+                  ? '404 = "404.html"'
+                  : "{ '404': '404.html' }"}
+              </pre>
+            </>
+          )}
+          {configTab === "headers" && (
+            <>
+              <p>{t("Example configuration")}</p>
+              <pre>
+                {configFormat === "toml"
+                  ? `[[headers]] # ${t("cache assets for a year")}
 name = "cache-control"
 value = "public, max-age=31536000"
 on = "^/assets/"
@@ -860,7 +949,7 @@ value = "*"
 
 [[headers]] # ${t("unset referrer-policy")}
 name = "referrer-policy"`
-                    : `{
+                  : `{
   headers: [
     // ${t("cache assets for a year")}
     { name: 'cache-control', value: 'public, max-age=31536000', on: '^/assets/' },
@@ -870,132 +959,121 @@ name = "referrer-policy"`
     { name: 'referrer-policy' },
   ],
 }`}
-                </pre>
-              </>
-            )}
-            {configTab === "redirects" && (
-              <>
-                <p>{t("Example configuration")}</p>
-                <pre>
-                  {configFormat === "toml"
-                    ? '[[redirects]]\nfrom = "^/login$"\nto = "https://login.acme.com"\n\n[[redirects]]\nfrom = "^/new/(.*)"\nto = "/$1"\npermanent = true'
-                    : `{
+              </pre>
+            </>
+          )}
+          {configTab === "redirects" && (
+            <>
+              <p>{t("Example configuration")}</p>
+              <pre>
+                {configFormat === "toml"
+                  ? '[[redirects]]\nfrom = "^/login$"\nto = "https://login.acme.com"\n\n[[redirects]]\nfrom = "^/new/(.*)"\nto = "/$1"\npermanent = true'
+                  : `{
   redirects: [
     { from: '^/login$', to: 'https://login.acme.com' },
     { from: '^/new/(.*)', to: '/$1', permanent: true },
   ],
 }`}
-                </pre>
-                <p>
-                  {rich(
-                    "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.",
-                    {
-                      from: <code>/new/page?foo=bar</code>,
-                      to: <code>/page?foo=bar</code>,
-                    },
-                  )}
-                </p>
-              </>
-            )}
-            {configTab === "form2mail" && (
-              <>
-                <p>
-                  {t("Receive form submissions by email without backend code.")}
-                </p>
-                <pre>
-                  {configFormat === "toml"
-                    ? '[[forms]]\nfrom = "/contact"\nto = "you@example.com"\nthen = "/thank-you"'
-                    : `{
+              </pre>
+              <p>
+                {rich(
+                  "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.",
+                  {
+                    from: <code>/new/page?foo=bar</code>,
+                    to: <code>/page?foo=bar</code>,
+                  },
+                )}
+              </p>
+            </>
+          )}
+          {configTab === "form2mail" && (
+            <>
+              <p>
+                {t("Receive form submissions by email without backend code.")}
+              </p>
+              <pre>
+                {configFormat === "toml"
+                  ? '[[forms]]\nfrom = "/contact"\nto = "you@example.com"\nthen = "/thank-you"'
+                  : `{
   forms: [
     { from: '/contact', to: 'you@example.com', then: '/thank-you' },
   ],
 }`}
-                </pre>
-                <p>
-                  <a
-                    href="https://nothing.pcarrier.com/posts/form2mail/"
-                    target="_blank"
-                  >
-                    {t("Learn how to configure and use Form2Mail")}
-                  </a>
-                  .
-                </p>
-              </>
-            )}
-            {configTab === "indieauth" && (
-              <>
-                <p>
-                  {rich(
-                    "Your site is an {indieAuth} identity by default. Members of its team can sign in to IndieAuth clients with the site’s URL and approve sign-ins with their xmit passkey. This section supplies data for the {profile} and {email} scopes. All fields are optional.",
-                    {
-                      indieAuth: (
-                        <a
-                          href="https://indieauth.spec.indieweb.org/"
-                          target="_blank"
-                        >
-                          IndieAuth
-                        </a>
-                      ),
-                      profile: <code>profile</code>,
-                      email: <code>email</code>,
-                    },
-                  )}
-                </p>
-                <pre>
-                  {configFormat === "toml"
-                    ? '[indieauth]\nname = "Alice"\nphoto = "https://example.com/me.jpg"\nemail = "alice@example.com"'
-                    : `{
+              </pre>
+              <p>
+                <a
+                  href="https://nothing.pcarrier.com/posts/form2mail/"
+                  target="_blank"
+                >
+                  {t("Learn how to configure and use Form2Mail")}
+                </a>
+                .
+              </p>
+            </>
+          )}
+          {configTab === "indieauth" && (
+            <>
+              <p>
+                {rich(
+                  "Your site is an {indieAuth} identity by default. Members of its team can sign in to IndieAuth clients with the site’s URL and approve sign-ins with their xmit passkey. This section supplies data for the {profile} and {email} scopes. All fields are optional.",
+                  {
+                    indieAuth: (
+                      <a
+                        href="https://indieauth.spec.indieweb.org/"
+                        target="_blank"
+                      >
+                        IndieAuth
+                      </a>
+                    ),
+                    profile: <code>profile</code>,
+                    email: <code>email</code>,
+                  },
+                )}
+              </p>
+              <pre>
+                {configFormat === "toml"
+                  ? '[indieauth]\nname = "Alice"\nphoto = "https://example.com/me.jpg"\nemail = "alice@example.com"'
+                  : `{
   indieauth: {
     name: 'Alice',
     photo: 'https://example.com/me.jpg',
     email: 'alice@example.com',
   },
 }`}
-                </pre>
-                <p>
-                  {t(
-                    "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.",
-                  )}
-                </p>
-                <pre>
-                  {configFormat === "toml"
-                    ? "[indieauth]\ndisable = true"
-                    : `{ indieauth: { disable: true } }`}
-                </pre>
-                <p>
-                  {rich(
-                    "You can then advertise another IndieAuth provider with a custom {header} header or a {element} element in your HTML. Learn more in the {announcement}.",
-                    {
-                      header: <code>link</code>,
-                      element: (
-                        <code>&lt;link rel="authorization_endpoint"&gt;</code>
-                      ),
-                      announcement: (
-                        <a
-                          href="https://xmit.dev/posts/indieauth/"
-                          target="_blank"
-                        >
-                          {t("IndieAuth announcement")}
-                        </a>
-                      ),
-                    },
-                  )}
-                </p>
-              </>
-            )}
-          </div>
+              </pre>
+              <p>
+                {t(
+                  "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.",
+                )}
+              </p>
+              <pre>
+                {configFormat === "toml"
+                  ? "[indieauth]\ndisable = true"
+                  : `{ indieauth: { disable: true } }`}
+              </pre>
+              <p>
+                {rich(
+                  "You can then advertise another IndieAuth provider with a custom {header} header or a {element} element in your HTML. Learn more in the {announcement}.",
+                  {
+                    header: <code>link</code>,
+                    element: (
+                      <code>&lt;link rel="authorization_endpoint"&gt;</code>
+                    ),
+                    announcement: (
+                      <a
+                        href="https://xmit.dev/posts/indieauth/"
+                        target="_blank"
+                      >
+                        {t("IndieAuth announcement")}
+                      </a>
+                    ),
+                  },
+                )}
+              </p>
+            </>
+          )}
         </div>
-        <p>
-          {rich("We also publish guides on {blog}.", {
-            blog: (
-              <a href="https://xmit.dev/" target="_blank" rel="noopener">
-                {t("our blog")}
-              </a>
-            ),
-          })}
-        </p>
-      </main>
-      <Footer />
-    </div>
-  );
+      </div>
+    );
+  }
 }
