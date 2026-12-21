@@ -1083,7 +1083,8 @@ span.icon {
   color: #aaa;
   font-size: 0.85rem;
 }
-.ticket-info { grid-column: 1; overflow-wrap: anywhere; }
+.ticket-info { grid-column: 1; }
+.ticket-info, .ticket-meta { overflow-wrap: anywhere; }
 .ticket-row time { grid-column: 2; grid-row: 1 / 3; }
 .support-composer {
   display: grid;
@@ -1120,6 +1121,9 @@ span.icon {
 }
 .message-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+  overflow-wrap: anywhere;
   justify-content: space-between;
   margin-bottom: 0.5em;
   font-size: 0.85em;

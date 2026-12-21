@@ -3,6 +3,7 @@ import { t, rich } from "./locales/admin";
 import { isOne, locale } from "./i18n";
 import { useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
+import { teamLabelText } from "./models";
 import { Layout, useAccount } from "./nativeAdmin";
 import { useResource, resourceResult } from "./siteFiles";
 import { request } from "./siteFilesApi";
@@ -10,6 +11,7 @@ import { request } from "./siteFilesApi";
 interface Ticket {
   id: string;
   team: string;
+  teamName?: string;
   title: string;
   status: number;
   updated: number;
@@ -18,6 +20,7 @@ interface Ticket {
 interface Message {
   id: string;
   author: string;
+  authorName?: string;
   at: number;
   support: boolean;
   content: string;
@@ -73,7 +76,8 @@ function TicketList({
                 const updated = new Date(ticket.updated * 1000);
                 const teamName =
                   desk &&
-                  (teams.find((t) => t.id === ticket.team)?.name ||
+                  (ticket.teamName ||
+                    teams.find((t) => t.id === ticket.team)?.name ||
                     t("Team #{id}", { id: ticket.team }));
                 return (
                   <li key={ticket.id}>
@@ -199,8 +203,11 @@ function Conversation({
         <>
           <h2>{current.title}</h2>
           <p class="ticket-meta">
-            #{id} · {t("Team #{id}", { id: current.team })} ·{" "}
-            {states[current.status]}
+            #{id} ·{" "}
+            {desk && current.teamName
+              ? teamLabelText(current.team, current.teamName)
+              : t("Team #{id}", { id: current.team })}{" "}
+            · {states[current.status]}
           </p>
           <div class="messages">
             {messages?.data?.map((m) => (
@@ -211,6 +218,12 @@ function Conversation({
                 <div class="message-header">
                   <strong>
                     {m.support ? t("Support") : t("Team member")} #{m.author}
+                    {desk && m.authorName && (
+                      <>
+                        {" "}
+                        · <bdi>{m.authorName}</bdi>
+                      </>
+                    )}
                   </strong>{" "}
                   <time>
                     {new Date(m.at * 1000).toLocaleString(locale.value)}

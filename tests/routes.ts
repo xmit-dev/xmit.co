@@ -40,6 +40,7 @@ assert.deepEqual(
 );
 
 const testURLs: Record<string, string> = {
+  "/helpdesk/:id": "/helpdesk/3",
   "/indieauth":
     "/indieauth?client_id=https://app.example/&redirect_uri=https://app.example/return&scope=profile",
   "/analytics": "/analytics?view=table&groupBy=type",
@@ -60,6 +61,22 @@ const ticket = {
   updated: 1700000000,
   messageCount: 0,
   status: 0,
+};
+// Support agents can read tickets from teams they don't belong to.
+const deskTicket = {
+  ...ticket,
+  id: "3",
+  team: "4",
+  teamName: "Team B",
+  messageCount: 2,
+};
+const reply = {
+  id: "1",
+  author: "5",
+  authorName: "Alex",
+  support: false,
+  at: ticket.updated,
+  content: "Hello",
 };
 const api: Record<string, unknown> = {
   "/domain-count": { count: 12345 },
@@ -82,9 +99,14 @@ const api: Record<string, unknown> = {
   "/teams/1/tickets": {
     tickets: [ticket, { ...ticket, id: "2", status: 2, messageCount: 1 }],
   },
-  "/helpdesk": { tickets: [ticket] },
-  "/tickets/1": ticket,
-  "/tickets/1/messages": [],
+  "/helpdesk": { tickets: [deskTicket] },
+  "/tickets/1": { ...ticket, teamName: team.name, messageCount: 1 },
+  "/tickets/1/messages": [reply],
+  "/tickets/3": deskTicket,
+  "/tickets/3/messages": [
+    reply,
+    { ...reply, id: "2", author: "6", authorName: undefined, support: true },
+  ],
   "/analytics/sites": [{ id: 1, name: site.name }],
   "/account/analytics/views": new Map(),
   // CBOR group keys, buckets (timestamp, group indices, count) and string table.
@@ -255,6 +277,38 @@ try {
             language === "fr" ? "{count} message" : "{count} messages";
           assert(counts[0].endsWith(admin(zero, { count: 0 })));
           assert(counts[1].endsWith(admin("{count} message", { count: 1 })));
+        }
+        if (path === "/support/1") {
+          assert.equal(
+            await main.locator(".message-header strong").textContent(),
+            `${admin("Team member")} #5`,
+          );
+          assert(
+            !(await main.locator(".ticket-meta").innerText()).includes(
+              team.name,
+            ),
+          );
+        }
+        if (path === "/helpdesk") {
+          assert(
+            (await main.locator(".ticket-info").innerText()).includes(
+              deskTicket.teamName,
+            ),
+          );
+        }
+        if (path === testURLs["/helpdesk/:id"]) {
+          const label = admin("Team #{id}: {name}", {
+            id: deskTicket.team,
+            name: deskTicket.teamName,
+          });
+          assert(
+            (await main.locator(".ticket-meta").textContent())!.includes(label),
+          );
+          await main.getByText(reply.authorName, { exact: true }).waitFor();
+          assert.deepEqual(
+            await main.locator(".message-header strong").allTextContents(),
+            [`${admin("Team member")} #5 · Alex`, `${admin("Support")} #6`],
+          );
         }
         if (path === "/admin/new") {
           await main
