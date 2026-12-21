@@ -269,6 +269,21 @@ try {
           const target = main.getByText("1.xmit.co.", { exact: true });
           await target.waitFor();
           assert(!(await main.innerText()).includes("1.xmit.co.."));
+          const guide = main.getByRole("link", {
+            name: admin("DNS setup guide"),
+          });
+          assert.equal(
+            await guide.getAttribute("href"),
+            "/docs?deploy=zip&team=1#dns",
+          );
+          const hostname = main.getByLabel(admin("Hostname"));
+          await hostname.fill(" Blog.Example.com ");
+          assert.equal(
+            await guide.getAttribute("href"),
+            "/docs?deploy=zip&domain=blog.example.com&team=1#dns",
+          );
+          await hostname.fill("demo.xmit.dev");
+          assert.equal(await guide.count(), 0);
         }
         if (path === "/admin/site/1/publish") {
           const details = main.locator(".publish-zip details");

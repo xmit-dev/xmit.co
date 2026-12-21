@@ -6,6 +6,7 @@ import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useRef, useState } from "preact/hooks";
 import { Sites, ApiKeys, Layout, TeamLinks } from "./nativeAdmin.tsx";
+import { publishGuide } from "./publish";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, getSiteDomains, request } from "./siteFilesApi.ts";
 import { SiteHistory } from "./siteHistory.tsx";
@@ -386,6 +387,7 @@ function DomainSettings({
 }) {
   const [revision, setRevision] = useState(0);
   const [name, setName] = useState("");
+  const host = name.trim().toLowerCase();
   const { run, busy, error } = useAction();
   const endpoint = `/api/web/sites/${encodeURIComponent(id)}/domains`;
   const list = useResource(JSON.stringify([id, revision]), (signal) =>
@@ -480,15 +482,18 @@ function DomainSettings({
       )}
       {canWrite && (
         <>
-          {!isFreeSubdomain(name.trim().toLowerCase()) && (
+          {!isFreeSubdomain(host) && (
             <p>
               {rich(
-                "For a subdomain, create a CNAME pointing to {target} with the proxy disabled. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
+                "For a subdomain, use {target} as the CNAME target. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
                 {
                   target: <code>{team}.xmit.co.</code>,
                   record: <code>@ TXT "xmit={team}"</code>,
                 },
-              )}
+              )}{" "}
+              <Link href={publishGuide("zip", host, team, "dns")}>
+                {t("DNS setup guide")}
+              </Link>
             </p>
           )}
           <form onSubmit={map}>

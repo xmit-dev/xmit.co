@@ -125,12 +125,13 @@ export const { t, rich } = defineMessages({
     "No se pudo contactar con xmit al comprobar el certificado desde Internet. Configura este host para que envíe a xmit por HTTP las solicitudes a la ruta {path}.",
     "Durante la verifica pubblica del certificato non è stato possibile raggiungere xmit. Per questo nome host, inoltra le richieste per {path} a xmit tramite HTTP."
   ],
-  "For a subdomain, create a CNAME pointing to {target} with the proxy disabled. For a root domain, point an ALIAS or ANAME to the same target and add {record}.": [
-    "Pour un sous-domaine, créez un enregistrement CNAME qui pointe vers {target} et choisissez le mode « DNS uniquement ». À la racine du domaine, faites pointer un ALIAS ou un ANAME vers la même cible et ajoutez {record}.",
-    "Richte für eine Subdomain einen CNAME-Eintrag im Modus „Nur DNS“ ein, der auf {target} verweist. Verwende für die Stammdomain einen ALIAS- oder ANAME-Eintrag mit demselben Ziel und füge {record} hinzu.",
-    "Para un subdominio, crea un registro CNAME que apunte a {target} y selecciona el modo «Solo DNS». Para un dominio raíz, crea un registro ALIAS o ANAME que apunte al mismo destino y añade {record}.",
-    "Per un sottodominio, crea un record CNAME che punti a {target} e scegli la modalità «Solo DNS». Per un dominio radice, crea un record ALIAS o ANAME che punti alla stessa destinazione e aggiungi {record}."
+  "For a subdomain, use {target} as the CNAME target. For a root domain, point an ALIAS or ANAME to the same target and add {record}.": [
+    "Pour un sous-domaine, utilisez {target} comme cible du CNAME. À la racine du domaine, faites pointer un ALIAS ou un ANAME vers la même cible et ajoutez {record}.",
+    "Verwende für eine Subdomain {target} als Ziel des CNAME-Eintrags. Verwende für die Stammdomain einen ALIAS- oder ANAME-Eintrag mit demselben Ziel und füge {record} hinzu.",
+    "Para un subdominio, usa {target} como destino del registro CNAME. Para un dominio raíz, crea un registro ALIAS o ANAME que apunte al mismo destino y añade {record}.",
+    "Per un sottodominio, usa {target} come destinazione del record CNAME. Per un dominio radice, crea un record ALIAS o ANAME che punti alla stessa destinazione e aggiungi {record}."
   ],
+  "DNS setup guide": ["Guide de configuration DNS", "Anleitung zur DNS-Einrichtung", "Guía de configuración de DNS", "Guida alla configurazione DNS"],
   "Hostname": ["Nom d’hôte", "Hostname", "Nombre de host", "Nome host"],
   "Map domain": ["Associer le domaine", "Domain zuordnen", "Vincular dominio", "Associa dominio"],
   "Transfer site": ["Transférer le site", "Website übertragen", "Transferir sitio", "Trasferisci sito"],
