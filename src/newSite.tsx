@@ -1,26 +1,91 @@
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { PasskeyActions, useAccount } from "./account";
-import { DomainChecker, useDomainChecker } from "./domainChecker";
+import {
+  DomainChecker,
+  freeDomainSuffixes,
+  useDomainChecker,
+} from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { publishGuide } from "./publish";
-import { resourceResult } from "./siteFiles";
+import { resourceResult, useResource } from "./resource";
 import { request } from "./siteFilesApi";
 
-export function NewSite({ team, domain }: { team?: string; domain?: string }) {
+interface AccountDomain {
+  name: string;
+  team: string;
+  site: string;
+}
+
+export function NewSite({ url }: { url: string }) {
+  return (
+    <SiteForm key={url} initial={new URL(url, location.origin).searchParams} />
+  );
+}
+
+function SiteForm({ initial }: { initial: URLSearchParams }) {
   const { account, authorize, busy, message } = useAccount();
   const { data: user, error: accountError } = resourceResult(account);
-  const address = useDomainChecker(domain, !!user);
-  const [requestedTeam, setRequestedTeam] = useState(team);
-  const [teamName, setTeamName] = useState("");
-  const [addingTeam, setAddingTeam] = useState(false);
+  const address = useDomainChecker(
+    initial.get("domain") ?? "",
+    !!user,
+    initial,
+  );
+  const [requestedTeam, setRequestedTeam] = useState(initial.get("team"));
+  const [teamName, setTeamName] = useState(initial.get("newTeam") ?? "");
+  const [addingTeam, setAddingTeam] = useState(initial.has("newTeam"));
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const teams = user?.teams ?? [];
-  const selected = teams.find(({ id }) => id === requestedTeam) ?? teams[0];
+  const domainList = useResource(
+    user ? JSON.stringify([user.name, teams]) : undefined,
+    async (signal): Promise<AccountDomain[]> =>
+      (await request("/api/web/account/domains", { signal })).json(),
+  );
+  const { data: domains } = resourceResult(domainList);
+  const existing = address.domainStatus === "AlreadyPresent";
+  const match = existing
+    ? domains?.find((d) => d.name === address.trimmedDomain)
+    : undefined;
+  const selected =
+    teams.find(({ id }) => id === (match?.team ?? requestedTeam)) ?? teams[0];
   const showTeamForm = addingTeam || !teams.length;
+
+  useLayoutEffect(() => {
+    if (location.pathname !== "/admin/new") return;
+    const url = new URL(location.href);
+    const set = (key: string, value?: string | null) => {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    };
+    const custom = address.domainMode === "custom";
+    set("domain", address.effectiveDomain);
+    set("mode", custom ? "custom" : undefined);
+    set("free", custom ? address.presetDomain : undefined);
+    set("custom", custom ? undefined : address.domain);
+    set(
+      "suffix",
+      !address.presetDomain && address.suffix !== freeDomainSuffixes[0]
+        ? address.suffix
+        : undefined,
+    );
+    set("team", match?.team ?? requestedTeam);
+    if (addingTeam || teamName) url.searchParams.set("newTeam", teamName);
+    else url.searchParams.delete("newTeam");
+    if (url.href !== location.href)
+      history.replaceState(history.state, "", url);
+  }, [
+    address.domainMode,
+    address.domain,
+    address.presetDomain,
+    address.suffix,
+    match?.team,
+    requestedTeam,
+    addingTeam,
+    teamName,
+  ]);
 
   async function createTeam(event: SubmitEvent) {
     event.preventDefault();
@@ -48,13 +113,22 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
     !!address.trimmedDomain &&
     address.domainValidation.valid &&
     !address.checkingDomain &&
+    (!existing || !!domainList) &&
     address.domainStatus !== "Taken";
-
-  const existing = address.domainStatus === "AlreadyPresent";
 
   async function submitSite(event: SubmitEvent) {
     event.preventDefault();
     if (!canOpen || !selected) return;
+    const query = new URLSearchParams({
+      domain: address.trimmedDomain,
+      team: selected.id,
+    });
+    const publish = (id: string) =>
+      route(`/admin/site/${encodeURIComponent(id)}/publish?${query}`);
+    if (match) {
+      publish(match.site);
+      return;
+    }
     setOpening(true);
     setError("");
     try {
@@ -66,17 +140,8 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
           body: JSON.stringify({ domain: address.trimmedDomain }),
         },
       );
-      const site: { id: string; name: string } = await response.json();
-      const path = `/admin/site/${encodeURIComponent(site.id)}`;
-      if (existing && response.status === 200) {
-        route(`${path}/files`);
-      } else {
-        const query = new URLSearchParams({
-          domain: site.name,
-          team: selected.id,
-        });
-        route(`${path}/publish?${query}`);
-      }
+      const site: { id: string } = await response.json();
+      publish(site.id);
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -90,24 +155,18 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
       <main class="new-site">
         <h1>Publish a site</h1>
         <p>
-          Choose an address, then publish in your browser, with{" "}
-          <Link
-            href={publishGuide("onclebob", address.trimmedDomain, selected?.id)}
-          >
-            Oncle Bob
-          </Link>
-          , or with the{" "}
-          <Link href={publishGuide("cli", address.trimmedDomain, selected?.id)}>
-            xmit CLI
-          </Link>
-          .
+          Enter a new address or choose one from your account. Next, pick a ZIP
+          upload, the browser editor, Oncle Bob or the xmit CLI.
         </p>
 
         <section aria-labelledby="site-address">
           <h2 id="site-address">Site address</h2>
           <form onSubmit={submitSite}>
-            <DomainChecker state={address} />
-            {address.domainMode === "custom" && (
+            <DomainChecker
+              state={address}
+              suggestions={domains?.map((d) => d.name)}
+            />
+            {address.domainMode === "custom" && !existing && (
               <p>
                 <Link
                   href={publishGuide(
@@ -127,7 +186,7 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
                 Team
                 <select
                   value={selected?.id}
-                  disabled={opening}
+                  disabled={opening || !!match}
                   onChange={(event) =>
                     setRequestedTeam(event.currentTarget.value)
                   }
@@ -151,8 +210,8 @@ export function NewSite({ team, domain }: { team?: string; domain?: string }) {
               <button class="launch-primary" type="submit" disabled={!canOpen}>
                 {existing
                   ? opening
-                    ? "Opening editor…"
-                    : "Open editor"
+                    ? "Opening…"
+                    : "Choose how to publish"
                   : opening
                     ? "Creating site…"
                     : "Create site"}

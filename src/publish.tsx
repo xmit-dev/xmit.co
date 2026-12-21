@@ -78,17 +78,28 @@ export function PublishSite({
   id,
   domain,
   team,
+  deploy,
 }: {
   id: string;
   domain?: string;
   team?: string;
+  deploy?: string;
 }) {
   const { data: user } = resourceResult(useAccount().account);
   const site = `/admin/site/${encodeURIComponent(id)}`;
   const accessKey = user
     ? JSON.stringify([id, user.name, user.teams])
     : undefined;
-  const [method, select] = useState<"zip" | DeployMethod>("zip");
+  const [method, select] = useState<"zip" | DeployMethod>(
+    () => publishMethods.find(({ id }) => id === deploy)?.id ?? "zip",
+  );
+  function chooseMethod(next: "zip" | DeployMethod) {
+    select(next);
+    const url = new URL(location.href);
+    if (next === "zip") url.searchParams.delete("deploy");
+    else url.searchParams.set("deploy", next);
+    history.replaceState(history.state, "", url);
+  }
   const [uploading, setUploading] = useState(false);
   // Keep the exact upload on refresh, but start fresh on a new visit.
   const [saved, setSaved] = useState<ZipDraft | undefined>(
@@ -118,6 +129,7 @@ export function PublishSite({
   const teamName = user?.teams.find((entry) => entry.id === teamId)?.name;
   // A site's display name can be changed independently of its domain.
   const host =
+    domains?.find(({ name }) => name === domain)?.name ||
     domains?.find(({ name }) => name === settings?.name)?.name ||
     domains?.[0]?.name;
   const address = host || settings?.name || domain;
@@ -152,7 +164,7 @@ export function PublishSite({
                 type="button"
                 aria-pressed={method === choice.id}
                 disabled={uploading}
-                onClick={() => select(choice.id)}
+                onClick={() => chooseMethod(choice.id)}
               >
                 <span class="publish-level">{choice.level}</span>
                 <strong>{choice.name}</strong>
@@ -169,7 +181,7 @@ export function PublishSite({
             changeDraft={changeDraft}
             onUploading={setUploading}
             canLaunch={user === null || error ? false : settings?.canWrite}
-            liveHost={liveDomain(domains, settings?.name)?.name}
+            liveHost={liveDomain(domains, host)?.name}
           />
         )}
         {method === "browser" && (

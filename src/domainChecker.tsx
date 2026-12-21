@@ -38,7 +38,7 @@ export const freeDomainSuffixes = location.hostname.endsWith(".localhost")
   : [".xmit.dev", ".madethis.site"];
 
 function presetLabel(domain: string) {
-  const suffix = freeDomainSuffixes.find(s => domain.endsWith(s));
+  const suffix = freeDomainSuffixes.find(s => domain.toLowerCase().endsWith(s));
   return suffix ? domain.slice(0, -suffix.length) : domain;
 }
 
@@ -84,17 +84,23 @@ export interface DomainCheckerState {
   checkingDomain: boolean;
 }
 
-export function useDomainChecker(initialDomain = "", signedIn = false): DomainCheckerState {
-  const initial = initialDomain.trim().toLowerCase();
-  const freeSuffix = freeDomainSuffixes.find(s => initial.endsWith(s));
-  const custom = !!initial && !freeSuffix;
+export function useDomainChecker(
+  initialDomain = "",
+  signedIn = false,
+  draft?: URLSearchParams,
+): DomainCheckerState {
+  const initial = draft ? initialDomain : initialDomain.trim().toLowerCase();
+  const freeSuffix = freeDomainSuffixes.find(s => initial.toLowerCase().endsWith(s));
+  const custom = draft?.get("mode") === "custom" || (!!initial && !freeSuffix);
+  const free = custom ? draft?.get("free") ?? "" : initial;
+  const initialSuffix = freeDomainSuffixes.find(s => free.toLowerCase().endsWith(s) || draft?.get("suffix") === s);
   const [domainMode, setDomainMode] = useState<"preset" | "custom">(custom ? "custom" : "preset");
-  const [domain, setDomain] = useState(custom ? initial : "");
-  const [label, setLabel] = useState(freeSuffix ? presetLabel(initial) : "");
-  const [suffix, setSuffix] = useState(freeSuffix ?? freeDomainSuffixes[0]);
+  const [domain, setDomain] = useState(custom ? initial : draft?.get("custom") ?? "");
+  const [label, setLabel] = useState(presetLabel(free));
+  const [suffix, setSuffix] = useState(initialSuffix ?? freeDomainSuffixes[0]);
   const presetDomain = label ? label + suffix : "";
   function setPresetDomain(value: string) {
-    const selected = freeDomainSuffixes.find(s => value.endsWith(s));
+    const selected = freeDomainSuffixes.find(s => value.toLowerCase().endsWith(s));
     if (selected) setSuffix(selected);
     setLabel(presetLabel(value));
   }
@@ -156,9 +162,11 @@ export function useDomainChecker(initialDomain = "", signedIn = false): DomainCh
 export function DomainChecker({
   state,
   radioName = "domainMode",
+  suggestions,
 }: {
   state: DomainCheckerState;
   radioName?: string;
+  suggestions?: readonly string[];
 }) {
   const {
     domainMode,
@@ -175,6 +183,20 @@ export function DomainChecker({
     domainStatus,
     checkingDomain,
   } = state;
+
+  function typeAddress(value: string) {
+    const name = value.toLowerCase();
+    if (domainMode === "custom") {
+      setDomain(value);
+    } else if (freeDomainSuffixes.some(s => name.endsWith(s))) {
+      setPresetDomain(value);
+    } else if (suggestions?.includes(name)) {
+      setDomain(value);
+      setDomainMode("custom");
+    } else {
+      setPresetDomain(value ? value + suffix : "");
+    }
+  }
 
   return (
     <>
@@ -202,29 +224,27 @@ export function DomainChecker({
         </label>
       </p>
       <p class="domain-inputs">
-        {domainMode === "preset" ? (
-          <>
-            <input
-              type="text" aria-label="Subdomain" placeholder="mysite"
-              value={presetLabel(presetDomain)}
-              onInput={e => setPresetDomain(e.currentTarget.value ? e.currentTarget.value + suffix : "")}
-            />
-            <select aria-label="Free domain suffix" value={suffix} onChange={e => setSuffix(e.currentTarget.value)}>
-              {freeDomainSuffixes.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </>
-        ) : (
-          <input
-            type="text"
-            aria-label="Custom domain name"
-            placeholder="example.com"
-            value={domain}
-            onInput={(e) => setDomain((e.target as HTMLInputElement).value)}
-            onChange={(e) => setDomain((e.target as HTMLInputElement).value)}
-            onKeyUp={(e) => setDomain((e.target as HTMLInputElement).value)}
-          />
+        <input
+          type="text"
+          aria-label={domainMode === "preset" ? "Subdomain" : "Custom domain name"}
+          placeholder={domainMode === "preset" ? "mysite" : "example.com"}
+          value={domainMode === "preset" ? presetLabel(presetDomain) : domain}
+          list={suggestions?.length ? `${radioName}-domains` : undefined}
+          spellcheck={false}
+          autoCapitalize="none"
+          onInput={e => typeAddress(e.currentTarget.value)}
+        />
+        {domainMode === "preset" && (
+          <select aria-label="Free domain suffix" value={suffix} onChange={e => setSuffix(e.currentTarget.value)}>
+            {freeDomainSuffixes.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
         )}
       </p>
+      {!!suggestions?.length && (
+        <datalist id={`${radioName}-domains`}>
+          {suggestions.map(name => <option key={name} value={name} />)}
+        </datalist>
+      )}
       {showDomainError && (
         <p class="files-error">⚠ {domainValidation.error}</p>
       )}
