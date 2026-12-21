@@ -1,7 +1,7 @@
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t } from "./locales/publish";
 import { route } from "preact-router";
-import { Link } from "preact-router/match";
+import { DomainSetup, useDomainSetup } from "./domainSetup";
 import { useLayoutEffect, useState } from "preact/hooks";
 import { PasskeyActions, useAccount } from "./account";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { getDeployMethod, publishGuide } from "./publish";
+import { getDeployMethod } from "./publish";
 import { resourceResult, useResource } from "./resource";
 import { request } from "./siteFilesApi";
 
@@ -54,6 +54,22 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
   const selected =
     teams.find(({ id }) => id === (match?.team ?? requestedTeam)) ?? teams[0];
   const showTeamForm = addingTeam || !teams.length;
+  const setupHost =
+    address.domainMode === "custom" &&
+    address.domainValidation.valid &&
+    !address.checkingDomain &&
+    !existing &&
+    address.domainStatus !== "Taken" &&
+    !freeDomainSuffixes.some((s) => address.trimmedDomain.endsWith(s))
+      ? address.trimmedDomain
+      : "";
+  const setupTeam = showTeamForm ? undefined : selected?.id;
+  const returned =
+    initial.get("dns") === "return" &&
+    initial.get("domain") === setupHost &&
+    initial.get("team") === setupTeam;
+  const cancelled = returned && initial.has("error");
+  const lookup = useDomainSetup(setupHost, setupTeam, returned && !cancelled);
 
   useLayoutEffect(() => {
     if (location.pathname !== "/admin/new") return;
@@ -74,6 +90,14 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
         : undefined,
     );
     set("team", match?.team ?? requestedTeam);
+    if (
+      initial.get("dns") === "return" &&
+      (initial.get("domain") !== address.trimmedDomain ||
+        initial.get("team") !== requestedTeam)
+    ) {
+      for (const key of ["dns", "error", "error_description", "state"])
+        url.searchParams.delete(key);
+    }
     if (addingTeam || teamName) url.searchParams.set("newTeam", teamName);
     else url.searchParams.delete("newTeam");
     if (url.href !== location.href)
@@ -115,6 +139,8 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     !!address.trimmedDomain &&
     address.domainValidation.valid &&
     !address.checkingDomain &&
+    (!setupHost ||
+      (!!lookup.data && lookup.data.registration !== "unregistered")) &&
     (!existing || !!domainList) &&
     address.domainStatus !== "Taken";
 
@@ -171,19 +197,17 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
               state={address}
               suggestions={domains?.map((d) => d.name)}
             />
-            {address.domainMode === "custom" && !existing && (
-              <p>
-                <Link
-                  href={publishGuide(
-                    "browser",
-                    address.trimmedDomain,
-                    selected?.id,
-                    "dns",
-                  )}
-                >
-                  {t("Set up DNS for your domain")}
-                </Link>
-              </p>
+            {setupHost && (
+              <DomainSetup
+                key={JSON.stringify([setupHost, setupTeam])}
+                host={setupHost}
+                team={setupTeam}
+                canWrite={!!user?.canWrite && !busy && !opening}
+                deploy={getDeployMethod(initial.get("deploy"))}
+                returning={returned}
+                cancelled={cancelled}
+                lookup={lookup}
+              />
             )}
 
             {teams.length > 1 ? (

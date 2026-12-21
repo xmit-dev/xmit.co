@@ -1841,6 +1841,36 @@ header nav { flex-wrap: wrap; }
 .domain-available { color: #0a0; }
 .domain-taken { color: #f90; }
 .domain-present { color: #0af; }
+.domain-setup {
+  margin-block: 0.9rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 2px solid #55574a;
+  color: #d3d4ca;
+  overflow-wrap: anywhere;
+}
+.domain-setup p { margin-block: 0.45rem; }
+.domain-setup .domain-verified { color: #8cda94; }
+.domain-setup details { margin-top: 0.65rem; }
+.domain-setup summary { color: #bdbeb1; cursor: pointer; }
+.domain-registrars, .domain-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.domain-retry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
 
 .publish-guide > h2 { margin: 0 0 0.75rem; }
 .publish-methods {

@@ -1,4 +1,5 @@
 import { t } from "./locales/publish";
+import { t as setup } from "./locales/domainSetup";
 import { useState, useEffect } from "preact/hooks";
 import { logError } from "./app.tsx";
 
@@ -295,11 +296,18 @@ export function DomainChecker({
       {checkingDomain && trimmedDomain && (
         <p class="domain-pending">🔍 {t("Checking domain status…")}</p>
       )}
-      {!checkingDomain && domainStatus === "Available" && (
-        <p class="domain-available">✓ {t("Available")}</p>
-      )}
+      {!checkingDomain &&
+        domainStatus === "Available" &&
+        domainMode === "preset" && (
+          <p class="domain-available">✓ {t("Available")}</p>
+        )}
       {!checkingDomain && domainStatus === "Taken" && (
-        <p class="domain-taken">⚠ {t("Taken")}</p>
+        <p class="domain-taken">
+          ⚠{" "}
+          {domainMode === "custom"
+            ? setup("Already in use on xmit")
+            : t("Taken")}
+        </p>
       )}
       {!checkingDomain && domainStatus === "AlreadyPresent" && (
         <p class="domain-present">ℹ {t("Already in your account")}</p>

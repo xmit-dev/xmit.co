@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "tsc && bun test && bun run test:routes",
+    "test": "tsc && bun test && bun run test:routes && bun tests/domainSetup.ts",
     "test:routes": "bun tests/routes.ts",
     "build": "tsc && vite build",
     "localdev": "vite --mode=localdev",
@@ -38,7 +38,7 @@
     "codemirror": "^6.0.2",
     "preact": "^10.20.2",
     "preact-router": "^4.1.2",
-    "tlds": "^1.261.0"
+    "tldts": "^7.6.10"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.8.2",

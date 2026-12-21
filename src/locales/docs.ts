@@ -7,11 +7,17 @@ export const { t, rich } = defineMessages({
     "Copiar al portapapeles",
     "Copia negli appunti",
   ],
-  "For multiple sites on subdomains, you can use these records instead.": [
-    "Pour héberger plusieurs sites sur des sous-domaines, vous pouvez utiliser ces enregistrements à la place.",
-    "Für mehrere Websites auf Subdomains kannst du stattdessen diese Einträge verwenden.",
-    "Si tienes varios sitios en subdominios, puedes usar estos registros en su lugar.",
-    "Per più siti su sottodomini puoi usare questi record in alternativa.",
+  "Use a wildcard for multiple sites on the same team": [
+    "Utiliser un enregistrement générique pour plusieurs sites de la même équipe",
+    "Einen Wildcard-Eintrag für mehrere Websites desselben Teams verwenden",
+    "Usar un comodín para varios sitios del mismo equipo",
+    "Usare un carattere jolly per più siti dello stesso team",
+  ],
+  "These records point every subdomain without its own DNS records to xmit.": [
+    "Ces enregistrements font pointer vers xmit tous les sous-domaines sans enregistrements DNS propres.",
+    "Mit diesen Einträgen verweisen alle Subdomains ohne eigene DNS-Einträge auf xmit.",
+    "Estos registros apuntan a xmit todos los subdominios que no tienen registros DNS propios.",
+    "Questi record fanno puntare a xmit tutti i sottodomini privi di record DNS propri.",
   ],
   "Documentation": [
     "Documentation",
@@ -269,6 +275,12 @@ export const { t, rich } = defineMessages({
     "En la raíz de la zona, crea un registro {alias} o {aname}.",
     "Per la radice della zona, crea un record {alias} o {aname}.",
   ],
+  "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.": [
+    "Sur Cloudflare, utilisez un {cname} en mode DNS uniquement à la racine ({root}) à la place de l’{alias}. Cloudflare l’aplatit automatiquement.",
+    "Verwende bei Cloudflare für {root} einen {cname}-Eintrag im Modus „Nur DNS“ anstelle von {alias}. Cloudflare führt das Flattening automatisch durch.",
+    "En Cloudflare, usa un {cname} en modo «Solo DNS» en {root} en lugar de {alias}. Cloudflare aplica el aplanamiento automáticamente.",
+    "Su Cloudflare, usa un {cname} in modalità «Solo DNS» su {root} al posto di {alias}. Cloudflare applica il flattening automaticamente.",
+  ],
   "For its {www} subdomain, create a {cname} record.": [
     "Pour son sous-domaine {www}, créez un enregistrement {cname}.",
     "Erstelle für die Subdomain {www} einen {cname}-Eintrag.",
@@ -281,11 +293,11 @@ export const { t, rich } = defineMessages({
     "Crea un registro {txt} para demostrar que el dominio te pertenece.",
     "Crea un record {txt} per dimostrare la proprietà del dominio.",
   ],
-  "Create a {cname} record.": [
-    "Créez un enregistrement {cname}.",
-    "Erstelle einen {cname}-Eintrag.",
-    "Crea un registro {cname}.",
-    "Crea un record {cname}.",
+  "Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.": [
+    "Choisissez DNS uniquement (sans proxy) et désactivez l’aplatissement CNAME pour que xmit puisse vérifier votre sous-domaine.",
+    "Wähle „Nur DNS“ (ohne Proxy) und deaktiviere CNAME-Flattening, damit xmit deine Subdomain überprüfen kann.",
+    "Elige «Solo DNS» (sin proxy) y desactiva el aplanamiento de CNAME para que xmit pueda verificar tu subdominio.",
+    "Scegli «Solo DNS» (senza proxy) e disattiva il flattening CNAME per consentire a xmit di verificare il sottodominio.",
   ],
   "For the subdomain, create a {cname} record.": [
     "Pour le sous-domaine, créez un enregistrement {cname}.",

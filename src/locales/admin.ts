@@ -125,11 +125,11 @@ export const { t, rich } = defineMessages({
     "La comprobación pública del certificado no pudo contactar con xmit. Dirige las solicitudes a {path} en este host a xmit por HTTP.",
     "La verifica pubblica del certificato non è riuscita a raggiungere xmit. Inoltra a xmit via HTTP le richieste a {path} su questo host."
   ],
-  "For a custom domain, publish the DNS TXT record {record} before mapping it.": [
-    "Pour associer un domaine personnalisé, publiez d’abord l’enregistrement DNS TXT {record}.",
-    "Veröffentliche bei einer eigenen Domain zuerst den DNS-TXT-Eintrag {record}, bevor du sie zuordnest.",
-    "Antes de vincular un dominio personalizado, publica el registro TXT de DNS {record}.",
-    "Per associare un dominio personalizzato, pubblica prima il record TXT DNS {record}."
+  "For a subdomain, point a DNS-only CNAME to {target}. For a root domain, point an ALIAS or ANAME to the same target and add {record}.": [
+    "Pour un sous-domaine, faites pointer un CNAME en mode DNS uniquement vers {target}. À la racine du domaine, faites pointer un ALIAS ou un ANAME vers la même cible et ajoutez {record}.",
+    "Richte für eine Subdomain einen CNAME-Eintrag im Modus „Nur DNS“ ein, der auf {target} verweist. Verwende für die Stammdomain einen ALIAS- oder ANAME-Eintrag mit demselben Ziel und füge {record} hinzu.",
+    "Para un subdominio, apunta un CNAME en modo «Solo DNS» a {target}. Para un dominio raíz, apunta un ALIAS o ANAME al mismo destino y añade {record}.",
+    "Per un sottodominio, fai puntare un CNAME in modalità «Solo DNS» a {target}. Per un dominio radice, fai puntare un ALIAS o ANAME alla stessa destinazione e aggiungi {record}."
   ],
   "Hostname": ["Nom d’hôte", "Hostname", "Nombre de host", "Nome host"],
   "Map domain": ["Associer le domaine", "Domain zuordnen", "Vincular dominio", "Associa dominio"],
