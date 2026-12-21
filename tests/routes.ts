@@ -447,6 +447,63 @@ try {
     await main.getByText(bytes, { exact: true }).waitFor();
   }
 
+  // Keep the list visible while checking pending certificates. A paused
+  // domain alone must not keep the checks running.
+  await page.clock.install();
+  const domains = "**/api/web/sites/1/domains";
+  const certificate = Promise.withResolvers<void>();
+  let checksForCertificate = 0;
+  await page.route(domains, async (route) => {
+    const recorded = ++checksForCertificate > 1;
+    if (recorded) await certificate.promise;
+    return route.fulfill({
+      json: [
+        {
+          name: site.name,
+          paused: false,
+          certificateRecorded: recorded,
+        },
+        {
+          name: "alias.example",
+          paused: false,
+          certificateRecorded: recorded,
+          httpChallengeFailure: recorded ? undefined : "unreachable",
+          httpChallengeHost: recorded ? undefined : "www.alias.example",
+        },
+        {
+          name: "paused.example",
+          paused: true,
+          certificateRecorded: false,
+          httpChallengeFailure: "unsupportedRedirect",
+        },
+      ],
+    });
+  });
+  await page.goto("/admin/site/1");
+  const pending = main.getByText(
+    `${site.name} · ${admin("Waiting for certificate…")}`,
+  );
+  await pending.waitFor();
+  await main
+    .getByText(`alias.example · ${admin("No certificate recorded")}`)
+    .waitFor();
+  const advice = main.locator(".files-error");
+  await advice.getByText("www.alias.example", { exact: true }).waitFor();
+  await advice.getByText("paused.example", { exact: true }).waitFor();
+  const poll = page.waitForRequest(domains);
+  await page.clock.fastForward(10_000);
+  await poll;
+  await page.clock.fastForward(120_000);
+  assert(await pending.isVisible());
+  assert.equal(checksForCertificate, 2);
+  certificate.resolve();
+  await main
+    .getByText(`${site.name} · ${admin("Certificate recorded")}`)
+    .waitFor();
+  assert.equal(await advice.getByText("www.alias.example").count(), 0);
+  await page.clock.fastForward(120_000);
+  assert.equal(checksForCertificate, 2);
+
   // Guests see sign-up and sign-in actions instead of the staff menu.
   await page.route("**/api/web/account", (route) =>
     route.fulfill({ status: 401 }),

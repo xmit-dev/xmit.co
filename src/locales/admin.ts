@@ -109,21 +109,22 @@ export const { t, rich } = defineMessages({
   "No domains mapped.": ["Aucun domaine associé.", "Keine Domains zugeordnet.", "No hay dominios vinculados.", "Nessun dominio associato."],
   "Certificate issuance paused": ["Émission du certificat suspendue", "Zertifikatsausstellung pausiert", "Emisión del certificado en pausa", "Emissione del certificato sospesa"],
   "Certificate recorded": ["Certificat enregistré", "Zertifikat hinterlegt", "Certificado registrado", "Certificato registrato"],
+  "Waiting for certificate…": ["En attente du certificat…", "Warten auf das Zertifikat…", "Esperando el certificado…", "In attesa del certificato…"],
   "No certificate recorded": ["Aucun certificat enregistré", "Kein Zertifikat hinterlegt", "No hay ningún certificado registrado", "Nessun certificato registrato"],
   "Resume certificate issuance": ["Reprendre l’émission du certificat", "Zertifikatsausstellung fortsetzen", "Reanudar la emisión del certificado", "Riprendi l’emissione del certificato"],
   "Remove {domain} from this site?": ["Dissocier {domain} de ce site ?", "{domain} von dieser Website entfernen?", "¿Desvincular {domain} de este sitio?", "Dissociare {domain} da questo sito?"],
   "Unmap": ["Dissocier", "Zuordnung aufheben", "Desvincular", "Dissocia"],
-  "The certificate check hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP.": [
-    "Impossible de suivre une redirection lors de la vérification du certificat. Excluez {path} de cette règle et transmettez les requêtes correspondantes à xmit en HTTP.",
-    "Die Zertifikatsprüfung konnte einer Weiterleitung nicht folgen. Nimm {path} von der Weiterleitung aus und sende diese Anfragen per HTTP an xmit.",
-    "No se pudo seguir una redirección al comprobar el certificado. Excluye la ruta {path} de la redirección y envía esas solicitudes a xmit por HTTP.",
-    "Durante la verifica del certificato non è stato possibile seguire un reindirizzamento. Escludi {path} dal reindirizzamento e inoltra le richieste per questo percorso a xmit tramite HTTP."
+  "The certificate check for {host} hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP.": [
+    "Impossible de suivre une redirection lors de la vérification du certificat de {host}. Excluez {path} de cette règle et transmettez les requêtes correspondantes à xmit en HTTP.",
+    "Die Zertifikatsprüfung für {host} konnte einer Weiterleitung nicht folgen. Nimm {path} von der Weiterleitung aus und sende diese Anfragen per HTTP an xmit.",
+    "No se pudo seguir una redirección al comprobar el certificado de {host}. Excluye la ruta {path} de la redirección y envía esas solicitudes a xmit por HTTP.",
+    "Durante la verifica del certificato di {host} non è stato possibile seguire un reindirizzamento. Escludi {path} dal reindirizzamento e inoltra le richieste per questo percorso a xmit tramite HTTP."
   ],
-  "The public certificate check couldn’t reach xmit. Route {path} on this hostname to xmit over HTTP.": [
-    "La vérification publique du certificat n’a pas pu joindre xmit. Pour ce nom d’hôte, transmettez les requêtes vers {path} à xmit en HTTP.",
-    "Die öffentliche Zertifikatsprüfung konnte xmit nicht erreichen. Leite Anfragen für {path} auf diesem Host über HTTP an xmit weiter.",
-    "No se pudo contactar con xmit al comprobar el certificado desde Internet. Configura este host para que envíe a xmit por HTTP las solicitudes a la ruta {path}.",
-    "Durante la verifica pubblica del certificato non è stato possibile raggiungere xmit. Per questo nome host, inoltra le richieste per {path} a xmit tramite HTTP."
+  "The public certificate check couldn’t reach xmit. Route {path} on {host} to xmit over HTTP.": [
+    "La vérification publique du certificat n’a pas pu joindre xmit. Pour {host}, transmettez les requêtes vers {path} à xmit en HTTP.",
+    "Die öffentliche Zertifikatsprüfung konnte xmit nicht erreichen. Leite Anfragen für {path} auf {host} über HTTP an xmit weiter.",
+    "No se pudo contactar con xmit al comprobar el certificado desde Internet. Configura {host} para que envíe a xmit por HTTP las solicitudes a la ruta {path}.",
+    "Durante la verifica pubblica del certificato non è stato possibile raggiungere xmit. Per {host}, inoltra le richieste per {path} a xmit tramite HTTP."
   ],
   "For a subdomain, use {target} as the CNAME target. For a root domain, point an ALIAS or ANAME to the same target and add {record}.": [
     "Pour un sous-domaine, utilisez {target} comme cible du CNAME. À la racine du domaine, faites pointer un ALIAS ou un ANAME vers la même cible et ajoutez {record}.",

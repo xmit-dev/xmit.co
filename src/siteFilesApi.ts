@@ -20,6 +20,7 @@ export interface SiteDomain {
   failures: number;
   lastError: string;
   httpChallengeFailure?: "unreachable" | "unsupportedRedirect";
+  httpChallengeHost?: string;
 }
 
 export class FilesError extends LocalizedError {

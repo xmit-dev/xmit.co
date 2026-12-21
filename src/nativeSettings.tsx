@@ -390,8 +390,11 @@ function DomainSettings({
   const host = name.trim().toLowerCase();
   const { run, busy, error } = useAction();
   const endpoint = `/api/web/sites/${encodeURIComponent(id)}/domains`;
-  const list = useResource(JSON.stringify([id, revision]), (signal) =>
-    getSiteDomains(id, signal),
+  const list = useResource(
+    JSON.stringify([id, revision]),
+    (signal) => getSiteDomains(id, signal),
+    (domains) =>
+      domains.some((domain) => !domain.paused && !domain.certificateRecorded),
   );
 
   function map(event: SubmitEvent) {
@@ -429,13 +432,17 @@ function DomainSettings({
         <ul>
           {list.data.map((domain) => (
             <li key={domain.name}>
-              {domain.name}
-              {" · "}
-              {domain.paused
-                ? t("Certificate issuance paused")
-                : domain.certificateRecorded
-                  ? t("Certificate recorded")
-                  : t("No certificate recorded")}{" "}
+              <span role="status">
+                {domain.name}
+                {" · "}
+                {domain.paused
+                  ? t("Certificate issuance paused")
+                  : domain.certificateRecorded
+                    ? t("Certificate recorded")
+                    : domain.httpChallengeFailure || domain.lastError
+                      ? t("No certificate recorded")
+                      : t("Waiting for certificate…")}
+              </span>{" "}
               {canWrite && domain.paused && (
                 <button
                   disabled={busy}
@@ -466,9 +473,14 @@ function DomainSettings({
                 <p class="files-error" role="status">
                   {rich(
                     domain.httpChallengeFailure === "unsupportedRedirect"
-                      ? "The certificate check hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP."
-                      : "The public certificate check couldn’t reach xmit. Route {path} on this hostname to xmit over HTTP.",
-                    { path: <code>/.well-known/acme-challenge/*</code> },
+                      ? "The certificate check for {host} hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP."
+                      : "The public certificate check couldn’t reach xmit. Route {path} on {host} to xmit over HTTP.",
+                    {
+                      host: (
+                        <code>{domain.httpChallengeHost ?? domain.name}</code>
+                      ),
+                      path: <code>/.well-known/acme-challenge/*</code>,
+                    },
                   )}
                 </p>
               ) : (
