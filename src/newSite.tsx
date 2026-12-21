@@ -22,7 +22,9 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
   const { account, authorize, busy, message } = useAccount();
   const { data: user, error: accountError } = resourceResult(account);
   const address = useDomainChecker(initial.get("domain") ?? "");
-  const [requestedTeam, setRequestedTeam] = useState(initial.get("team"));
+  const [preferredTeam, setPreferredTeam] = useState(initial.get("team"));
+  const [hostTeam, setHostTeam] = useState<string>();
+  const requestedTeam = hostTeam ?? preferredTeam;
   const [teamName, setTeamName] = useState(initial.get("newTeam") ?? "");
   const [addingTeam, setAddingTeam] = useState(initial.has("newTeam"));
   const [opening, setOpening] = useState(false);
@@ -42,6 +44,24 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     initial.get("team") === setupTeam;
   const cancelled = returned && initial.has("error");
   const lookup = useDomainSetup(setupHost, setupTeam, returned && !cancelled);
+  const dnsTeam = lookup.data?.dnsTeam;
+
+  // Use DNS for this address only, and respect an explicit choice on the form.
+  useLayoutEffect(() => setHostTeam(undefined), [address.host]);
+  useLayoutEffect(() => {
+    if (
+      !hostTeam &&
+      setupTeam &&
+      dnsTeam &&
+      teams.some(({ id }) => id === dnsTeam)
+    )
+      setHostTeam(dnsTeam);
+  }, [hostTeam, setupTeam, dnsTeam, teams]);
+
+  function chooseTeam(id: string) {
+    setPreferredTeam(id);
+    setHostTeam(id);
+  }
 
   useLayoutEffect(() => {
     if (location.pathname !== "/admin/new") return;
@@ -79,7 +99,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
           body: JSON.stringify({ name: teamName.trim() }),
         })
       ).json();
-      setRequestedTeam(created.id);
+      chooseTeam(created.id);
       setTeamName("");
       setAddingTeam(false);
     });
@@ -98,7 +118,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     (!setupHost ||
       (!!lookup.data &&
         lookup.data.registration !== "unregistered" &&
-        (!lookup.data.dnsTeam || lookup.data.dnsTeam === setupTeam)));
+        (!dnsTeam || dnsTeam === setupTeam)));
 
   async function submitSite(event: SubmitEvent) {
     event.preventDefault();
@@ -168,9 +188,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                 <select
                   value={selected?.id}
                   disabled={opening || !!match}
-                  onChange={(event) =>
-                    setRequestedTeam(event.currentTarget.value)
-                  }
+                  onChange={(event) => chooseTeam(event.currentTarget.value)}
                 >
                   {teams.map(({ id, name }) => (
                     <option key={id} value={id}>

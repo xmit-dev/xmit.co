@@ -35,6 +35,7 @@ try {
   const dnsTeams = new Map([
     ["foo.xmit.co", "42"],
     ["blog.example.fr", "42"],
+    ["other.example.com", "99"],
   ]);
   let verified = false;
   let wildcardVerified = false;
@@ -377,20 +378,14 @@ try {
   }))
     assert.equal(params.get(name), value, name);
 
-  // Pasted hostnames follow the same DNS lookup regardless of the parent.
-  await visit("/admin/new?team=7");
-  for (const [domain, team] of dnsTeams) {
-    await address.clear();
-    await teamSelect.selectOption("7");
-    await address.focus();
-    await page.keyboard.insertText(domain);
-    await taken.waitFor();
-    assert.deepEqual(lookups.at(-1), { domain, team: "7" });
-    assert(await create.isDisabled());
-    await teamSelect.selectOption(team);
+  async function checkDnsTeam(domain: string) {
     const ready = page.locator(".domain-verified");
     await ready.waitFor();
     assert.match(await ready.innerText(), /Ready to publish/);
+    const team = dnsTeams.get(domain);
+    assert.equal(await teamSelect.inputValue(), team);
+    assert.equal(new URL(page.url()).searchParams.get("team"), team);
+    assert.equal(await taken.count(), 0);
     assert.deepEqual(lookups.at(-1), { domain, team });
     assert(await create.isEnabled());
     assert.equal(await manual.count(), 0);
@@ -398,6 +393,27 @@ try {
     assert.equal(await connect.count(), 0);
     assert.equal(await page.locator(".domain-retry").count(), 0);
   }
+
+  // A DNS match overrides the link's team only for the matching address.
+  await open("foo.xmit.co", "7");
+  await checkDnsTeam("foo.xmit.co");
+  await address.clear();
+  assert.equal(await teamSelect.inputValue(), "7");
+  await page.keyboard.insertText("blog.example.fr");
+  await checkDnsTeam("blog.example.fr");
+
+  // Keep a deliberate selection, even if it requires a DNS change.
+  await teamSelect.selectOption("7");
+  await taken.filter({ hasText: "DNS points to team #42." }).waitFor();
+  assert.equal(await teamSelect.inputValue(), "7");
+  assert(await create.isDisabled());
+
+  // Never select a team outside the account.
+  await address.fill("other.example.com");
+  await taken.filter({ hasText: "DNS points to team #99." }).waitFor();
+  assert.equal(await teamSelect.inputValue(), "7");
+  assert.equal(new URL(page.url()).searchParams.get("team"), "7");
+  assert(await create.isDisabled());
 
   // Only an apex needs a separate TXT record. TLS also covers www.<name>.
   const records = page.locator("#dns ul pre");
