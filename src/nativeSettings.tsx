@@ -1,7 +1,7 @@
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useRef, useState } from "preact/hooks";
-import { Sites, ApiKeys, Layout } from "./nativeAdmin.tsx";
+import { Sites, ApiKeys, Layout, TeamLinks } from "./nativeAdmin.tsx";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, getSiteDomains, request } from "./siteFilesApi.ts";
 import { SiteHistory } from "./siteHistory.tsx";
@@ -728,7 +728,7 @@ export function NativeTeamSettings({ id }: { id: string }) {
           />
           <ApiKeys
             key={`keys-${id}`}
-            endpoint={`${endpoint}/keys`}
+            team={{ id, name: state.data.name }}
             canWrite={state.data.canWrite}
           />
           {state.data.canWrite && (
@@ -745,11 +745,7 @@ function SiteTeam({ id }: { id: string }) {
   const { state } = useSettings<Settings>(`/api/web/account/teams/${team}`);
   const name = state && "data" in state ? state.data.name.trim() : "";
 
-  return (
-    <p class="site-team">
-      <Link href={`/admin/team/${team}`}>{name || "Team settings"}</Link>
-    </p>
-  );
+  return <TeamLinks id={id} name={name} site />;
 }
 
 export function NativeSiteSettings({ id }: { id: string }) {

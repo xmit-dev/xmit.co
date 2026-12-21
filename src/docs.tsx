@@ -2,13 +2,13 @@ import { Link } from "preact-router/match";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import tlds from "tlds";
 import { logError } from "./app";
-import { useAccount } from "./nativeAdmin";
+import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
 import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { teamLabelText } from "./models.tsx";
-import { publishMethods, type DeployMethod } from "./publish";
+import { getDeployMethod, PublishMethods, type DeployMethod } from "./publish";
 
 function CopiableCode({ children }: { children: string }) {
   return (
@@ -22,13 +22,21 @@ function CopiableCode({ children }: { children: string }) {
   );
 }
 
+const guideSections: Record<string, DeployMethod> = {
+  "#zip": "zip",
+  "#browser": "browser",
+  "#onclebob": "onclebob",
+  "#install": "cli",
+  "#api": "cli",
+  "#upload": "cli",
+};
+
 function getInitialParams(url: string) {
   const params = new URL(url, window.location.origin).searchParams;
-  const deploy = params.get("deploy");
   return {
     domain: params.get("domain") || "",
     team: params.get("team") || undefined,
-    deploy: deploy === "browser" || deploy === "cli" ? deploy : "onclebob",
+    deploy: getDeployMethod(params.get("deploy") ?? guideSections[location.hash]),
     install: params.get("install") || "brew",
     configTab: params.get("configTab") || "404",
     configFormat: params.get("configFormat") === "json5" ? "json5" : "toml",
@@ -50,6 +58,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
   const [configTab, setConfigTab] = useState(initial.configTab);
   const [configFormat, setConfigFormat] = useState(initial.configFormat);
   const [deployMethod, setDeployMethod] = useState<DeployMethod>(initial.deploy);
+  const usesSiteForm = deployMethod === "zip" || deployMethod === "browser";
   const domainState = useDomainChecker(initial.domain, !!account.data);
   const pendingFragment = useRef(window.location.hash);
   const isLoading = account.data === undefined && !account.error;
@@ -63,7 +72,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
     if (requestedTeam) {
       params.set("team", selectedTeamID ?? requestedTeam);
     }
-    if (deployMethod !== "onclebob") {
+    if (deployMethod !== "zip") {
       params.set("deploy", deployMethod);
     }
     if (deployMethod === "cli" && installTab !== "brew") {
@@ -76,7 +85,9 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
       params.set("configFormat", configFormat);
     }
     const search = params.toString();
-    const newUrl = `/docs${search ? `?${search}` : ""}${window.location.hash}`;
+    const section = guideSections[location.hash];
+    const hash = section && section !== deployMethod ? "#publish" : location.hash;
+    const newUrl = `/docs${search ? `?${search}` : ""}${hash}`;
     if (window.location.pathname === "/docs") {
       window.history.replaceState(window.history.state, "", newUrl);
     }
@@ -164,11 +175,10 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
       ? `xmit ${trimmedDomain}@${teamNumber}`
       : `xmit ${trimmedDomain}`
     : "";
-  const browserParams = new URLSearchParams();
-  if (trimmedDomain) browserParams.set("domain", trimmedDomain);
-  const browserTeam = selectedTeamID ?? requestedTeam;
-  if (browserTeam) browserParams.set("team", browserTeam);
-  const browserSetup = `/admin/new${browserParams.size ? `?${browserParams}` : ""}`;
+  const siteParams = new URLSearchParams({ deploy: deployMethod });
+  if (trimmedDomain) siteParams.set("domain", trimmedDomain);
+  const siteTeam = selectedTeamID ?? requestedTeam;
+  if (siteTeam) siteParams.set("team", siteTeam);
 
   return (
     <div class="with-header">
@@ -178,22 +188,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
           <span className="icon">📚</span>Documentation
         </h1>
         <div class="publish-guide" id="publish">
-          <h2 id="publishing-method">Choose how to publish</h2>
-          <div class="publish-methods" role="group" aria-labelledby="publishing-method">
-            {publishMethods.map(({ id, name, description }) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={name}
-                aria-describedby={`publish-method-${id}`}
-                aria-pressed={deployMethod === id}
-                onClick={() => setDeployMethod(id)}
-              >
-                <strong>{name}</strong>
-                <span id={`publish-method-${id}`}>{description}</span>
-              </button>
-            ))}
-          </div>
+          <h2>Choose how to publish</h2>
+          <PublishMethods selected={deployMethod} onSelect={setDeployMethod} />
           {siteURL && (
             <p class="publish-address">
               Site address{" "}
@@ -203,15 +199,54 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             </p>
           )}
         </div>
-        {deployMethod === "browser" && (
-          <div class="publish-next">
-            <Link class="launch-primary" href={browserSetup}>Publish a site</Link>
+        {usesSiteForm && (
+          <div class="section publish-next" id={deployMethod}>
+            {deployMethod === "zip" ? (
+              <>
+                <h2>Upload a ZIP</h2>
+                <ol class="publish-steps">
+                  <li>
+                    Zip the folder containing <code>index.html</code> or its
+                    contents. Include the whole site, even when updating it.
+                    The ZIP can be up to 100 MB.
+                  </li>
+                  <li>
+                    Choose a site address, then drop your ZIP into{" "}
+                    <strong>ZIP upload</strong>. This saves a private draft.
+                  </li>
+                  <li>
+                    Click <strong>Open preview</strong> to check your pages and
+                    links. Return to xmit and click <strong>Launch site</strong>{" "}
+                    to replace the live site.
+                  </li>
+                </ol>
+              </>
+            ) : (
+              <>
+                <h2>Edit in the browser</h2>
+                <ol class="publish-steps">
+                  <li>
+                    Choose a site address, then click <strong>Open editor</strong>.
+                  </li>
+                  <li>
+                    Drop in a folder, edit existing files or start with a sample page.
+                  </li>
+                  <li>
+                    Save your changes, click <strong>Preview</strong> to check
+                    them and choose <strong>Launch</strong> when you’re ready.
+                  </li>
+                </ol>
+              </>
+            )}
+            <Link class="launch-primary" href={`/admin/new?${siteParams}`}>
+              Publish a site
+            </Link>
           </div>
         )}
         {deployMethod === "onclebob" && (
           <div class="section" id="onclebob">
             <h2>Set up Oncle Bob</h2>
-            <ol class="bob-steps">
+            <ol class="publish-steps">
               <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
               <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
               <li>
@@ -344,7 +379,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             </div>
           </div>
         )}
-        {deployMethod === "browser" ? null : isLoading ? (
+        {usesSiteForm ? null : isLoading ? (
           <div className="section">
             <p>Loading…</p>
           </div>
@@ -398,7 +433,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             </div>
           </>
         )}
-        {domainMode === "custom" && (deployMethod !== "browser" || validDomain) && (
+        {domainMode === "custom" && (!usesSiteForm || validDomain) && (
           <div className="section" id="dns">
             <h2>
               <span className="icon">📇</span>Configure DNS
@@ -485,19 +520,27 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                 <span className="icon">🔑</span>Set an API key
               </h2>
               <p>
-                Keys are provisioned for users or teams from the{" "}
-                <Link href="/admin">admin page</Link>. User keys have the same
-                rights as team keys in their teams.
+                On your own computer, create a{" "}
+                <Link href="/admin/user#api-keys">personal API key</Link> and run{" "}
+                <CopiableCode>{installTab === "npm-project" ? "npx xmit set-key" : "xmit set-key"}</CopiableCode>.
+                Enter the key when prompted to keep it out of your shell history
+                and terminal output. A personal key works across your teams.
               </p>
               <p>
-                For developer machines, create an API key for your user and
-                store it with <CopiableCode>{installTab === "npm-project" ? "npx xmit set-key" : "xmit set-key"}</CopiableCode>. Pass it
-                as argument, or enter it interactively to keep it out of your
-                shell history and terminal output.
-              </p>
-              <p>
-                In shared environments like CI, create an API key for your team
-                and set the environment variable <code>XMIT_KEY</code>.
+                For CI and shared deployments, {selectedTeam ? (
+                  <>
+                    open{" "}
+                    <Link href={teamApiKeysUrl(selectedTeam.id)}>
+                      Team API keys for {selectedTeam.name || `Team #${selectedTeam.id}`}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    go to <Link href="/admin">Admin</Link> and choose{" "}
+                    <strong>Team API keys</strong> under your team
+                  </>
+                )}. Create a key and store it as the <code>XMIT_KEY</code>{" "}
+                environment variable.
               </p>
             </div>
             <div className="section" id="upload">

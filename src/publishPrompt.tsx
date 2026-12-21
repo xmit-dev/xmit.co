@@ -27,7 +27,7 @@ export function AgentPrompt({
   method,
   host,
 }: {
-  method: "zip" | DeployMethod;
+  method: DeployMethod;
   host?: string;
 }) {
   const guide = {

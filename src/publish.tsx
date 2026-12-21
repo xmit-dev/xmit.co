@@ -5,46 +5,37 @@ import { validateDomain } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { liveDomain } from "./launchConfirmation";
+import { teamApiKeysUrl } from "./nativeAdmin";
 import { AgentPrompt, CopyText } from "./publishPrompt";
 import { PublishZip, type ZipDraft } from "./publishZip";
 import { resourceResult, useResource } from "./resource";
 import { getSiteDomains, request } from "./siteFilesApi";
 
-export const publishMethods = [
-  {
-    id: "browser",
-    name: "Browser editor",
-    level: "Intermediate",
-    use: "Edit files online",
-    description:
-      "For a first site or quick edits. Start with a sample page or drop in a folder. No setup needed.",
-  },
-  {
-    id: "onclebob",
-    name: "Oncle Bob",
-    level: "Advanced",
-    use: "Work in a desktop app",
-    description:
-      "For local projects. Download the desktop app to preview and publish without a terminal.",
-  },
-  {
-    id: "cli",
-    name: "xmit CLI",
-    level: "Expert",
-    use: "Use a terminal or CI",
-    description:
-      "For developers. Deploy from a terminal or automate publishing in your CI pipeline.",
-  },
-] as const;
-
-const choices = [
+const publishMethods = [
   {
     id: "zip",
     name: "ZIP upload",
     level: "Beginner",
     use: "Publish a finished site",
   },
-  ...publishMethods,
+  {
+    id: "browser",
+    name: "Browser editor",
+    level: "Intermediate",
+    use: "Edit files online",
+  },
+  {
+    id: "onclebob",
+    name: "Oncle Bob",
+    level: "Advanced",
+    use: "Work in a desktop app",
+  },
+  {
+    id: "cli",
+    name: "xmit CLI",
+    level: "Expert",
+    use: "Use a terminal or CI",
+  },
 ] as const;
 
 const downloads = [
@@ -54,6 +45,42 @@ const downloads = [
 ] as const;
 
 export type DeployMethod = (typeof publishMethods)[number]["id"];
+
+export function getDeployMethod(value?: string | null): DeployMethod {
+  return publishMethods.find(({ id }) => id === value)?.id ?? "zip";
+}
+
+export function PublishMethods({
+  selected,
+  onSelect,
+  disabled,
+}: {
+  selected: DeployMethod;
+  onSelect: (method: DeployMethod) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div class="publish-methods" role="group" aria-label="Publishing method">
+      {publishMethods.map(({ id, name, level, use }) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={name}
+          aria-describedby={`level-${id} use-${id}`}
+          aria-pressed={selected === id}
+          disabled={disabled}
+          onClick={() => onSelect(id)}
+        >
+          <span class="publish-level" id={`level-${id}`}>
+            {level}
+          </span>
+          <strong>{name}</strong>
+          <span id={`use-${id}`}>{use}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function publishGuide(
   deploy: DeployMethod,
@@ -90,10 +117,8 @@ export function PublishSite({
   const accessKey = user
     ? JSON.stringify([id, user.name, user.teams])
     : undefined;
-  const [method, select] = useState<"zip" | DeployMethod>(
-    () => publishMethods.find(({ id }) => id === deploy)?.id ?? "zip",
-  );
-  function chooseMethod(next: "zip" | DeployMethod) {
+  const [method, select] = useState(() => getDeployMethod(deploy));
+  function chooseMethod(next: DeployMethod) {
     select(next);
     const url = new URL(location.href);
     if (next === "zip") url.searchParams.delete("deploy");
@@ -153,25 +178,11 @@ export function PublishSite({
           {teamId && ` · ${teamName || `Team #${teamId}`}`}
         </p>
         {!draft && (
-          <div
-            class="publish-methods"
-            role="group"
-            aria-label="Publishing method"
-          >
-            {choices.map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                aria-pressed={method === choice.id}
-                disabled={uploading}
-                onClick={() => chooseMethod(choice.id)}
-              >
-                <span class="publish-level">{choice.level}</span>
-                <strong>{choice.name}</strong>
-                <span>{choice.use}</span>
-              </button>
-            ))}
-          </div>
+          <PublishMethods
+            selected={method}
+            onSelect={chooseMethod}
+            disabled={uploading}
+          />
         )}
         {method === "zip" && (
           <PublishZip
@@ -236,11 +247,17 @@ export function PublishSite({
             >
               Install and deploy →
             </Link>
+            {settings && (
+              <p>
+                Run <code>xmit set-key</code> once on your computer. For CI,
+                open{" "}
+                <Link href={teamApiKeysUrl(settings.team)}>Team API keys</Link>{" "}
+                and save a key as the <code>XMIT_KEY</code> secret.
+              </p>
+            )}
             {command && settings && (
               <>
                 <p>
-                  Run <code>xmit set-key</code> once on your computer. In CI,
-                  store a team API key as the <code>XMIT_KEY</code> secret.
                   Replace <code>dist/</code> with your build output folder.
                 </p>
                 <pre>{command}</pre>

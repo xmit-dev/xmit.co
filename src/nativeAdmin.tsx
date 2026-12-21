@@ -1,7 +1,7 @@
 import { previewTarget } from "./preview.ts";
 import type { ComponentChildren } from "preact";
 import { Link } from "preact-router/match";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { InstallSuggestion } from "./installSuggestion.tsx";
@@ -64,7 +64,32 @@ export function Sites({ team }: { team: string }) {
   );
 }
 
-export function ApiKeys({ endpoint = "/api/web/account/keys", canWrite = true }: { endpoint?: string; canWrite?: boolean }) {
+export function teamApiKeysUrl(id: string) {
+  return `/admin/team/${encodeURIComponent(id)}#api-keys`;
+}
+
+export function TeamLinks({ id, name, site }: Item & { site?: boolean }) {
+  const label = name || `Team #${id}`;
+  return (
+    <p class="team-links">
+      <Link
+        href={`/admin/team/${encodeURIComponent(id)}`}
+        aria-label={`Team dashboard for ${label}`}
+      >
+        {site ? `Team ${name || `#${id}`}` : "Team dashboard"}
+      </Link>
+      <Link href={teamApiKeysUrl(id)} aria-label={`Team API keys for ${label}`}>
+        <span aria-hidden="true">🔑</span> Team API keys
+      </Link>
+    </p>
+  );
+}
+
+export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) {
+  const endpoint = team
+    ? `/api/web/account/teams/${encodeURIComponent(team.id)}/keys`
+    : "/api/web/account/keys";
+  const section = useRef<HTMLElement>(null);
   const [version, setVersion] = useState(0);
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
@@ -75,6 +100,19 @@ export function ApiKeys({ endpoint = "/api/web/account/keys", canWrite = true }:
     async (signal): Promise<Item[]> =>
       (await request(endpoint, { signal })).json(),
   );
+
+  useLayoutEffect(() => {
+    const target = section.current;
+    if (!target?.parentElement || location.hash !== `#${target.id}`) return;
+    target.focus({ preventScroll: true });
+    // Sites and members can finish loading above the target in either order.
+    const observer = new ResizeObserver(() => {
+      if (document.activeElement === target) target.scrollIntoView();
+      else observer.disconnect();
+    });
+    observer.observe(target.parentElement);
+    return () => observer.disconnect();
+  }, []);
 
   async function update(method: "POST" | "DELETE", id?: string) {
     if (busy || !canWrite) return;
@@ -107,8 +145,22 @@ export function ApiKeys({ endpoint = "/api/web/account/keys", canWrite = true }:
   }
 
   return (
-    <section>
-      <h2>API keys</h2>
+    <section
+      id="api-keys"
+      ref={section}
+      tabIndex={-1}
+      aria-labelledby="api-keys-title"
+    >
+      <h2 id="api-keys-title">
+        {team ? "Team API keys" : "Personal API keys"}
+      </h2>
+      {team && (
+        <p>
+          These keys can deploy to every site owned by{" "}
+          <strong>{team.name || `Team #${team.id}`}</strong>. Use them for CI/CD
+          and shared deployments.
+        </p>
+      )}
       {!keys ? (
         <p role="status">Loading keys…</p>
       ) : "error" in keys ? (
@@ -187,13 +239,14 @@ export function NativeAdmin() {
         <>
           <section>
             <h2><span class="icon">👤</span>{account.data.name || "Your account"}</h2>
-            <p><Link href="/admin/user">Manage profile, API keys and web passkeys</Link></p>
+            <p><Link href="/admin/user">Profile, personal API keys and passkeys</Link></p>
           </section>
           <section>
             <h2><span class="icon">🏭</span>Teams</h2>
             {account.data.teams.map(({ id, name }) => (
               <div key={id} class="team-summary">
                 <h3><Link href={`/admin/team/${id}`}>{name || `Team #${id}`}</Link></h3>
+                <TeamLinks id={id} name={name} />
                 <TeamMembersSummary team={id} />
                 <strong>Sites</strong>
                 <Sites team={id} />

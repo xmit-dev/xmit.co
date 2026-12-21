@@ -1684,6 +1684,26 @@ a.button:hover {
 .files-error { color: #f99; }
 
 .team-summary { margin-bottom: 1.5em; }
+.team-summary h3 { margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+.team-summary h3 a { color: inherit; }
+.team-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  margin: 0.35rem 0 0.65rem;
+  overflow-wrap: anywhere;
+}
+.team-links a { padding-block: 0.2rem; }
+.team-links a:last-child { white-space: nowrap; }
+.team-summary h3 a:hover, .team-links a:hover { text-decoration: underline; }
+.team-links a:focus-visible, #api-keys:focus {
+  outline: 2px solid #ff0;
+  outline-offset: 3px;
+}
+#api-keys { scroll-margin-block-start: 1rem; overflow-wrap: anywhere; }
+#api-keys h2 { margin-bottom: 0.65rem; }
+#api-keys p { line-height: 1.5; margin-bottom: 1rem; }
 
 .install-suggestion {
   display: flex;
@@ -1807,13 +1827,13 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .publish-guide > h2 { margin: 0 0 0.75rem; }
 .publish-methods {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
-.publish-methods > * {
+.publish-methods button {
   display: grid;
   align-content: start;
-  gap: 0.4rem;
+  gap: 0.2rem;
   margin: 0;
   padding: 0.9rem 1rem;
   border: 1px solid #4d4d44;
@@ -1825,49 +1845,41 @@ select[aria-label="Free domain suffix"] { width: auto; }
   text-align: start;
 }
 .publish-methods strong { font-size: 1.05rem; }
-.publish-methods > * > span { color: #c8c8bb; font-size: 0.9rem; line-height: 1.45; }
-.publish-methods > :is(button, a):hover { background: #23231e; }
+.publish-methods span { color: #c8c8bb; font-size: 0.9rem; line-height: 1.45; }
+.publish-methods button:hover { background: #23231e; }
 .new-site.publish-site { max-width: 56rem; }
 .publish-site > p { max-width: none; }
 .publish-site .launch-docs a { white-space: nowrap; }
 .publish-site h2 { font-size: 1.25rem; }
-.publish-site .publish-methods {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 1.75rem;
-}
-.publish-site .publish-methods button { gap: 0.2rem; }
-.publish-site .publish-level {
+.publish-site .publish-methods { margin-bottom: 1.75rem; }
+.publish-methods .publish-level {
   margin-bottom: 0.2rem;
   font-size: 0.8rem;
   font-weight: 650;
   letter-spacing: 0.075em;
   text-transform: uppercase;
 }
-.publish-site .publish-methods button[aria-pressed="true"] {
+.publish-methods button[aria-pressed="true"] {
   border-color: #ff0;
   background: #2b2b19;
   box-shadow: inset 0 0 0 1px #ff0;
 }
-.publish-site [aria-pressed="true"] .publish-level { color: #ff0; }
-.publish-site [aria-pressed="true"] .publish-level::after { content: "✓"; float: right; }
+.publish-methods [aria-pressed="true"] .publish-level { color: #ff0; }
+.publish-methods [aria-pressed="true"] .publish-level::after { content: "✓"; float: right; }
 .publish-instructions { line-height: 1.5; color: #cecec4; overflow-wrap: anywhere; }
 .publish-instructions p { margin-block: 0.8rem; }
 .bob-downloads { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .bob-downloads a { gap: 0.4rem; }
 .publish-site .launch-outlined:hover { background: #333326; border-color: #ff0; }
-.publish-methods button[aria-pressed="true"] {
-  border-color: #dedc69;
-  background: #28281a;
-}
 .publish-methods button[aria-pressed="true"] strong { color: #ffffa0; }
 .publish-methods button:focus-visible, .publish-next a:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }
 .publish-address { margin-top: 0.8rem; overflow-wrap: anywhere; }
-.publish-next { margin-block: 1rem; }
-.bob-steps { margin: 0; padding-inline-start: 1.5rem; }
-.bob-steps li + li { margin-top: 0.4rem; }
+.publish-next .launch-primary { margin-top: 1.1rem; }
+.publish-steps { margin: 0; padding-inline-start: 1.5rem; line-height: 1.5; }
+.publish-steps li + li { margin-top: 0.4rem; }
 
 .publish-zip {
   color: #c8c8bb;
@@ -1995,14 +2007,13 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .agent-prompt [role="status"] { display: block; max-width: 15ch; margin-top: 0.4rem; }
 
 @media (max-width: 48rem) {
-  .publish-methods { grid-template-columns: minmax(0, 1fr); }
-  .publish-site .publish-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .publish-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 }
 @media (max-width: 39rem) {
   .publish-site > section { padding: 1rem; }
-  .publish-site .publish-methods button { padding: 0.7rem; }
-  .publish-site .publish-level { font-size: 0.73rem; }
-  .publish-site .publish-methods button > span:last-child { font-size: 0.83rem; }
+  .publish-methods button { padding: 0.7rem; }
+  .publish-methods .publish-level { font-size: 0.73rem; }
+  .publish-methods button > span:last-child { font-size: 0.83rem; }
   .zip-steps { gap: 0.35rem; font-size: 0.84rem; }
   .zip-steps li { gap: 0.3rem; }
   .zip-steps li span { width: 1.25rem; height: 1.25rem; }
@@ -2128,14 +2139,14 @@ select[aria-label="Free domain suffix"] { width: auto; }
 
 .site-heading [role="alert"] { flex-basis: 100%; }
 
-.site-team { margin: 0.4rem 0 0; font-size: 0.9rem; }
-.site-team a {
+.site-settings-header .team-links { margin-bottom: 0; font-size: 0.95rem; }
+.site-settings-header .team-links a:first-child {
   color: #ccc;
   text-decoration: underline;
   text-decoration-color: #888;
   text-underline-offset: 0.2em;
 }
-.site-team a:hover { color: #fff; text-decoration-color: currentColor; }
+.site-settings-header .team-links a:first-child:hover { color: #fff; text-decoration-color: currentColor; }
 
 .site-publish-actions { display: grid; justify-items: start; gap: 0.6rem; }
 .site-publish-actions a:not(.site-edit-files) { font-size: 0.875rem; }

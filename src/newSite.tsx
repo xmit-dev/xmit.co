@@ -9,7 +9,7 @@ import {
 } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { publishGuide } from "./publish";
+import { getDeployMethod, publishGuide } from "./publish";
 import { resourceResult, useResource } from "./resource";
 import { request } from "./siteFilesApi";
 
@@ -123,6 +123,8 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
       domain: address.trimmedDomain,
       team: selected.id,
     });
+    const method = getDeployMethod(initial.get("deploy"));
+    if (method !== "zip") query.set("deploy", method);
     const publish = (id: string) =>
       route(`/admin/site/${encodeURIComponent(id)}/publish?${query}`);
     if (match) {
