@@ -76,6 +76,7 @@ export function TeamLinks({ id, name, site }: Item & { site?: boolean }) {
         href={`/admin/team/${encodeURIComponent(id)}`}
         aria-label={`Team dashboard for ${label}`}
       >
+        <span aria-hidden="true">🏭</span>{" "}
         {site ? `Team ${name || `#${id}`}` : "Team dashboard"}
       </Link>
       <Link href={teamApiKeysUrl(id)} aria-label={`Team API keys for ${label}`}>
