@@ -228,13 +228,12 @@ try {
         }
         if (path === "/admin/new") {
           await main
-            .getByLabel(publish("Subdomain"), { exact: true })
-            .fill("my.site");
-          await main
-            .getByText(
-              publish("Subdomain must be a single part (e.g., mysite)"),
-            )
-            .waitFor();
+            .getByRole("textbox", {
+              name: publish("Site address"),
+              exact: true,
+            })
+            .fill("my..site");
+          await main.getByText(publish("Invalid domain format")).waitFor();
         }
         if (path === "/admin/site/1") {
           const target = main.getByText("1.xmit.co.", { exact: true });

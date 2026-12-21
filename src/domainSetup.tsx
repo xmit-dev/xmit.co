@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Link } from "preact-router/match";
 import { getDomain } from "tldts";
 import { t } from "./locales/domainSetup";
+import { t as publish } from "./locales/publish";
 import { publishGuide, type DeployMethod } from "./publish";
 import { request } from "./siteFilesApi";
 
@@ -12,6 +13,7 @@ interface Setup {
   provider: string | null;
   canConnect: boolean;
   verified: boolean;
+  dnsTeam?: string;
 }
 
 export function useDomainSetup(
@@ -69,13 +71,13 @@ export function useDomainSetup(
 }
 
 const registrars = [
+  ["NameSilo", "https://www.namesilo.com/domain/search-domains?query="],
+  [
+    "IONOS",
+    "https://www.ionos.com/domainshop/search?startSearch=true&skipContractSelection=true&domains=",
+  ],
   ["Cloudflare", "https://domains.cloudflare.com/?domain="],
   ["GoDaddy", "https://www.godaddy.com/domainsearch/find?domainToCheck="],
-  [
-    "Namecheap",
-    "https://www.namecheap.com/domains/registration/results/?domain=",
-  ],
-  ["Porkbun", "https://porkbun.com/checkout/search?q="],
 ];
 
 function Registrars({ domain }: { domain: string }) {
@@ -214,7 +216,21 @@ export function DomainSetup({
         {t("Checking registration and DNS…")}
       </p>
     );
-  const { domain, zone, registration, provider, canConnect, verified } = data;
+  const {
+    domain,
+    zone,
+    registration,
+    provider,
+    canConnect,
+    verified,
+    dnsTeam,
+  } = data;
+  if (verified && team)
+    return (
+      <p class="domain-verified" role="status">
+        ✓ {publish("Ready to publish")}
+      </p>
+    );
   function guidance() {
     if (cancelled)
       return t(
@@ -248,9 +264,9 @@ export function DomainSetup({
   return (
     <div class="domain-setup">
       <div role="status">
-        {verified && team ? (
-          <p class="domain-verified">
-            ✓ {t("Ownership verified for team #{team}.", { team })}
+        {dnsTeam ? (
+          <p class={team ? "domain-taken" : undefined}>
+            {t("DNS points to team #{team}.", { team: dnsTeam })}
           </p>
         ) : available ? (
           <p>
@@ -281,7 +297,7 @@ export function DomainSetup({
         </>
       )}
       <div class="domain-actions">
-        {canWrite && team && !verified && canConnect && provider && (
+        {canWrite && team && canConnect && provider && (
           <ConnectButton
             host={host}
             team={team}
@@ -297,13 +313,11 @@ export function DomainSetup({
             {t("Set up DNS manually")}
           </Link>
         )}
-        {!verified && (
-          <button type="button" class="domain-retry" onClick={checkAgain}>
-            {t("Check again")}
-          </button>
-        )}
+        <button type="button" class="domain-retry" onClick={checkAgain}>
+          {t("Check again")}
+        </button>
       </div>
-      {registered && !verified && !canConnect && (
+      {registered && !dnsTeam && !canConnect && (
         <details>
           <summary>{t("Looking for another domain?")}</summary>
           <Registrars domain="" />

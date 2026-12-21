@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { locale, locales } from "../src/i18n";
 import { t } from "../src/locales/domainSetup";
+import { t as publish } from "../src/locales/publish";
 
 const executablePath = process.env.CHROMIUM_PATH || Bun.which("chromium");
 assert(executablePath, "Install Chromium or set CHROMIUM_PATH");
@@ -28,6 +29,13 @@ try {
     { id: "42", name: "Site team" },
   ];
   const existing = { name: "mine.example.com", team: "7", site: "1" };
+  const mappedRoot = { name: "xmit.co", team: "42", site: "0" };
+  const mapped = [existing, mappedRoot];
+  // Both a direct CNAME and a parent TXT can identify the publishing team.
+  const dnsTeams = new Map([
+    ["foo.xmit.co", "42"],
+    ["blog.example.fr", "42"],
+  ]);
   let verified = false;
   let wildcardVerified = false;
   let failLookup = true;
@@ -49,15 +57,18 @@ try {
             json: { name: "Sam", teams, canWrite: true },
           });
         case "GET /api/web/account/domains":
-          return route.fulfill({ json: [existing] });
+          return route.fulfill({ json: mapped });
         case "GET /api/web/tickets/counts":
           return route.fulfill({ json: { customer: 0, staff: 0 } });
         case "GET /api/web/status":
           return route.fulfill({
             body:
-              domain === "taken.example.com"
+              domain === "taken.example.com" ||
+              domain === "preview.xmit.co" ||
+              domain.endsWith(".preview.xmit.co") ||
+              domain === "2.1.xmit.co"
                 ? "Taken"
-                : domain === existing.name
+                : mapped.some(({ name }) => domain === name)
                   ? "AlreadyPresent"
                   : "Available",
           });
@@ -71,11 +82,12 @@ try {
               json: { error: "Unavailable" },
             });
           }
-          const root = domain.endsWith(".example.com")
-            ? "example.com"
-            : domain.endsWith(".example.co.uk")
-              ? "example.co.uk"
-              : domain;
+          const root =
+            ["example.com", "example.co.uk", "example.fr", "xmit.co"].find(
+              (suffix) => domain.endsWith(`.${suffix}`),
+            ) ?? domain;
+          const wildcard = url.searchParams.get("wildcard") === "true";
+          const dnsTeam = wildcard ? undefined : dnsTeams.get(domain);
           const zone = domain.endsWith("delegated.example.com")
             ? "delegated.example.com"
             : root;
@@ -100,9 +112,11 @@ try {
                     : "registered",
               provider,
               canConnect: !!provider && domain !== "example.net",
-              verified:
-                url.searchParams.get("wildcard") === "true"
-                  ? wildcardVerified
+              dnsTeam,
+              verified: wildcard
+                ? wildcardVerified
+                : dnsTeam
+                  ? dnsTeam === url.searchParams.get("team")
                   : verified,
             },
           });
@@ -129,7 +143,15 @@ try {
       dispatchEvent(new PopStateEvent("popstate"));
     }, path);
   const open = (domain: string, team = "42") =>
-    visit(`/admin/new?mode=custom&domain=${domain}&team=${team}`);
+    visit(`/admin/new?domain=${domain}&team=${team}`);
+  const address = page.getByRole("textbox", {
+    name: publish("Site address"),
+    exact: true,
+  });
+  const suggestion = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const available = page.locator(".domain-available");
+  const taken = page.locator(".domain-taken");
   const setup = page.locator(".domain-setup");
   const create = page.getByRole("button", { name: "Create site" });
   const manual = page.locator(".domain-manual");
@@ -137,11 +159,78 @@ try {
   const registrars = page.locator(".domain-registrars");
   const teamSelect = page.locator(".new-site-team select");
 
-  await page.goto("/admin/new?domain=demo.xmit.dev&team=42");
-  await page.locator(".domain-available").waitFor();
+  async function checkRegistrars(domain?: string) {
+    const links = registrars.locator("a");
+    assert.equal(await links.count(), 4);
+    for (const [name, search] of [
+      ["NameSilo", "https://www.namesilo.com/domain/search-domains?query="],
+      ["Cloudflare", "https://domains.cloudflare.com/?domain="],
+      ["GoDaddy", "https://www.godaddy.com/domainsearch/find?domainToCheck="],
+      [
+        "IONOS",
+        "https://www.ionos.com/domainshop/search?startSearch=true&skipContractSelection=true&domains=",
+      ],
+    ]) {
+      assert.equal(
+        await links.filter({ hasText: name }).getAttribute("href"),
+        domain ? search + encodeURIComponent(domain) : new URL(search).origin,
+      );
+    }
+  }
+
+  // A label alone is incomplete. Mapping a domain never adds a free suffix.
+  await page.goto("/admin/new?team=7&deploy=browser");
   await create.waitFor();
+  assert.equal(await page.locator("main input[type=radio]").count(), 0);
+  await address.pressSequentially("demo");
+  for (const host of ["demo.xmit.dev", "demo.madethis.site"]) {
+    await suggestion(host).getByText("Free subdomain").waitFor();
+  }
+  assert.equal(await suggestion("demo.xmit.co").count(), 0);
+  assert(await create.isDisabled());
+  await address.press("Enter");
+  assert.equal(new URL(page.url()).pathname, "/admin/new");
+  assert.deepEqual(connections, []);
+
+  await teamSelect.selectOption(mappedRoot.team);
+  assert.equal(await suggestion("demo.xmit.co").count(), 0);
+  await suggestion("demo.xmit.dev").focus();
+  await page.keyboard.press("Enter");
+  await available.waitFor();
+  assert.match(await available.innerText(), /Free subdomain/);
+  assert.equal(await address.inputValue(), "demo.xmit.dev");
+  assert(await create.isEnabled());
+  const saved = new URL(page.url());
+  assert.equal(saved.searchParams.get("domain"), "demo.xmit.dev");
+  assert.equal(saved.searchParams.get("team"), mappedRoot.team);
+  assert.equal(saved.searchParams.get("deploy"), "browser");
+  await page.reload();
+  await available.waitFor();
+  assert.equal(page.url(), saved.href);
+  assert.equal(await address.inputValue(), "demo.xmit.dev");
+  assert.equal(await teamSelect.inputValue(), mappedRoot.team);
+  await address.fill("foo");
+  assert.equal(await suggestion("foo.xmit.co").count(), 0);
+  await address.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const choice = suggestion("foo.madethis.site");
+  assert(await choice.evaluate((button) => button.matches(":focus")));
+  await page.keyboard.press("Space");
+  await available.waitFor();
+  assert.equal(await address.inputValue(), "foo.madethis.site");
+  assert.match(await available.innerText(), /Free subdomain/);
   assert(await create.isEnabled());
   assert.equal(await setup.count(), 0);
+  for (const host of [
+    "preview.xmit.co",
+    "1-2.preview.xmit.co",
+    "2.1.xmit.co",
+  ]) {
+    await address.fill(host);
+    await taken.waitFor();
+    assert(await create.isDisabled());
+    assert.equal(await setup.count(), 0);
+  }
 
   await open("taken.example.com");
   await page.locator(".domain-taken").waitFor();
@@ -150,15 +239,64 @@ try {
   assert(await create.isDisabled());
   assert.equal(await setup.count(), 0);
 
-  await open(existing.name);
-  await page.getByRole("button", { name: "Choose how to publish" }).waitFor();
-  await page.locator(".new-site-team select:disabled").waitFor();
-  assert.equal(await teamSelect.inputValue(), existing.team);
-  assert.equal(await setup.count(), 0);
+  async function checkMapped(domain: typeof existing) {
+    await page.getByRole("button", { name: "Choose how to publish" }).waitFor();
+    await page.locator(".new-site-team select:disabled").waitFor();
+    assert.equal(await address.inputValue(), domain.name);
+    assert.equal(await teamSelect.inputValue(), domain.team);
+    assert.equal(await setup.count(), 0);
+  }
+  assert.equal(await teamSelect.inputValue(), mappedRoot.team);
+  await address.fill("mine");
+  await suggestion(existing.name).click();
+  await checkMapped(existing);
+  await open(mappedRoot.name, existing.team);
+  await checkMapped(mappedRoot);
+
+  await visit("/docs?deploy=cli&team=42");
+  await address.fill("demo");
+  assert.equal(await suggestion("demo.xmit.co").count(), 0);
+  await suggestion("demo.xmit.dev").click();
+  await available.waitFor();
+  assert.equal(await page.locator("#dns").count(), 0);
+  assert.match(
+    await page.locator("#upload").innerText(),
+    /xmit demo\.xmit\.dev@42/,
+  );
+  assert.equal(await registrars.count(), 0);
   assert.deepEqual(lookups, []);
+  assert.deepEqual(connections, []);
+
+  // Pasted hostnames follow the same DNS lookup regardless of the parent.
+  await visit("/admin/new?team=7");
+  for (const [domain, team] of dnsTeams) {
+    await address.clear();
+    await teamSelect.selectOption("7");
+    await address.focus();
+    await page.keyboard.insertText(domain);
+    await taken.waitFor();
+    assert.deepEqual(lookups.at(-1), { domain, team: "7" });
+    assert(await create.isDisabled());
+    await teamSelect.selectOption(team);
+    const ready = page.locator(".domain-verified");
+    await ready.waitFor();
+    assert.match(await ready.innerText(), /Ready to publish/);
+    assert.deepEqual(lookups.at(-1), { domain, team });
+    assert(await create.isEnabled());
+    assert.equal(await manual.count(), 0);
+    assert.equal(await registrars.count(), 0);
+    assert.equal(await connect.count(), 0);
+    assert.equal(await page.locator(".domain-retry").count(), 0);
+  }
 
   // Only an apex needs a separate TXT record. TLS also covers www.<name>.
   const records = page.locator("#dns ul pre");
+  await visit("/docs?deploy=cli&domain=foo.xmit.co&team=7#dns");
+  await records.first().waitFor();
+  assert.deepEqual(await records.allTextContents(), [
+    "foo CNAME 7.xmit.co.",
+    "www.foo CNAME 7.xmit.co.",
+  ]);
   for (const [domain, expected] of Object.entries({
     "example.co.uk": [
       "@ ALIAS 42.xmit.co.",
@@ -192,22 +330,14 @@ try {
   await open("slow.example.com");
   const pending = await started;
   const aborted = page.waitForEvent("requestfailed", (req) => req === pending);
-  await page.getByLabel("Custom domain name").fill("shop.example.com");
+  await address.fill("shop.example.com");
   await registrars.waitFor();
   slow.resolve();
   await aborted;
   assert.deepEqual(lookups.at(-1), { domain: "shop.example.com", team: "42" });
   assert(await create.isDisabled());
   assert.match(await setup.innerText(), /example\.com appears to be available/);
-  const links = await registrars
-    .locator("a")
-    .evaluateAll((anchors) => anchors.map((a) => a.href));
-  assert(links.length >= 2);
-  for (const href of links) {
-    const url = new URL(href);
-    assert.equal(url.protocol, "https:");
-    assert([...url.searchParams.values()].includes("example.com"), href);
-  }
+  await checkRegistrars("example.com");
   assert.equal(await connect.count(), 0);
 
   for (const domain of [
@@ -226,6 +356,11 @@ try {
     await loaded;
     await manual.waitFor();
     assert.equal(await connect.count(), 0);
+    await checkRegistrars(
+      domain === "unknown.example.com" || domain === "error.example.com"
+        ? "example.com"
+        : undefined,
+    );
     if (domain === "example.net")
       assert.match(
         await setup.innerText(),
@@ -403,6 +538,7 @@ try {
   await wildcard.locator(".domain-verified").waitFor();
   assert.equal(await wildcardConnect.count(), 0);
   assert.equal(wildcardLookups().length, beforeReturn + 2);
+  assert.equal(connections.length, 4);
   assert.deepEqual(errors, []);
   console.log("Domain setup browser checks passed");
 } finally {

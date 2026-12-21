@@ -8,7 +8,6 @@ import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
 import {
   DomainChecker,
-  freeDomainSuffixes,
   useDomainChecker,
 } from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
@@ -84,7 +83,7 @@ function DocsPage({
     initial.deploy,
   );
   const usesSiteForm = deployMethod === "zip" || deployMethod === "browser";
-  const domainState = useDomainChecker(initial.domain, !!account.data);
+  const domainState = useDomainChecker(initial.domain);
   const siteTeam = selectedTeamID ?? requestedTeam;
   const wildcardReturn =
     initial.wildcard &&
@@ -97,8 +96,8 @@ function DocsPage({
   // Update URL when state changes
   useLayoutEffect(() => {
     const params = new URLSearchParams();
-    if (domainState.trimmedDomain) {
-      params.set("domain", domainState.trimmedDomain);
+    if (domainState.input) {
+      params.set("domain", domainState.input);
     }
     if (requestedTeam && siteTeam) {
       params.set("team", siteTeam);
@@ -128,7 +127,7 @@ function DocsPage({
       window.history.replaceState(window.history.state, "", newUrl);
     }
   }, [
-    domainState.trimmedDomain,
+    domainState.input,
     siteTeam,
     requestedTeam,
     wildcardReturn,
@@ -163,11 +162,8 @@ function DocsPage({
   const teamNumber = selectedTeamID ?? "<team-id>";
 
   // Parse domain to determine DNS instructions
-  const { trimmedDomain, domainMode } = domainState;
-  const canSkipDNS = freeDomainSuffixes.some((suffix) =>
-    trimmedDomain.endsWith(suffix),
-  );
-  const validDomain = domainState.domainValidation.valid && trimmedDomain;
+  const { trimmedDomain, free: canSkipDNS } = domainState;
+  const validDomain = domainState.domainStatus !== "Taken" && domainState.host;
   const siteURL =
     validDomain &&
     (trimmedDomain.endsWith(".localhost") &&
@@ -197,7 +193,7 @@ function DocsPage({
       : `xmit ${trimmedDomain}`
     : "";
   const siteParams = new URLSearchParams({ deploy: deployMethod });
-  if (trimmedDomain) siteParams.set("domain", trimmedDomain);
+  if (domainState.input) siteParams.set("domain", domainState.input);
   if (siteTeam) siteParams.set("team", siteTeam);
 
   return (
@@ -549,7 +545,7 @@ function DocsPage({
             </div>
           </>
         )}
-        {domainMode === "custom" && (!usesSiteForm || validDomain) && (
+        {!canSkipDNS && validDomain && (
           <div className="section" id="dns">
             <h2>
               <span className="icon">📇</span>
@@ -698,7 +694,7 @@ function DocsPage({
                 {t("Upload your site")}
               </h2>
               <p>
-                {trimmedDomain && !canSkipDNS
+                {validDomain && !canSkipDNS
                   ? rich("You’ve already {key} and {dns}.", {
                       key: <a href="#api">{t("provisioned an API key")}</a>,
                       dns: <a href="#dns">{t("configured DNS")}</a>,

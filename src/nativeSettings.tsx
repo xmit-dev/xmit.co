@@ -1,4 +1,5 @@
 import { errorMessage, serverError, useErrorMessage } from "./serverError";
+import { isFreeSubdomain } from "./domainChecker";
 import { t, rich } from "./locales/admin";
 import { locale } from "./i18n";
 import { route } from "preact-router";
@@ -479,15 +480,17 @@ function DomainSettings({
       )}
       {canWrite && (
         <>
-          <p>
-            {rich(
-              "For a subdomain, create a CNAME pointing to {target} with the proxy disabled. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
-              {
-                target: <code>{team}.xmit.co.</code>,
-                record: <code>@ TXT "xmit={team}"</code>,
-              },
-            )}
-          </p>
+          {!isFreeSubdomain(name.trim().toLowerCase()) && (
+            <p>
+              {rich(
+                "For a subdomain, create a CNAME pointing to {target} with the proxy disabled. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
+                {
+                  target: <code>{team}.xmit.co.</code>,
+                  record: <code>@ TXT "xmit={team}"</code>,
+                },
+              )}
+            </p>
+          )}
           <form onSubmit={map}>
             <label>
               {t("Hostname")}{" "}

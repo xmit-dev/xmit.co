@@ -99,11 +99,11 @@ export const { t, rich } = defineMessages({
     "¿Buscas otro dominio?",
     "Cerchi un altro dominio?",
   ],
-  "Ownership verified for team #{team}.": [
-    "La propriété du domaine a été vérifiée pour l’équipe nº {team}.",
-    "Die Domaininhaberschaft wurde für Team Nr. {team} bestätigt.",
-    "Se ha verificado la propiedad del dominio para el equipo n.º {team}.",
-    "Proprietà del dominio verificata per il team n. {team}.",
+  "DNS points to team #{team}.": [
+    "Le DNS pointe vers l’équipe nº {team}.",
+    "Die DNS-Einträge verweisen auf Team Nr. {team}.",
+    "El DNS apunta al equipo n.º {team}.",
+    "Il DNS punta al team n. {team}.",
   ],
   "We’re waiting for the DNS records for team #{team}.": [
     "En attente des enregistrements DNS de l’équipe nº {team}.",

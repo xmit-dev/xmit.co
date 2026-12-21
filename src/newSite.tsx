@@ -5,22 +5,12 @@ import { route } from "preact-router";
 import { DomainSetup, useDomainSetup } from "./domainSetup";
 import { useLayoutEffect, useState } from "preact/hooks";
 import { PasskeyActions, useAccount } from "./account";
-import {
-  DomainChecker,
-  freeDomainSuffixes,
-  useDomainChecker,
-} from "./domainChecker";
+import { DomainChecker, useDomainChecker } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { getDeployMethod } from "./publish";
-import { resourceResult, useResource } from "./resource";
+import { resourceResult } from "./resource";
 import { request } from "./siteFilesApi";
-
-interface AccountDomain {
-  name: string;
-  team: string;
-  site: string;
-}
 
 export function NewSite({ url }: { url: string }) {
   return (
@@ -31,39 +21,20 @@ export function NewSite({ url }: { url: string }) {
 function SiteForm({ initial }: { initial: URLSearchParams }) {
   const { account, authorize, busy, message } = useAccount();
   const { data: user, error: accountError } = resourceResult(account);
-  const address = useDomainChecker(
-    initial.get("domain") ?? "",
-    !!user,
-    initial,
-  );
+  const address = useDomainChecker(initial.get("domain") ?? "");
   const [requestedTeam, setRequestedTeam] = useState(initial.get("team"));
   const [teamName, setTeamName] = useState(initial.get("newTeam") ?? "");
   const [addingTeam, setAddingTeam] = useState(initial.has("newTeam"));
   const [opening, setOpening] = useState(false);
   const [error, setError] = useErrorMessage();
   const teams = user?.teams ?? [];
-  const domainList = useResource(
-    user ? JSON.stringify([user.name, teams]) : undefined,
-    async (signal): Promise<AccountDomain[]> =>
-      (await request("/api/web/account/domains", { signal })).json(),
-  );
-  const { data: domains } = resourceResult(domainList);
   const existing = address.domainStatus === "AlreadyPresent";
-  const match = existing
-    ? domains?.find((d) => d.name === address.trimmedDomain)
-    : undefined;
+  const { match } = address;
   const selected =
     teams.find(({ id }) => id === (match?.team ?? requestedTeam)) ?? teams[0];
   const showTeamForm = addingTeam || !teams.length;
   const setupHost =
-    address.domainMode === "custom" &&
-    address.domainValidation.valid &&
-    !address.checkingDomain &&
-    !existing &&
-    address.domainStatus !== "Taken" &&
-    !freeDomainSuffixes.some((s) => address.trimmedDomain.endsWith(s))
-      ? address.trimmedDomain
-      : "";
+    !address.free && address.domainStatus === "Available" ? address.host : "";
   const setupTeam = showTeamForm ? undefined : selected?.id;
   const returned =
     initial.get("dns") === "return" &&
@@ -79,17 +50,9 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     };
-    const custom = address.domainMode === "custom";
-    set("domain", address.effectiveDomain);
-    set("mode", custom ? "custom" : undefined);
-    set("free", custom ? address.presetDomain : undefined);
-    set("custom", custom ? undefined : address.domain);
-    set(
-      "suffix",
-      !address.presetDomain && address.suffix !== freeDomainSuffixes[0]
-        ? address.suffix
-        : undefined,
-    );
+    set("domain", address.input);
+    for (const key of ["mode", "free", "suffix", "custom"])
+      url.searchParams.delete(key);
     set("team", match?.team ?? requestedTeam);
     if (
       initial.get("dns") === "return" &&
@@ -103,16 +66,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     else url.searchParams.delete("newTeam");
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [
-    address.domainMode,
-    address.domain,
-    address.presetDomain,
-    address.suffix,
-    match?.team,
-    requestedTeam,
-    addingTeam,
-    teamName,
-  ]);
+  }, [address.input, match?.team, requestedTeam, addingTeam, teamName]);
 
   async function createTeam(event: SubmitEvent) {
     event.preventDefault();
@@ -137,13 +91,14 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     !busy &&
     !opening &&
     !showTeamForm &&
-    !!address.trimmedDomain &&
-    address.domainValidation.valid &&
+    !!address.host &&
     !address.checkingDomain &&
+    !address.failed &&
+    (existing ? !!match : address.domainStatus === "Available") &&
     (!setupHost ||
-      (!!lookup.data && lookup.data.registration !== "unregistered")) &&
-    (!existing || !!domainList) &&
-    address.domainStatus !== "Taken";
+      (!!lookup.data &&
+        lookup.data.registration !== "unregistered" &&
+        (!lookup.data.dnsTeam || lookup.data.dnsTeam === setupTeam)));
 
   async function submitSite(event: SubmitEvent) {
     event.preventDefault();
@@ -194,10 +149,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
         <section aria-labelledby="site-address">
           <h2 id="site-address">{t("Site address")}</h2>
           <form onSubmit={submitSite}>
-            <DomainChecker
-              state={address}
-              suggestions={domains?.map((d) => d.name)}
-            />
+            <DomainChecker state={address} />
             {setupHost && (
               <DomainSetup
                 key={JSON.stringify([setupHost, setupTeam])}

@@ -408,8 +408,7 @@ footer p {
 }
 .new-site h1 { font-size: clamp(2.5rem, 6vw, 3.75rem); }
 .new-site h2 { margin: 0 0 0.65rem; }
-.new-site .domain-inputs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.new-site :is(input:not([type]), input[type="text"], select) {
+.new-site :is(input:not([type]), input[type="text"], select), .domain-inputs > input {
   box-sizing: border-box;
   max-width: 100%;
   min-height: 2.5rem;
@@ -420,9 +419,6 @@ footer p {
   background: #1a1b16;
   color: #eee;
 }
-.new-site .domain-inputs > input { width: min(15rem, 100%); }
-.new-site .domain-inputs:has(> select) > input { flex: 1 1 0; min-width: 6rem; margin: 0; }
-.new-site .domain-inputs > select { width: auto; margin: 0; }
 .new-site-team {
   display: flex;
   align-items: baseline;
@@ -1868,13 +1864,41 @@ header nav { flex-wrap: wrap; }
   header .nav-icon { display: none; }
 }
 
-.domain-options { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
-.domain-choice { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
-.domain-choice input { margin: 0; }
-.domain-inputs .subdomain { width: 10em; margin-right: 0.25em; }
-.domain-inputs > select { width: auto; }
-.domain-pending { color: #999; }
-.domain-available { color: #0a0; }
+.domain-hint { margin-block: 0.5rem; }
+.domain-inputs { max-width: 34rem; }
+.domain-inputs > input { width: 100%; margin: 0; }
+.domain-inputs > input:focus { border-color: #ff0; }
+.domain-inputs > input::placeholder { color: #999b90; }
+.domain-suggestions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0.4rem;
+  border: 1px solid #3a3b33;
+  border-radius: 0.35rem;
+}
+.domain-suggestions button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  padding: 0.65rem;
+  margin: 0;
+  background: transparent;
+  outline: none;
+  border-radius: 0;
+  font: inherit;
+  text-align: start;
+  color: #eee;
+  overflow-wrap: anywhere;
+}
+.domain-suggestions button + button { border-top: 1px solid #33342d; }
+.domain-suggestions button:enabled:is(:hover, :focus-visible) { color: #ff0; background: #22231b; }
+.domain-suggestions button:focus-visible { outline: 2px solid #ff0; outline-offset: -2px; }
+.domain-suggestions button:disabled { color: #aaa; cursor: default; }
+.domain-suggestions span { font-size: 0.875rem; color: #bdbeb1; }
+.domain-suggestions .suggestion-free, .domain-verified, .domain-available { color: #8cda94; }
+.domain-pending { color: #aaa; }
 .domain-taken { color: #f90; }
 .domain-present { color: #0af; }
 .domain-setup {
@@ -1885,7 +1909,6 @@ header nav { flex-wrap: wrap; }
   overflow-wrap: anywhere;
 }
 .domain-setup p { margin-block: 0.45rem; }
-.domain-setup .domain-verified { color: #8cda94; }
 .domain-setup details { margin-top: 0.65rem; }
 .domain-setup summary { color: #bdbeb1; cursor: pointer; }
 .domain-registrars, .domain-actions {
