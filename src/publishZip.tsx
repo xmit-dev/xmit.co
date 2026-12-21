@@ -1,51 +1,99 @@
-import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { previewURL } from "./preview";
 import { formatFileSize } from "./siteFileUploads";
-import { replaceSite } from "./siteFilesApi";
+import { launchUpload, replaceSite } from "./siteFilesApi";
 
-const prompt =
-  "Give me a downloadable ZIP of my complete website for xmit, including unchanged files. Build it first if needed. " +
-  "Put index.html at the top level and include all pages, styles, scripts, fonts and images. " +
-  "Check that the links work on static hosting without a server-side app. " +
-  "Leave out secrets, .env files, .git and node_modules. " +
-  "Keep the ZIP under 100 MB.";
+export interface ZipDraft {
+  id: string;
+  upload: string;
+  name: string;
+  count: number;
+  homepage: boolean;
+  step: "preview" | "launch" | "done";
+}
 
-export function CopyText({ text, label }: { text: string; label: string }) {
-  const [message, setMessage] = useState("");
+interface PublishZipProps {
+  id: string;
+  draft?: ZipDraft;
+  changeDraft: (draft?: ZipDraft) => void;
+  onUploading: (busy: boolean) => void;
+  canLaunch?: boolean;
+  liveHost?: string;
+}
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setMessage("Copied");
-    } catch {
-      setMessage("Select the text above to copy it manually.");
-    }
-  }
+const steps = [
+  ["upload", "Upload ZIP"],
+  ["preview", "Preview"],
+  ["launch", "Launch"],
+] as const;
 
+export function PublishZip(props: PublishZipProps) {
+  const { id, draft } = props;
+  const step = draft?.step ?? "upload";
   return (
-    <>
-      <button type="button" onClick={copy}>
-        {label}
-      </button>
-      <span role="status">{message}</span>
-    </>
+    <section class="publish-zip" aria-label="Publish a ZIP">
+      <ol
+        class="zip-steps"
+        aria-label="Publishing progress"
+        data-complete={step === "done" || undefined}
+      >
+        {steps.map(([key, title], index) => (
+          <li key={key} aria-current={key === step ? "step" : undefined}>
+            <span aria-hidden="true">{step === "done" ? "✓" : index + 1}</span>
+            {title}
+          </li>
+        ))}
+      </ol>
+      {draft ? (
+        <ZipReview {...props} draft={draft} />
+      ) : (
+        <ZipUpload {...props} />
+      )}
+      <details class="publish-tip">
+        <summary>How do updates and rollbacks work?</summary>
+        <p>
+          Upload the complete ZIP each time. Your browser checks each file and
+          sends only new content, even if you rename or move files. Your live
+          site stays the same until you click Launch site.
+        </p>
+        <p>
+          Files left out of the ZIP disappear from the new version. For up to
+          ten minutes, visitors can still load missing files from recent
+          launches.
+        </p>
+        <p>
+          To roll back, open{" "}
+          <Link href={`/admin/site/${encodeURIComponent(id)}`}>
+            Site settings
+          </Link>
+          , choose <strong>Uploads</strong> under Publishing history, then click
+          <strong> Launch</strong> on the version you want.
+        </p>
+      </details>
+    </section>
   );
 }
 
-export function PublishZip({ id }: { id: string }) {
+function ZipUpload({
+  id,
+  changeDraft,
+  onUploading,
+  canLaunch,
+}: PublishZipProps) {
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [activity, setActivity] = useState("");
   const [error, setError] = useState("");
 
   async function upload(selection: FileList) {
-    if (activity) return;
+    if (activity || canLaunch === false) return;
     const archive = selection[0];
     if (selection.length !== 1 || !/\.zip$/i.test(archive.name)) {
       setError("Choose one ZIP file containing your site.");
       return;
     }
+    onUploading(true);
     setActivity("Unpacking ZIP…");
     setError("");
     try {
@@ -61,31 +109,38 @@ export function PublishZip({ id }: { id: string }) {
         return;
       const next = await replaceSite(id, files, setActivity);
       if (picker.current) {
-        route(
-          `/admin/site/${encodeURIComponent(id)}/files?upload=${encodeURIComponent(next)}`,
-        );
+        changeDraft({
+          id,
+          upload: next,
+          name: archive.name,
+          count: files.size,
+          homepage: files.has("index.html"),
+          step: "preview",
+        });
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setError(`Couldn’t import the ZIP. ${message}`);
     } finally {
       setActivity("");
+      onUploading(false);
     }
   }
 
   return (
-    <div class="publish-zip">
+    <>
       <button
         type="button"
         class="zip-dropzone"
         data-dragging={dragging || undefined}
-        disabled={!!activity}
+        disabled={!!activity || canLaunch === false}
         onClick={() => picker.current?.click()}
         onDragOver={(event) => {
           if (!event.dataTransfer?.types.includes("Files")) return;
           event.preventDefault();
-          event.dataTransfer.dropEffect = activity ? "none" : "copy";
-          setDragging(!activity);
+          const enabled = !activity && canLaunch !== false;
+          event.dataTransfer.dropEffect = enabled ? "copy" : "none";
+          setDragging(enabled);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => {
@@ -103,11 +158,13 @@ export function PublishZip({ id }: { id: string }) {
               (dragging ? "Drop to upload" : "Drop your site ZIP here")}
           </strong>
           <span>
-            Fastest for a finished site, including one made by an AI agent. Up
-            to 100 MB.
+            Include the whole site with <code>index.html</code> at the top
+            level. Up to 100 MB.
           </span>
         </span>
-        <span class="launch-primary">Choose ZIP</span>
+        <span class="launch-primary">
+          {activity ? "Working…" : "Choose ZIP"}
+        </span>
       </button>
       <input
         hidden
@@ -125,50 +182,147 @@ export function PublishZip({ id }: { id: string }) {
           {error}
         </p>
       )}
-      <ol class="zip-steps">
-        <li>
-          <strong>Choose ZIP</strong>
-          Include the whole site, with <code>index.html</code> at the top level.
-        </li>
-        <li>
-          <strong>Preview</strong>
-          In the editor, click Preview to check your pages privately in a new
-          tab.
-        </li>
-        <li>
-          <strong>Launch</strong>
-          Return to the editor and click Launch to replace the live site.
-        </li>
-      </ol>
-      <details class="publish-tip zip-prompt">
-        <summary>How do I ask my AI agent for a ZIP?</summary>
+      {canLaunch === false ? (
         <p>
-          Send this prompt to your agent, then drop the ZIP it gives you here.
+          Sign in with an account that can publish to this site to upload a ZIP.
         </p>
-        <blockquote>{prompt}</blockquote>
-        <CopyText text={prompt} label="Copy prompt" />
-      </details>
-      <details class="publish-tip">
-        <summary>How do updates and rollbacks work?</summary>
+      ) : (
         <p>
-          Upload the complete ZIP each time. Your browser checks each file and
-          sends only new content, even if you rename or move files. Your live
-          site stays the same until you click Launch.
+          Uploading saves a draft. Your site only changes when you click{" "}
+          <strong>Launch site</strong>.
         </p>
-        <p>
-          Files left out of the ZIP disappear from the new version. For up to
-          ten minutes, visitors can still load missing files from recent
-          launches.
+      )}
+    </>
+  );
+}
+
+function ZipReview({
+  draft,
+  changeDraft,
+  canLaunch,
+  liveHost,
+}: PublishZipProps & { draft: ZipDraft }) {
+  const { id, upload, name, count, step } = draft;
+  const panel = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const preview = previewURL(id, upload);
+  useEffect(() => {
+    panel.current?.focus();
+  }, [step]);
+
+  async function launch() {
+    if (busy || !canLaunch || step !== "launch") return;
+    setBusy(true);
+    setError("");
+    try {
+      await launchUpload(id, upload);
+      if (panel.current) changeDraft({ ...draft, step: "done" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setError(`Couldn’t launch upload #${upload}. ${message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div ref={panel} tabIndex={-1} class="zip-review">
+      <p class="zip-summary">
+        <strong>{name}</strong> · {count.toLocaleString()}{" "}
+        {count === 1 ? "file" : "files"} · Upload #{upload}
+      </p>
+      {step !== "done" && !draft.homepage && (
+        <p class="zip-warning">
+          We couldn’t find <code>index.html</code> at the top level. Check that
+          the homepage opens before you launch.
         </p>
-        <p>
-          To roll back, open{" "}
-          <Link href={`/admin/site/${encodeURIComponent(id)}`}>
-            Site settings
-          </Link>
-          , choose <strong>Uploads</strong> under Publishing history, then click
-          <strong> Launch</strong> on the version you want.
-        </p>
-      </details>
+      )}
+      {step === "done" ? (
+        <>
+          <p role="status">
+            {liveHost
+              ? "Your new version is live. Open the site to check it or share the link."
+              : "Your version is published. You can preview it while you check your domain in Site settings."}
+          </p>
+          <a
+            class="launch-primary"
+            href={liveHost ? `https://${liveHost}/` : preview}
+            target="_blank"
+            rel="noopener"
+          >
+            {liveHost ? `Open ${liveHost} ↗` : "Open preview ↗"}
+          </a>
+        </>
+      ) : (
+        <>
+          {step === "preview" ? (
+            <p>
+              Your draft is ready. Open the private preview in a new tab, check
+              your pages, links and images, then come back here to launch.
+            </p>
+          ) : (
+            <p>
+              Launching this version will replace the entire live site. Files
+              left out of this ZIP will be removed. You can restore a previous
+              upload from Site settings.
+            </p>
+          )}
+          <div class="launch-actions">
+            <a
+              class={step === "preview" ? "launch-primary" : "launch-outlined"}
+              href={preview}
+              target="_blank"
+              rel="noopener"
+              onClick={() => {
+                if (step === "preview")
+                  changeDraft({ ...draft, step: "launch" });
+              }}
+            >
+              Open preview ↗
+            </a>
+            {step === "preview" ? (
+              <button
+                key="skip"
+                type="button"
+                class="zip-link"
+                onClick={() => changeDraft({ ...draft, step: "launch" })}
+              >
+                Skip preview
+              </button>
+            ) : (
+              <button
+                key="launch"
+                type="button"
+                class="launch-primary"
+                disabled={busy || !canLaunch}
+                onClick={launch}
+              >
+                {busy ? "Launching…" : "Launch site"}
+              </button>
+            )}
+          </div>
+          {step === "launch" && canLaunch === false && (
+            <p role="alert">
+              Launching is unavailable. Check that you’re signed in and have
+              access to this site.
+            </p>
+          )}
+          {error && (
+            <p class="files-error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
+      )}
+      <button
+        type="button"
+        class="zip-link zip-restart"
+        disabled={busy}
+        onClick={() => changeDraft()}
+      >
+        {step === "done" ? "Publish another ZIP" : "Choose a different ZIP"}
+      </button>
     </div>
   );
 }

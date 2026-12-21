@@ -1,6 +1,13 @@
 import { previewURL } from "./preview";
 import { resourceResult, useResource } from "./resource";
-import { getSiteDomains } from "./siteFilesApi";
+import { getSiteDomains, type SiteDomain } from "./siteFilesApi";
+
+export function liveDomain(domains?: SiteDomain[], siteName?: string) {
+  const ready = domains?.filter(
+    (domain) => domain.certificateRecorded && !domain.paused,
+  );
+  return ready?.find(({ name }) => name === siteName) ?? ready?.[0];
+}
 
 export function LaunchConfirmation({
   id,
@@ -14,10 +21,7 @@ export function LaunchConfirmation({
   const result = useResource(`${id}:${upload}`, (signal) =>
     getSiteDomains(id, signal),
   );
-  const ready = resourceResult(result).data?.filter(
-    (domain) => domain.certificateRecorded && !domain.paused,
-  );
-  const domain = ready?.find(({ name }) => name === siteName) ?? ready?.[0];
+  const domain = liveDomain(resourceResult(result).data, siteName);
 
   return (
     <p role="status">

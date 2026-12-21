@@ -1,9 +1,12 @@
 import { Link } from "preact-router/match";
+import { useState } from "preact/hooks";
 import { useAccount } from "./account";
 import { validateDomain } from "./domainChecker";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { CopyText, PublishZip } from "./publishZip";
+import { liveDomain } from "./launchConfirmation";
+import { AgentPrompt, CopyText } from "./publishPrompt";
+import { PublishZip, type ZipDraft } from "./publishZip";
 import { resourceResult, useResource } from "./resource";
 import { getSiteDomains, request } from "./siteFilesApi";
 
@@ -11,23 +14,37 @@ export const publishMethods = [
   {
     id: "browser",
     name: "Browser editor",
+    level: "Intermediate",
+    use: "Edit files online",
     description:
       "For a first site or quick edits. Start with a sample page or drop in a folder. No setup needed.",
-    action: "Open editor",
   },
   {
     id: "onclebob",
     name: "Oncle Bob",
+    level: "Advanced",
+    use: "Work in a desktop app",
     description:
       "For local projects. Download the desktop app to preview and publish without a terminal.",
   },
   {
     id: "cli",
     name: "xmit CLI",
+    level: "Expert",
+    use: "Use a terminal or CI",
     description:
       "For developers. Deploy from a terminal or automate publishing in your CI pipeline.",
-    action: "Install and deploy",
   },
+] as const;
+
+const choices = [
+  {
+    id: "zip",
+    name: "ZIP upload",
+    level: "Beginner",
+    use: "Publish a finished site",
+  },
+  ...publishMethods,
 ] as const;
 
 const downloads = [
@@ -50,6 +67,13 @@ export function publishGuide(
   return `/docs?${query}#${section}`;
 }
 
+interface PublishSettings {
+  name: string;
+  team: string;
+  publishInstantly: boolean;
+  canWrite: boolean;
+}
+
 export function PublishSite({
   id,
   domain,
@@ -61,19 +85,34 @@ export function PublishSite({
 }) {
   const { data: user } = resourceResult(useAccount().account);
   const site = `/admin/site/${encodeURIComponent(id)}`;
-  const { data: settings } = resourceResult(
+  const accessKey = user
+    ? JSON.stringify([id, user.name, user.teams])
+    : undefined;
+  const [method, select] = useState<"zip" | DeployMethod>("zip");
+  const [uploading, setUploading] = useState(false);
+  // Keep the exact upload on refresh, but start fresh on a new visit.
+  const [saved, setSaved] = useState<ZipDraft | undefined>(
+    () => history.state?.zipDraft,
+  );
+  const draft = saved?.id === id ? saved : undefined;
+  function changeDraft(next?: ZipDraft) {
+    setSaved(next);
+    history.replaceState(
+      { ...history.state, zipDraft: next?.step === "done" ? undefined : next },
+      "",
+    );
+  }
+  const { data: settings, error } = resourceResult(
     useResource(
-      id,
-      async (
-        signal,
-      ): Promise<{ name: string; team: string; publishInstantly: boolean }> =>
+      accessKey,
+      async (signal): Promise<PublishSettings> =>
         (
           await request(`/api/web/sites/${encodeURIComponent(id)}`, { signal })
         ).json(),
     ),
   );
   const { data: domains } = resourceResult(
-    useResource(id, (signal) => getSiteDomains(id, signal)),
+    useResource(accessKey, (signal) => getSiteDomains(id, signal)),
   );
   const teamId = settings?.team || team;
   const teamName = user?.teams.find((entry) => entry.id === teamId)?.name;
@@ -82,91 +121,131 @@ export function PublishSite({
     domains?.find(({ name }) => name === settings?.name)?.name ||
     domains?.[0]?.name;
   const address = host || settings?.name || domain;
-  const command =
-    host && validateDomain(host).valid ? `xmit ${host} dist/` : undefined;
-  const destinations = {
-    browser: `${site}/files`,
-    cli: publishGuide("cli", host || domain, teamId, "install"),
-  };
+  const validHost = host && validateDomain(host).valid ? host : undefined;
+  const command = validHost && `xmit ${validHost} dist/`;
   return (
     <div class="with-header">
       <Header />
       <main class="new-site publish-site">
-        <h1>Choose how to publish</h1>
+        <h1>
+          {draft
+            ? {
+                preview: "Preview your site",
+                launch: "Ready to launch?",
+                done: "Site launched",
+              }[draft.step]
+            : "Choose how to publish"}
+        </h1>
         <p class="publish-address">
           <strong>{address || `Site #${id}`}</strong>
           {teamId && ` · ${teamName || `Team #${teamId}`}`}
         </p>
-        <PublishZip key={id} id={id} />
-        <h2>Other ways to publish</h2>
-        <div class="publish-methods">
-          {publishMethods.map((method) => {
-            const details = (
-              <>
-                <strong>{method.name}</strong>
-                <span>{method.description}</span>
-              </>
-            );
-            return method.id === "onclebob" ? (
-              <div key={method.id}>
-                {details}
-                <div class="bob-downloads">
-                  {downloads.map(([os, path]) => (
-                    <a
-                      key={os}
-                      href={`https://onclebob.com/${path}`}
-                      download
-                      title={os === "Linux" ? "Linux (Flatpak)" : undefined}
-                      aria-label={`Download Oncle Bob for ${os}${os === "Linux" ? " (Flatpak)" : ""}`}
-                    >
-                      <span aria-hidden="true">↓</span> {os}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <Link key={method.id} href={destinations[method.id]}>
-                {details}
-                <b>
-                  {method.action} <span aria-hidden="true">→</span>
-                </b>
-              </Link>
-            );
-          })}
-        </div>
-        {host && (
-          <details class="publish-tip">
-            <summary>How do I connect Oncle Bob to this site?</summary>
-            <p>
-              Import your site folder into Oncle Bob. Under{" "}
-              <strong>Launch</strong>, add a target with <code>xmit.co</code> as
-              the provider and <code>{host}</code> as the domain. Click{" "}
-              <strong>Launch</strong> and approve the API key request if
-              prompted.
-            </p>
-          </details>
+        {!draft && (
+          <div
+            class="publish-methods"
+            role="group"
+            aria-label="Publishing method"
+          >
+            {choices.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                aria-pressed={method === choice.id}
+                disabled={uploading}
+                onClick={() => select(choice.id)}
+              >
+                <span class="publish-level">{choice.level}</span>
+                <strong>{choice.name}</strong>
+                <span>{choice.use}</span>
+              </button>
+            ))}
+          </div>
         )}
-        {command && settings && (
-          <details class="publish-tip">
-            <summary>
-              Already have the CLI? Show this site’s deploy command
-            </summary>
+        {method === "zip" && (
+          <PublishZip
+            key={id}
+            id={id}
+            draft={draft}
+            changeDraft={changeDraft}
+            onUploading={setUploading}
+            canLaunch={user === null || error ? false : settings?.canWrite}
+            liveHost={liveDomain(domains, settings?.name)?.name}
+          />
+        )}
+        {method === "browser" && (
+          <section class="publish-instructions">
+            <h2>Edit your site in the browser</h2>
             <p>
-              Run <code>xmit set-key</code> once on your computer. In CI, store
-              a team API key as the <code>XMIT_KEY</code> secret. Replace{" "}
-              <code>dist/</code> with your build output folder.
+              Open a file to edit it, drop in a folder, or start with a sample
+              page on an empty site. Save your changes, check the preview, then
+              click <strong>Launch</strong> when you’re ready.
             </p>
-            <pre>{command}</pre>
-            <CopyText key={command} text={command} label="Copy command" />
+            <Link class="launch-primary" href={`${site}/files`}>
+              Open editor →
+            </Link>
+          </section>
+        )}
+        {method === "onclebob" && (
+          <section class="publish-instructions">
+            <h2>Download Oncle Bob</h2>
             <p>
-              {settings.publishInstantly
-                ? "This site goes live as soon as the CLI upload finishes."
-                : "Open Site settings and choose Uploads to preview and launch this version."}
+              Choose your operating system, then install the app and import your
+              site folder.
             </p>
-          </details>
+            <div class="bob-downloads">
+              {downloads.map(([os, path]) => (
+                <a
+                  key={os}
+                  class="launch-outlined"
+                  href={`https://onclebob.com/${path}`}
+                  download
+                  aria-label={`Download Oncle Bob for ${os}`}
+                >
+                  <span aria-hidden="true">↓</span> {os}
+                  {os === "Linux" && " (Flatpak)"}
+                </a>
+              ))}
+            </div>
+            <p>
+              Under <strong>Launch</strong>, add a target with{" "}
+              <code>xmit.co</code> as the provider and{" "}
+              {host ? <code>{host}</code> : "your site’s domain"} as the
+              destination. Click <strong>Launch</strong> and approve the API key
+              request if prompted.
+            </p>
+          </section>
+        )}
+        {method === "cli" && (
+          <section class="publish-instructions publish-tip">
+            <h2>Deploy from your terminal or CI</h2>
+            <Link
+              class="launch-primary"
+              href={publishGuide("cli", host || domain, teamId, "install")}
+            >
+              Install and deploy →
+            </Link>
+            {command && settings && (
+              <>
+                <p>
+                  Run <code>xmit set-key</code> once on your computer. In CI,
+                  store a team API key as the <code>XMIT_KEY</code> secret.
+                  Replace <code>dist/</code> with your build output folder.
+                </p>
+                <pre>{command}</pre>
+                <CopyText key={command} text={command} label="Copy command" />
+                <p>
+                  {settings.publishInstantly
+                    ? "This site goes live as soon as the CLI upload finishes."
+                    : "Open Site settings and choose Uploads to preview and launch this version."}
+                </p>
+              </>
+            )}
+          </section>
+        )}
+        {!draft && (
+          <AgentPrompt key={method} method={method} host={validHost} />
         )}
         <p class="launch-docs">
-          You can switch methods at any time.{" "}
           <Link href={site}>Site settings</Link>
         </p>
       </main>
