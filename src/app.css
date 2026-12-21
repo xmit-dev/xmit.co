@@ -2140,13 +2140,6 @@ select[aria-label="Free domain suffix"] { width: auto; }
 .site-heading [role="alert"] { flex-basis: 100%; }
 
 .site-settings-header .team-links { margin-bottom: 0; font-size: 0.95rem; }
-.site-settings-header .team-links a:first-child {
-  color: #ccc;
-  text-decoration: underline;
-  text-decoration-color: #888;
-  text-underline-offset: 0.2em;
-}
-.site-settings-header .team-links a:first-child:hover { color: #fff; text-decoration-color: currentColor; }
 
 .site-publish-actions { display: grid; justify-items: start; gap: 0.6rem; }
 .site-publish-actions a:not(.site-edit-files) { font-size: 0.875rem; }
