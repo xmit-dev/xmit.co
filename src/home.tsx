@@ -27,10 +27,11 @@ export function Home() {
       <main class="launch-home">
         <div class="launch-hero">
           <div class="launch-intro">
-            <h1>{t("From folder to live site.")}</h1>
+            <h1>{t("Put it on the web.")}</h1>
+            <p>{t("Static site hosting, free and simple.")}</p>
             <p>
               {rich(
-                "Free static hosting for your projects. Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.",
+                "Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.",
                 {
                   browser: (
                     <Link

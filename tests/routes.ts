@@ -13,7 +13,7 @@ import { t as files } from "../src/locales/files";
 
 // Pick a screen-specific string, beyond the shared header and footer.
 const screens = {
-  "/": () => common("From folder to live site."),
+  "/": () => common("Put it on the web."),
   "/signin/:url": () => admin("Invalid preview URL."),
   "/docs": () => docs("Optional configuration"),
   "/admin": () => admin("Profile, personal API keys and passkeys"),

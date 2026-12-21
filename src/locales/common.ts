@@ -36,12 +36,18 @@ export const { t, rich } = defineMessages({
     "El satélite sonriente de xmit con ojos amarillos y dos paneles solares entre las estrellas.",
     "Il satellite sorridente di xmit con gli occhi gialli e due pannelli solari tra le stelle."
   ],
-  "From folder to live site.": ["D’un dossier à un site en ligne.", "Vom Ordner zur Website.", "De una carpeta a la web.", "Da una cartella a un sito online."],
-  "Free static hosting for your projects. Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.": [
-    "Hébergez gratuitement vos sites statiques. Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
-    "Kostenloses Hosting für statische Websites. Veröffentliche dein Projekt direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
-    "Alojamiento estático gratuito para tus proyectos. Publica desde {browser}, con {desktop} o desde {terminal}. Usa un subdominio gratuito o tu propio dominio.",
-    "Hosting statico gratuito per i tuoi progetti. Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa un sottodominio gratuito o il tuo dominio."
+  "Put it on the web.": ["Mettez-le en ligne.", "Bring’s ins Netz.", "Súbelo a la web.", "Mettilo online."],
+  "Static site hosting, free and simple.": [
+    "Un hébergement simple et gratuit pour vos sites statiques.",
+    "Statische Websites hosten, einfach und kostenlos.",
+    "Alojamiento gratuito y sencillo para sitios estáticos.",
+    "Hosting semplice e gratuito per siti statici."
+  ],
+  "Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.": [
+    "Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
+    "Veröffentliche dein Projekt direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
+    "Publica desde {browser}, con {desktop} o desde {terminal}. Usa un subdominio gratuito o tu propio dominio.",
+    "Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa un sottodominio gratuito o il tuo dominio."
   ],
   "your browser": ["votre navigateur", "im Browser", "tu navegador", "browser"],
   "Oncle Bob desktop app": ["l’application de bureau Oncle Bob", "der Desktop-App Oncle Bob", "la aplicación de escritorio Oncle Bob", "l’app desktop Oncle Bob"],
