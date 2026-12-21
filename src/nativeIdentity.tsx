@@ -1,3 +1,5 @@
+import { errorMessage, useErrorMessage } from "./serverError";
+import { t, rich } from "./locales/admin";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
 import { ApiKeys, Layout, useAccount } from "./nativeAdmin.tsx";
@@ -29,7 +31,7 @@ function json(method: string, body: unknown): RequestInit {
 export function NativeProfile() {
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useErrorMessage();
   const profile = useResource(
     String(revision),
     async (signal): Promise<Profile | null> => {
@@ -52,7 +54,7 @@ export function NativeProfile() {
       await action();
       setRevision((value) => value + 1);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(error);
     } finally {
       setBusy(false);
     }
@@ -61,23 +63,24 @@ export function NativeProfile() {
   return (
     <Layout>
       <div class="breadcrumb">
-        <Link href="/admin">← Admin</Link>
+        <Link href="/admin">← {t("Admin")}</Link>
       </div>
       <h1>
-        <span class="icon">👤</span>Account settings
+        <span class="icon">👤</span>
+        {t("Account settings")}
       </h1>
       {!profile ? (
-        <p role="status">Loading account…</p>
+        <p role="status">{t("Loading account…")}</p>
       ) : "error" in profile ? (
-        <p role="alert">{profile.error.message}</p>
+        <p role="alert">{errorMessage(profile.error)}</p>
       ) : profile.data === null ? (
         <button disabled={busy} onClick={() => void update(signin)}>
-          Sign in
+          {t("Sign in")}
         </button>
       ) : (
         <>
           <section>
-            <h2>Contact</h2>
+            <h2>{t("Contact")}</h2>
             <form
               key={revision}
               onSubmit={(event) => {
@@ -92,7 +95,7 @@ export function NativeProfile() {
               }}
             >
               <label>
-                Name{" "}
+                {t("Name")}{" "}
                 <input
                   name="name"
                   defaultValue={profile.data.name}
@@ -101,7 +104,7 @@ export function NativeProfile() {
                 />
               </label>
               <label>
-                Email{" "}
+                {t("Email")}{" "}
                 <input
                   type="email"
                   name="email"
@@ -111,7 +114,7 @@ export function NativeProfile() {
                 />
               </label>
               <label>
-                Phone{" "}
+                {t("Phone")}{" "}
                 <input
                   type="tel"
                   name="phone"
@@ -122,13 +125,13 @@ export function NativeProfile() {
               </label>
               {profile.data.canWrite && (
                 <button type="submit" disabled={busy}>
-                  Save contact
+                  {t("Save contact")}
                 </button>
               )}
             </form>
           </section>
           <section>
-            <h2>Passkeys</h2>
+            <h2>{t("Passkeys")}</h2>
             <ul>
               {profile.data.passkeys.map((passkey) => {
                 const endpoint = `/api/web/account/passkeys/${encodeURIComponent(passkey.id)}`;
@@ -148,11 +151,11 @@ export function NativeProfile() {
                       }}
                     >
                       <label>
-                        Passkey name{" "}
+                        {t("Passkey name")}{" "}
                         <input
                           name="name"
                           defaultValue={passkey.name}
-                          placeholder="Unnamed passkey"
+                          placeholder={t("Unnamed passkey")}
                           maxLength={128}
                           disabled={busy || !canWrite}
                         />
@@ -160,7 +163,7 @@ export function NativeProfile() {
                       {canWrite && (
                         <>
                           <button type="submit" disabled={busy}>
-                            Rename
+                            {t("Rename")}
                           </button>
                           <button
                             type="button"
@@ -169,14 +172,14 @@ export function NativeProfile() {
                               busy || profile.data!.passkeys.length <= 1
                             }
                             onClick={() => {
-                              if (window.confirm("Remove this passkey?")) {
+                              if (window.confirm(t("Remove this passkey?"))) {
                                 void update(() =>
                                   request(endpoint, { method: "DELETE" }),
                                 );
                               }
                             }}
                           >
-                            Remove
+                            {t("Remove")}
                           </button>
                         </>
                       )}
@@ -191,7 +194,7 @@ export function NativeProfile() {
                 disabled={busy}
                 onClick={() => void update(enroll)}
               >
-                Add passkey
+                {t("Add passkey")}
               </button>
             )}
           </section>
@@ -221,37 +224,39 @@ export function NativeProvideKey({ id }: { id: string }) {
 
   return (
     <Layout>
-      <h1>API key request</h1>
+      <h1>{t("API key request")}</h1>
       {!account ? (
-        <p role="status">Loading account…</p>
+        <p role="status">{t("Loading account…")}</p>
       ) : "error" in account ? (
-        <p role="alert">{account.error.message}</p>
+        <p role="alert">{errorMessage(account.error)}</p>
       ) : account.data === null ? (
         <div class="files-actions">
           <button disabled={busy} onClick={() => void authorize(signin)}>
-            Sign in
+            {t("Sign in")}
           </button>
           <button disabled={busy} onClick={() => void authorize(enroll)}>
-            Sign up
+            {t("Sign up")}
           </button>
         </div>
       ) : !details ? (
-        <p role="status">Loading request…</p>
+        <p role="status">{t("Loading request…")}</p>
       ) : "error" in details ? (
         <p role="alert">
           {details.error instanceof FilesError && details.error.status === 404
-            ? "This key request expired or is unavailable."
-            : details.error.message}
+            ? t("This key request expired or is unavailable.")
+            : errorMessage(details.error)}
         </p>
       ) : approved || details.data.approved ? (
         <p role="status">
-          Key approved. You can close this tab and return to your app.
+          {t("Key approved. You can close this tab and return to your app.")}
         </p>
       ) : (
         <section>
           {details.data.name && (
             <p>
-              Application <strong>{details.data.name}</strong>
+              {rich("Application {name}", {
+                name: <strong>{details.data.name}</strong>,
+              })}
             </p>
           )}
           <form
@@ -267,18 +272,18 @@ export function NativeProvideKey({ id }: { id: string }) {
             }}
           >
             <label>
-              Issue key for{" "}
+              {t("Issue key for")}{" "}
               <select name="team" disabled={busy || !account.data.canWrite}>
-                <option value="">Personal account</option>
+                <option value="">{t("Personal account")}</option>
                 {account.data.teams.map((team) => (
                   <option key={team.id} value={team.id}>
-                    {team.name || `Team #${team.id}`}
+                    {team.name || t("Team #{id}", { id: team.id })}
                   </option>
                 ))}
               </select>
             </label>
             <button type="submit" disabled={busy || !account.data.canWrite}>
-              Approve key
+              {t("Approve key")}
             </button>
           </form>
         </section>

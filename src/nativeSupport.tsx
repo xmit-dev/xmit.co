@@ -1,3 +1,6 @@
+import { errorMessage, useErrorMessage } from "./serverError";
+import { t, rich } from "./locales/admin";
+import { isOne, locale } from "./i18n";
 import { useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Layout, useAccount } from "./nativeAdmin";
@@ -23,13 +26,10 @@ interface Queue {
   tickets: Ticket[];
   next: string | null;
 }
-const states = ["Awaiting customer", "Awaiting support", "Closed"];
 
-const updatedDate = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+function ticketStates() {
+  return [t("Awaiting customer"), t("Awaiting support"), t("Closed")];
+}
 
 function TicketList({
   tickets,
@@ -40,10 +40,16 @@ function TicketList({
   desk: boolean;
   teams: { id: string; name: string }[];
 }) {
+  const states = ticketStates();
+  const updatedDate = new Intl.DateTimeFormat(locale.value, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
   const groups = [
     {
       status: desk ? 1 : 0,
-      label: "Awaiting your reply",
+      label: t("Awaiting your reply"),
       color: "needs-reply",
     },
     { status: desk ? 0 : 1, label: desk ? states[0] : states[1], color: "" },
@@ -68,7 +74,7 @@ function TicketList({
                 const teamName =
                   desk &&
                   (teams.find((t) => t.id === ticket.team)?.name ||
-                    `Team #${ticket.team}`);
+                    t("Team #{id}", { id: ticket.team }));
                 return (
                   <li key={ticket.id}>
                     <a
@@ -76,16 +82,26 @@ function TicketList({
                       href={`${desk ? "/helpdesk" : "/support"}/${ticket.id}`}
                     >
                       <span class="ticket-subject">
-                        {ticket.title || "Untitled conversation"}
+                        {ticket.title || t("Untitled conversation")}
                       </span>
                       <span class="ticket-info">
                         #{ticket.id} · {teamName && `${teamName} · `}
-                        {ticket.messageCount}{" "}
-                        {ticket.messageCount === 1 ? "message" : "messages"}
+                        {t(
+                          isOne(ticket.messageCount)
+                            ? "{count} message"
+                            : "{count} messages",
+                          {
+                            count: ticket.messageCount.toLocaleString(
+                              locale.value,
+                            ),
+                          },
+                        )}
                       </span>
                       <time
                         dateTime={updated.toISOString()}
-                        title={`Updated ${updated.toLocaleString()}`}
+                        title={t("Updated {date}", {
+                          date: updated.toLocaleString(locale.value),
+                        })}
                       >
                         {updatedDate.format(updated)}
                       </time>
@@ -114,11 +130,12 @@ function Conversation({
   desk: boolean;
   writable: boolean;
 }) {
+  const states = ticketStates();
   const [revision, reload] = useState(0);
   const [message, setMessage] = useState("");
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const [after, setAfter] = useState("0");
   const api = `/api/web/tickets/${id}`;
@@ -141,7 +158,7 @@ function Conversation({
   async function save(method: string) {
     if (
       method === "DELETE" &&
-      !window.confirm("Permanently delete this conversation?")
+      !window.confirm(t("Permanently delete this conversation?"))
     )
       return;
     setBusy(true);
@@ -167,7 +184,7 @@ function Conversation({
       setMessage("");
       reload((n) => n + 1);
     } catch (e) {
-      setError(String(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -175,14 +192,15 @@ function Conversation({
   return (
     <section class="ticket-view">
       <p>
-        <a href={base}>← Conversations</a>
+        <a href={base}>← {t("Conversations")}</a>
       </p>
-      {ticket?.error && <p role="alert">{ticket.error.message}</p>}
+      {ticket?.error && <p role="alert">{errorMessage(ticket.error)}</p>}
       {current && (
         <>
           <h2>{current.title}</h2>
           <p class="ticket-meta">
-            #{id} · Team {current.team} · {states[current.status]}
+            #{id} · {t("Team {name}", { name: current.team })} ·{" "}
+            {states[current.status]}
           </p>
           <div class="messages">
             {messages?.data?.map((m) => (
@@ -192,21 +210,25 @@ function Conversation({
               >
                 <div class="message-header">
                   <strong>
-                    {m.support ? "Support" : "Team member"} #{m.author}
+                    {m.support ? t("Support") : t("Team member")} #{m.author}
                   </strong>{" "}
-                  <time>{new Date(m.at * 1000).toLocaleString()}</time>
+                  <time>
+                    {new Date(m.at * 1000).toLocaleString(locale.value)}
+                  </time>
                 </div>
                 <div class="message-content">{m.content}</div>
               </article>
             ))}
           </div>
-          {messages?.error && <p role="alert">{messages.error.message}</p>}
+          {messages?.error && (
+            <p role="alert">{errorMessage(messages.error)}</p>
+          )}
           {after !== "0" && (
-            <button onClick={() => setAfter("0")}>First messages</button>
+            <button onClick={() => setAfter("0")}>{t("First messages")}</button>
           )}
           {Number(messages?.data?.at(-1)?.id) < current.messageCount && (
             <button onClick={() => setAfter(messages!.data!.at(-1)!.id)}>
-              More messages
+              {t("More messages")}
             </button>
           )}
           {writable && (
@@ -218,7 +240,7 @@ function Conversation({
               }}
             >
               <label>
-                Title
+                {t("Title")}
                 <input
                   required
                   maxLength={1024}
@@ -227,7 +249,7 @@ function Conversation({
                 />
               </label>
               <label>
-                Reply
+                {t("Reply")}
                 <textarea
                   class="full-width"
                   value={message}
@@ -235,13 +257,13 @@ function Conversation({
                 />
               </label>
               <label>
-                Status
+                {t("Status")}
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.currentTarget.value)}
                 >
                   {states.map((s, i) => (
-                    <option key={s} value={i}>
+                    <option key={i} value={i}>
                       {s}
                     </option>
                   ))}
@@ -249,7 +271,7 @@ function Conversation({
               </label>
               <div class="support-pager">
                 <button class="support-primary" disabled={busy}>
-                  Save
+                  {t("Save")}
                 </button>
                 {desk && (
                   <button
@@ -257,7 +279,7 @@ function Conversation({
                     disabled={busy}
                     onClick={() => void save("DELETE")}
                   >
-                    Delete conversation
+                    {t("Delete conversation")}
                   </button>
                 )}
               </div>
@@ -283,7 +305,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const api = desk
     ? "/api/web/helpdesk"
@@ -318,7 +340,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
       window.dispatchEvent(new Event("xmit-tickets-changed"));
       route(base + "/" + result.id);
     } catch (e) {
-      setError(String(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -329,7 +351,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
         <div class="support-heading">
           <h1>
             <span aria-hidden="true">{desk ? "🎫" : "💬"}</span>{" "}
-            {desk ? "Helpdesk" : "Support"}
+            {desk ? t("Helpdesk") : t("Support")}
           </h1>
           {!id && canCreate && (
             <button
@@ -341,20 +363,20 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                 setError("");
               }}
             >
-              {creating ? "Cancel" : "New conversation"}
+              {creating ? t("Cancel") : t("New conversation")}
             </button>
           )}
         </div>
         {account.error ? (
-          <p role="alert">{account.error.message}</p>
+          <p role="alert">{errorMessage(account.error)}</p>
         ) : account.data === undefined ? (
-          <p role="status">Loading account…</p>
+          <p role="status">{t("Loading account…")}</p>
         ) : account.data === null ? (
           <p>
-            <a href="/admin">Sign in</a> to view your conversations.
+            <a href="/admin">{t("Sign in to view your conversations.")}</a>
           </p>
         ) : desk && !account.data.support ? (
-          <p>Helpdesk access requires support team membership.</p>
+          <p>{t("Helpdesk access requires support team membership.")}</p>
         ) : id ? (
           <Conversation
             key={id}
@@ -364,10 +386,12 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
           />
         ) : !desk && !team ? (
           <p>
-            <a href="/admin">Create or join a team</a> to start a conversation.
+            {rich("{join} to start a conversation.", {
+              join: <a href="/admin">{t("Create or join a team")}</a>,
+            })}
           </p>
         ) : (
-          <section class="support-inbox" aria-label="Conversations">
+          <section class="support-inbox" aria-label={t("Conversations")}>
             <div class="support-toolbar">
               {desk ? (
                 <label>
@@ -379,15 +403,21 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                       setBefore("");
                     }}
                   />
-                  Include closed conversations
+                  {t("Include closed conversations")}
                 </label>
               ) : teams.length === 1 ? (
                 <p>
-                  Team <strong>{teams[0].name || `Team #${team}`}</strong>
+                  {teams[0].name ? (
+                    rich("Team {name}", {
+                      name: <strong>{teams[0].name}</strong>,
+                    })
+                  ) : (
+                    <strong>{t("Team #{id}", { id: team })}</strong>
+                  )}
                 </p>
               ) : (
                 <label>
-                  Team
+                  {t("Team")}
                   <select
                     value={team}
                     onChange={(e) => {
@@ -395,9 +425,9 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                       setBefore("");
                     }}
                   >
-                    {teams.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name || `Team #${t.id}`}
+                    {teams.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name || t("Team #{id}", { id: item.id })}
                       </option>
                     ))}
                   </select>
@@ -413,7 +443,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                 }}
               >
                 <label>
-                  Title
+                  {t("Title")}
                   <input
                     autoFocus
                     required
@@ -423,7 +453,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                   />
                 </label>
                 <label>
-                  Message
+                  {t("Message")}
                   <textarea
                     rows={4}
                     value={message}
@@ -431,18 +461,18 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                   />
                 </label>
                 <button class="support-primary" disabled={busy}>
-                  Create conversation
+                  {t("Create conversation")}
                 </button>
                 {error && <p role="alert">{error}</p>}
               </form>
             )}
             {list.error ? (
               <p class="inbox-notice" role="alert">
-                {list.error.message}
+                {errorMessage(list.error)}
               </p>
             ) : !list.data ? (
               <p class="inbox-notice" role="status">
-                Loading conversations…
+                {t("Loading conversations…")}
               </p>
             ) : list.data.tickets.length ? (
               <TicketList
@@ -453,20 +483,20 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
             ) : (
               <p class="inbox-notice">
                 {before
-                  ? "No older conversations."
+                  ? t("No older conversations.")
                   : desk && !history
-                    ? "No open conversations."
-                    : "No conversations yet."}
+                    ? t("No open conversations.")
+                    : t("No conversations yet.")}
               </p>
             )}
             {(before || list.data?.next) && (
               <div class="support-pager">
                 {before && (
-                  <button onClick={() => setBefore("")}>Newest</button>
+                  <button onClick={() => setBefore("")}>{t("Newest")}</button>
                 )}
                 {list.data?.next && (
                   <button onClick={() => setBefore(list.data!.next!)}>
-                    Older conversations
+                    {t("Older conversations")}
                   </button>
                 )}
               </div>

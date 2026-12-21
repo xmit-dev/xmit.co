@@ -1,3 +1,6 @@
+import { useErrorMessage } from "./serverError";
+import { t } from "./locales/files";
+import { locale } from "./i18n";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
 import { LaunchConfirmation } from "./launchConfirmation";
@@ -21,11 +24,6 @@ interface Page {
   before: string | null;
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 export function SiteHistory({
   id,
   siteName,
@@ -37,13 +35,18 @@ export function SiteHistory({
   canWrite: boolean;
   workspace?: { current: string; revision: string; close: () => void };
 }) {
+  const dateFormat = new Intl.DateTimeFormat(locale.value, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
   const [kind, setKind] = useState<Kind>(workspace ? "uploads" : "launches");
   const [pages, setPages] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [launched, setLaunched] = useState("");
   const [deleted, setDeleted] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const cursor = pages.at(-1);
   const path = `/api/web/files/${id}/history/${kind}${cursor ? `?${new URLSearchParams({ before: cursor })}` : ""}`;
   const result = useResource(
@@ -71,14 +74,17 @@ export function SiteHistory({
       setRevision((value) => value + 1);
       setLaunched(upload);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(upload: string) {
-    if (busy || !window.confirm(`Permanently delete upload #${upload}?`))
+    if (
+      busy ||
+      !window.confirm(t("Permanently delete upload #{upload}?", { upload }))
+    )
       return;
     setBusy(true);
     setError("");
@@ -96,7 +102,7 @@ export function SiteHistory({
       setRevision((value) => value + 1);
       setDeleted(upload);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
       setRevision((value) => value + 1);
     } finally {
       setBusy(false);
@@ -118,12 +124,12 @@ export function SiteHistory({
     >
       <div class={workspace ? "workspace-panel-heading" : "history-heading"}>
         <h2 id="history-title">
-          {workspace ? "History" : "Publishing history"}
+          {workspace ? t("History") : t("Publishing history")}
         </h2>
         {workspace && (
           <button
             type="button"
-            aria-label="Close history"
+            aria-label={t("Close history")}
             autoFocus
             onClick={workspace.close}
           >
@@ -131,7 +137,7 @@ export function SiteHistory({
           </button>
         )}
       </div>
-      <div class="history-switch" role="group" aria-label="History view">
+      <div class="history-switch" role="group" aria-label={t("History view")}>
         {(["launches", "uploads"] as const).map((tab) => (
           <button
             key={tab}
@@ -139,26 +145,34 @@ export function SiteHistory({
             disabled={busy}
             onClick={() => select(tab)}
           >
-            {tab === "launches" ? "Launches" : "Uploads"}
+            {tab === "launches" ? t("Launches") : t("Uploads")}
           </button>
         ))}
       </div>
       {launched && (
         <LaunchConfirmation id={id} siteName={siteName} upload={launched} />
       )}
-      {deleted && <p role="status">Deleted upload #{deleted}.</p>}
+      {deleted && (
+        <p role="status">
+          {t("Deleted upload #{upload}.", { upload: deleted })}
+        </p>
+      )}
       {error && (
         <p class="files-error" role="alert">
           {error}
         </p>
       )}
       {!result ? (
-        <p role="status">Loading {kind}…</p>
+        <p role="status">
+          {kind === "launches" ? t("Loading launches…") : t("Loading uploads…")}
+        </p>
       ) : "error" in result ? (
         <p role="alert">
-          Couldn’t load {kind}.{" "}
+          {kind === "launches"
+            ? t("Couldn’t load launches.")
+            : t("Couldn’t load uploads.")}{" "}
           <button onClick={() => setRevision((value) => value + 1)}>
-            Retry
+            {t("Retry")}
           </button>
         </p>
       ) : (
@@ -166,16 +180,16 @@ export function SiteHistory({
           {result.data.entries.length === 0 ? (
             <p>
               {cursor
-                ? "No older records."
+                ? t("No older records.")
                 : kind === "launches"
-                  ? "No launches yet."
-                  : "No uploads yet."}
+                  ? t("No launches yet.")
+                  : t("No uploads yet.")}
             </p>
           ) : (
             <ol
               class="history-entries"
               aria-label={
-                kind === "launches" ? "Launch history" : "Upload history"
+                kind === "launches" ? t("Launch history") : t("Upload history")
               }
             >
               {result.data.entries.map((entry) => (
@@ -189,13 +203,17 @@ export function SiteHistory({
                     <div class="history-event">
                       <strong>
                         {kind === "launches"
-                          ? `Launch #${entry.id}`
-                          : `Upload #${entry.id}`}
+                          ? t("Launch #{launch}", { launch: entry.id })
+                          : t("Upload #{upload}", { upload: entry.id })}
                       </strong>
                       {kind === "launches" && (
-                        <span>Upload #{entry.upload}</span>
+                        <span>
+                          {t("Upload #{upload}", { upload: entry.upload })}
+                        </span>
                       )}
-                      {entry.live && <span class="history-live">Live</span>}
+                      {entry.live && (
+                        <span class="history-live">{t("Live")}</span>
+                      )}
                     </div>
                     <div class="history-meta">
                       {entry.at !== null && (
@@ -205,7 +223,9 @@ export function SiteHistory({
                           {dateFormat.format(entry.at * 1000)}
                         </time>
                       )}
-                      {entry.actor && <span>by {entry.actor}</span>}
+                      {entry.actor && (
+                        <span>{t("by {actor}", { actor: entry.actor })}</span>
+                      )}
                       {entry.bundle && (
                         <code title={entry.bundle}>
                           {entry.bundle.slice(0, 8)}
@@ -216,17 +236,19 @@ export function SiteHistory({
                   {entry.bundle ? (
                     <div class="history-actions">
                       {workspace?.current === entry.upload ? (
-                        <span class="history-current">Viewing</span>
+                        <span class="history-current">{t("Viewing")}</span>
                       ) : (
                         <Link
                           href={`/admin/site/${id}/files?upload=${entry.upload}`}
                           aria-label={
                             workspace
-                              ? `Open upload #${entry.upload}`
+                              ? t("Open upload #{upload}", {
+                                  upload: entry.upload,
+                                })
                               : undefined
                           }
                         >
-                          {workspace ? "Open files" : "Files"}
+                          {workspace ? t("Open files") : t("Files")}
                         </Link>
                       )}
                       <a
@@ -235,11 +257,13 @@ export function SiteHistory({
                         rel="noopener"
                         aria-label={
                           workspace
-                            ? `Preview upload #${entry.upload}`
+                            ? t("Preview upload #{upload}", {
+                                upload: entry.upload,
+                              })
                             : undefined
                         }
                       >
-                        Preview ↗
+                        {t("Preview")} ↗
                       </a>
                       {kind === "uploads" && canWrite && !entry.live && (
                         <>
@@ -247,34 +271,40 @@ export function SiteHistory({
                             onClick={() => void launch(entry.upload)}
                             disabled={busy}
                           >
-                            Launch
+                            {t("Launch")}
                           </button>
                           <button
                             class="delete"
-                            aria-label={`Delete upload #${entry.upload}`}
+                            aria-label={t("Delete upload #{upload}", {
+                              upload: entry.upload,
+                            })}
                             onClick={() => void remove(entry.upload)}
                             disabled={busy}
                           >
-                            Delete
+                            {t("Delete")}
                           </button>
                         </>
                       )}
                     </div>
                   ) : (
-                    <span class="history-meta">Upload unavailable</span>
+                    <span class="history-meta">{t("Upload unavailable")}</span>
                   )}
                 </li>
               ))}
             </ol>
           )}
           {(cursor || result.data.before) && (
-            <div class="history-pages" role="group" aria-label="History pages">
+            <div
+              class="history-pages"
+              role="group"
+              aria-label={t("History pages")}
+            >
               {cursor && (
                 <button
                   disabled={busy}
                   onClick={() => setPages(pages.slice(0, -1))}
                 >
-                  ← Newer
+                  ← {t("Newer")}
                 </button>
               )}
               {result.data.before && (
@@ -282,7 +312,7 @@ export function SiteHistory({
                   disabled={busy}
                   onClick={() => setPages([...pages, result.data.before!])}
                 >
-                  Older →
+                  {t("Older")} →
                 </button>
               )}
             </div>

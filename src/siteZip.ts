@@ -1,3 +1,5 @@
+import { LocalizedError } from "./serverError";
+import { t } from "./locales/files";
 import {
   BlobReader,
   BlobWriter,
@@ -28,8 +30,10 @@ async function extract(entry: FileEntry) {
     return await entry.getData(new BlobWriter());
   } catch (error) {
     if (error instanceof Error && error.message === ERR_INVALID_CRC32)
-      throw new Error(
-        `${entry.filename} is damaged. Try downloading the ZIP again.`,
+      throw new LocalizedError(() =>
+        t("{file} is damaged. Try downloading the ZIP again.", {
+          file: entry.filename,
+        }),
       );
     throw error;
   }
@@ -37,7 +41,7 @@ async function extract(entry: FileEntry) {
 
 export async function readSiteZip(archive: File) {
   if (archive.size > 100_000_000)
-    throw new Error("Choose a ZIP of 100 MB or less.");
+    throw new LocalizedError(() => t("Choose a ZIP of 100 MB or less."));
   const reader = new ZipReader(new BlobReader(archive), {
     useWebWorkers: false,
     checkCrc32: true,
@@ -54,25 +58,35 @@ export async function readSiteZip(archive: File) {
       const path = entry.filename;
       if (entry.directory || /(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(path))
         continue;
-      if (entry.encrypted) throw new Error("Choose a ZIP without a password.");
+      if (entry.encrypted)
+        throw new LocalizedError(() => t("Choose a ZIP without a password."));
       if (entry.symlink)
-        throw new Error(`Replace the symbolic link at ${path} with a file.`);
+        throw new LocalizedError(() =>
+          t("Replace the symbolic link at {path} with a file.", { path }),
+        );
       if (/(^|\/)(\.env(\.[^/]*)?|\.git)(\/|$)/i.test(path))
-        throw new Error(
-          `Remove ${path} from the ZIP. Include only public site files.`,
+        throw new LocalizedError(() =>
+          t("Remove {path} from the ZIP. Include only public site files.", {
+            path,
+          }),
         );
       if (entries.has(path))
-        throw new Error(`The ZIP contains two files at ${path}.`);
+        throw new LocalizedError(() =>
+          t("The ZIP contains two files at {path}.", { path }),
+        );
       // A file needs to fit in one multipart request. The site can span many.
       pathBytes += encoder.encode(path).length + 32;
       if (pathBytes > 16 * 1024 * 1024)
-        throw new Error("The site file list is too large.");
+        throw new LocalizedError(() => t("The site file list is too large."));
       if (entry.uncompressedSize >= 256 * 1024 * 1024)
-        throw new Error(`${path} is too large for a single file upload.`);
+        throw new LocalizedError(() =>
+          t("{path} is too large for a single file upload.", { path }),
+        );
       expanded += entry.uncompressedSize;
       entries.set(path, entry);
     }
-    if (!entries.size) throw new Error("No site files found in this ZIP.");
+    if (!entries.size)
+      throw new LocalizedError(() => t("No site files found in this ZIP."));
     validateFilePaths(entries, 32);
     const root = siteRoot(entries.keys());
     const files = new Map<string, () => Promise<Blob>>();
@@ -83,12 +97,12 @@ export async function readSiteZip(archive: File) {
   } catch (error) {
     if (error instanceof Error) {
       if ([ERR_BAD_FORMAT, ERR_EOCDR_NOT_FOUND].includes(error.message))
-        throw new Error(
-          "The ZIP is invalid or damaged. Try downloading it again.",
+        throw new LocalizedError(() =>
+          t("The ZIP is invalid or damaged. Try downloading it again."),
         );
       if (error.message === ERR_UNSAFE_FILENAME)
-        throw new Error(
-          "Use relative paths inside the ZIP with no parent folders (..).",
+        throw new LocalizedError(() =>
+          t("Use relative paths inside the ZIP with no parent folders (..)."),
         );
     }
     throw error;

@@ -1,3 +1,6 @@
+import { isOne, locale } from "./i18n";
+import { t, rich } from "./locales/common";
+import { t as publish } from "./locales/publish";
 import { Link } from "preact-router/match";
 import { Footer } from "./footer";
 import { Header } from "./header";
@@ -24,38 +27,56 @@ export function Home() {
       <main class="launch-home">
         <div class="launch-hero">
           <div class="launch-intro">
-            <h1>From folder to live site.</h1>
+            <h1>{t("From folder to live site.")}</h1>
             <p>
-              Free static hosting for your projects. Publish in{" "}
-              <Link
-                class="launch-secondary"
-                href="/docs?deploy=browser#publish"
-              >
-                your browser
-              </Link>
-              , with the{" "}
-              <Link
-                class="launch-secondary"
-                href="/docs?deploy=onclebob#publish"
-              >
-                Oncle Bob desktop app
-              </Link>
-              , or from{" "}
-              <Link class="launch-secondary" href="/docs?deploy=cli#publish">
-                your terminal
-              </Link>
-              . Start with a free subdomain or bring your own.
+              {rich(
+                "Free static hosting for your projects. Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.",
+                {
+                  browser: (
+                    <Link
+                      class="launch-secondary"
+                      href="/docs?deploy=browser#publish"
+                    >
+                      {t("your browser")}
+                    </Link>
+                  ),
+                  desktop: (
+                    <Link
+                      class="launch-secondary"
+                      href="/docs?deploy=onclebob#publish"
+                    >
+                      {t("Oncle Bob desktop app")}
+                    </Link>
+                  ),
+                  terminal: (
+                    <Link
+                      class="launch-secondary"
+                      href="/docs?deploy=cli#publish"
+                    >
+                      {t("your terminal")}
+                    </Link>
+                  ),
+                },
+              )}
             </p>
             <div class="launch-actions">
               <Link class="launch-primary" href="/admin/new">
-                Publish a site
+                {publish("Publish a site")}
               </Link>
               {typeof count === "number" &&
                 Number.isSafeInteger(count) &&
                 count >= 0 && (
                   <span class="launch-domain-count">
-                    <strong>{count.toLocaleString()}</strong>{" "}
-                    {count === 1 ? "domain" : "domains"} on xmit
+                    {rich(
+                      isOne(count)
+                        ? "{count} domain on xmit"
+                        : "{count} domains on xmit",
+                      {
+                        count: (
+                          <strong>{count.toLocaleString(locale.value)}</strong>
+                        ),
+                      },
+                    )}
                   </span>
                 )}
             </div>
@@ -64,26 +85,34 @@ export function Home() {
 
         <dl class="launch-benefits">
           <div>
-            <dt>Upload what changed</dt>
-            <dd>The browser editor, Oncle Bob, and the xmit CLI skip files xmit already has.</dd>
-          </div>
-          <div>
-            <dt>Preview before you publish</dt>
+            <dt>{t("Upload what changed")}</dt>
             <dd>
-              Check an upload privately, then put it live when it’s ready.
+              {t(
+                "The browser editor, Oncle Bob, and the xmit CLI skip files xmit already has.",
+              )}
             </dd>
           </div>
           <div>
-            <dt>Built-in analytics</dt>
+            <dt>{t("Preview before you publish")}</dt>
             <dd>
-              See request counts and data transfer without a tracking script.
+              {t(
+                "Check an upload privately, then put it live when it’s ready.",
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Built-in analytics")}</dt>
+            <dd>
+              {t(
+                "See request counts and data transfer without a tracking script.",
+              )}
             </dd>
           </div>
         </dl>
 
         <p class="launch-docs">
-          Need redirects, custom headers, or an SPA fallback?{" "}
-          <Link href="/docs#config">Explore configuration</Link>
+          {t("Need redirects, custom headers, or an SPA fallback?")}{" "}
+          <Link href="/docs#config">{t("Explore configuration")}</Link>
         </p>
       </main>
       <Footer />

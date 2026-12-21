@@ -1,3 +1,6 @@
+import { errorMessage, LocalizedError, useErrorMessage } from "./serverError";
+import { locale } from "./i18n";
+import { t, rich } from "./locales/admin";
 import { previewTarget } from "./preview.ts";
 import type { ComponentChildren } from "preact";
 import { Link } from "preact-router/match";
@@ -29,9 +32,17 @@ export function Layout({ children }: { children: ComponentChildren }) {
 function TeamMembersSummary({ team }: { team: string }) {
   const roster = useResource(team, async (signal): Promise<{members: Item[]}> =>
     (await request(`/api/web/account/teams/${encodeURIComponent(team)}/members`, { signal })).json());
-  if (!roster) return <p role="status">Loading members…</p>;
-  if ("error" in roster) return <p role="alert">{roster.error.message}</p>;
-  return <p><strong>Members</strong>{" "}{roster.data.members.map(m => m.name || `User #${m.id}`).join(", ")}</p>;
+  if (!roster) return <p role="status">{t("Loading members…")}</p>;
+  if ("error" in roster) return <p role="alert">{errorMessage(roster.error)}</p>;
+  const names = roster.data.members.map(
+    (member) => member.name || t("User #{id}", { id: member.id }),
+  );
+  return (
+    <p>
+      <strong>{t("Members")}</strong>{" "}
+      {new Intl.ListFormat(locale.value).format(names)}
+    </p>
+  );
 }
 
 export function Sites({ team }: { team: string }) {
@@ -45,19 +56,21 @@ export function Sites({ team }: { team: string }) {
         )
       ).json(),
   );
-  if (!data) return <p role="status">Loading sites…</p>;
-  if ("error" in data) return <p role="alert">{data.error.message}</p>;
+  if (!data) return <p role="status">{t("Loading sites…")}</p>;
+  if ("error" in data) return <p role="alert">{errorMessage(data.error)}</p>;
   if (!data.data.length)
     return (
       <p>
-        <em>This team has no sites.</em>
+        <em>{t("This team has no sites.")}</em>
       </p>
     );
   return (
     <ul class="emoji-list">
       {data.data.map((site) => (
         <li key={site.id} data-emoji="🌐">
-          <Link href={`/admin/site/${site.id}`}>{site.name || `Site #${site.id}`}</Link>
+          <Link href={`/admin/site/${site.id}`}>
+            {site.name || t("Site #{id}", { id: site.id })}
+          </Link>
         </li>
       ))}
     </ul>
@@ -69,18 +82,18 @@ export function teamApiKeysUrl(id: string) {
 }
 
 export function TeamLinks({ id, name, site }: Item & { site?: boolean }) {
-  const label = name || `Team #${id}`;
+  const label = name || t("Team #{id}", { id });
   return (
     <p class="team-links">
       <Link
         href={`/admin/team/${encodeURIComponent(id)}`}
-        aria-label={`Team dashboard for ${label}`}
+        aria-label={t("Team dashboard for {team}", { team: label })}
       >
         <span aria-hidden="true">🏭</span>{" "}
-        {site ? `Team ${name || `#${id}`}` : "Team dashboard"}
+        {site ? (name ? t("Team {name}", { name }) : label) : t("Team dashboard")}
       </Link>
-      <Link href={teamApiKeysUrl(id)} aria-label={`Team API keys for ${label}`}>
-        <span aria-hidden="true">🔑</span> Team API keys
+      <Link href={teamApiKeysUrl(id)} aria-label={t("Team API keys for {team}", { team: label })}>
+        <span aria-hidden="true">🔑</span> {t("Team API keys")}
       </Link>
     </p>
   );
@@ -95,7 +108,7 @@ export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) 
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useErrorMessage();
   const keys = useResource(
     JSON.stringify([endpoint, version]),
     async (signal): Promise<Item[]> =>
@@ -139,7 +152,7 @@ export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) 
       }
       setVersion((value) => value + 1);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(error);
     } finally {
       setBusy(false);
     }
@@ -153,33 +166,35 @@ export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) 
       aria-labelledby="api-keys-title"
     >
       <h2 id="api-keys-title">
-        {team ? "Team API keys" : "Personal API keys"}
+        {team ? t("Team API keys") : t("Personal API keys")}
       </h2>
       {team && (
         <p>
-          These keys can deploy to every site owned by{" "}
-          <strong>{team.name || `Team #${team.id}`}</strong>. Use them for CI/CD
-          and shared deployments.
+          {rich("These keys can deploy to every site owned by {team}. Use them for CI/CD and shared deployments.", {
+            team: <strong>{team.name || t("Team #{id}", { id: team.id })}</strong>,
+          })}
         </p>
       )}
       {!keys ? (
-        <p role="status">Loading keys…</p>
+        <p role="status">{t("Loading keys…")}</p>
       ) : "error" in keys ? (
-        <p role="alert">{keys.error.message}</p>
+        <p role="alert">{errorMessage(keys.error)}</p>
       ) : (
         <ul>
           {keys.data.map((key) => (
             <li key={key.id}>
-              {key.name || "Unnamed key"}{" "}
+              {key.name || t("Unnamed key")}{" "}
               <button
                 class="delete"
                 disabled={busy || !canWrite}
                 onClick={() => {
-                  if (window.confirm(`Revoke ${key.name || "this key"}?`))
-                    void update("DELETE", key.id);
+                  const prompt = key.name
+                    ? t("Revoke {key}?", { key: key.name })
+                    : t("Revoke this key?");
+                  if (window.confirm(prompt)) void update("DELETE", key.id);
                 }}
               >
-                Revoke
+                {t("Revoke")}
               </button>
             </li>
           ))}
@@ -192,7 +207,7 @@ export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) 
         }}
       >
         <label>
-          Key name{" "}
+          {t("Key name")}{" "}
           <input
             required
             value={name}
@@ -201,12 +216,12 @@ export function ApiKeys({ team, canWrite }: { team?: Item; canWrite: boolean }) 
           />
         </label>
         <button class="add" type="submit" disabled={busy}>
-          Create key
+          {t("Create key")}
         </button>
       </form>}
       {secret && (
         <p role="status">
-          Copy your API key now. <code>{secret}</code>
+          {t("Copy your API key now.")} <code>{secret}</code>
         </p>
       )}
       {message && (
@@ -225,13 +240,13 @@ export function NativeAdmin() {
   return (
     <Layout>
       <h1>
-        <span class="icon">🛠</span>Admin
+        <span class="icon">🛠</span>{t("Admin")}
       </h1>
       <InstallSuggestion />
       {account === undefined ? (
-        <p role="status">Loading account…</p>
+        <p role="status">{t("Loading account…")}</p>
       ) : "error" in account ? (
-        <p role="alert">{account.error.message}</p>
+        <p role="alert">{errorMessage(account.error)}</p>
       ) : account.data === null ? (
         <section class="files-actions">
           <PasskeyActions />
@@ -239,22 +254,22 @@ export function NativeAdmin() {
       ) : (
         <>
           <section>
-            <h2><span class="icon">👤</span>{account.data.name || "Your account"}</h2>
-            <p><Link href="/admin/user">Profile, personal API keys and passkeys</Link></p>
+            <h2><span class="icon">👤</span>{account.data.name || t("Your account")}</h2>
+            <p><Link href="/admin/user">{t("Profile, personal API keys and passkeys")}</Link></p>
           </section>
           <section>
-            <h2><span class="icon">🏭</span>Teams</h2>
+            <h2><span class="icon">🏭</span>{t("Teams")}</h2>
             {account.data.teams.map(({ id, name }) => (
               <div key={id} class="team-summary">
-                <h3><Link href={`/admin/team/${id}`}>{name || `Team #${id}`}</Link></h3>
+                <h3><Link href={`/admin/team/${id}`}>{name || t("Team #{id}", { id })}</Link></h3>
                 <TeamLinks id={id} name={name} />
                 <TeamMembersSummary team={id} />
-                <strong>Sites</strong>
+                <strong>{t("Sites")}</strong>
                 <Sites team={id} />
-                {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
+                {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ {t("New site")}</Link>}
               </div>
             ))}
-            {!account.data.teams.length && <p>Create or join a team to publish your first site.</p>}
+            {!account.data.teams.length && <p>{t("Create or join a team to publish your first site.")}</p>}
             {account.data.canWrite && (
               <div class="team-actions">
                 <form onSubmit={(event) => {
@@ -268,7 +283,7 @@ export function NativeAdmin() {
                     setTeamName("");
                   });
                 }}>
-                  <label for="new-team-name">New team name</label>
+                  <label for="new-team-name">{t("New team name")}</label>
                   <input
                     id="new-team-name"
                     value={teamName}
@@ -276,7 +291,7 @@ export function NativeAdmin() {
                     maxLength={512}
                     onInput={(event) => setTeamName(event.currentTarget.value)}
                   />
-                  <button type="submit" disabled={busy}>Create team</button>
+                  <button type="submit" disabled={busy}>{t("Create team")}</button>
                 </form>
                 <form onSubmit={(event) => {
                   event.preventDefault();
@@ -289,7 +304,7 @@ export function NativeAdmin() {
                     setInviteCode("");
                   });
                 }}>
-                  <label for="team-invitation-code">Invitation code</label>
+                  <label for="team-invitation-code">{t("Invitation code")}</label>
                   <input
                     id="team-invitation-code"
                     value={inviteCode}
@@ -299,7 +314,7 @@ export function NativeAdmin() {
                     autoCapitalize="none"
                     onInput={(event) => setInviteCode(event.currentTarget.value)}
                   />
-                  <button type="submit" disabled={busy}>Join team</button>
+                  <button type="submit" disabled={busy}>{t("Join team")}</button>
                 </form>
               </div>
             )}
@@ -318,7 +333,7 @@ export function NativeAdmin() {
 export function NativePreview({ url }: { url: string }) {
   const target = previewTarget(url);
   const { account, busy, message, authorize } = useAccount();
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useErrorMessage();
   const signedIn = account && "data" in account && account.data !== null;
   useEffect(() => {
     if (!signedIn || !target) return;
@@ -330,30 +345,30 @@ export function NativePreview({ url }: { url: string }) {
       .then(({ bundle }) => {
         if (abort.signal.aborted) return;
         if (typeof bundle !== "string" || !/^[a-f0-9]{64}$/.test(bundle))
-          throw new Error("Invalid preview bundle");
+          throw new LocalizedError(() => t("Invalid preview bundle"));
         target.target.search = `?:${bundle}:${target.target.search.slice(1)}`;
         window.location.replace(target.target.toString());
       })
       .catch((error: Error) => {
-        if (!abort.signal.aborted) setProblem(error.message);
+        if (!abort.signal.aborted) setProblem(error);
       });
     return () => abort.abort();
   }, [url, signedIn]);
   return (
     <Layout>
-      <h1>Upload preview</h1>
+      <h1>{t("Upload preview")}</h1>
       {!target ? (
-        <p role="alert">Invalid preview URL.</p>
+        <p role="alert">{t("Invalid preview URL.")}</p>
       ) : problem ? (
         <p role="alert">{problem}</p>
       ) : account && "error" in account ? (
-        <p role="alert">{account.error.message}</p>
+        <p role="alert">{errorMessage(account.error)}</p>
       ) : account && "data" in account && account.data === null ? (
         <button disabled={busy} onClick={() => authorize(signin)}>
-          Sign in
+          {t("Sign in")}
         </button>
       ) : (
-        <p role="status">Opening preview…</p>
+        <p role="status">{t("Opening preview…")}</p>
       )}
       {message && (
         <p class="files-error" role="alert">

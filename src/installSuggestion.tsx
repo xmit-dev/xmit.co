@@ -1,3 +1,4 @@
+import { t, rich } from "./locales/common";
 import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
 
@@ -64,32 +65,41 @@ export function InstallSuggestion() {
   }
 
   return (
-    <aside class="install-suggestion" aria-label="Install xmit">
+    <aside class="install-suggestion" aria-label={t("Install xmit")}>
       <img src="/icons/xmit-192.png" width="40" height="40" alt="" />
       <div>
-        <strong>Install xmit</strong>
+        <strong>{t("Install xmit")}</strong>
         {prompt ? (
           <button type="button" class="install-action" onClick={install}>
-            Install app
+            {t("Install app")}
           </button>
         ) : appleMobile ? (
           <p>
-            In Safari, tap <strong>Share</strong>, then{" "}
-            <strong>Add to Home Screen</strong>. Keep{" "}
-            <strong>Open as Web App</strong> on if it appears, then tap{" "}
-            <strong>Add</strong>.
+            {rich(
+              "In Safari, tap {share}, then {home}. Keep {webApp} on if it appears, then tap {add}.",
+              {
+                share: <strong>{t("Share")}</strong>,
+                home: <strong>{t("Add to Home Screen")}</strong>,
+                webApp: <strong>{t("Open as Web App")}</strong>,
+                add: <strong>{t("Add")}</strong>,
+              },
+            )}
           </p>
         ) : (
           <p>
-            In Chrome, open the menu and choose{" "}
-            <strong>Install and create shortcut</strong>, then{" "}
-            <strong>Install</strong>.
+            {rich(
+              "In Chrome, open the menu and choose {shortcut}, then {install}.",
+              {
+                shortcut: <strong>{t("Install and create shortcut")}</strong>,
+                install: <strong>{t("Install")}</strong>,
+              },
+            )}
           </p>
         )}
       </div>
       <button
         type="button"
-        aria-label="Dismiss install suggestion"
+        aria-label={t("Dismiss install suggestion")}
         onClick={dismiss}
       >
         <span aria-hidden="true">×</span>

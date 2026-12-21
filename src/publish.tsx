@@ -1,3 +1,4 @@
+import { t, rich } from "./locales/publish";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
 import { useAccount } from "./account";
@@ -11,32 +12,7 @@ import { PublishZip, type ZipDraft } from "./publishZip";
 import { resourceResult, useResource } from "./resource";
 import { getSiteDomains, request } from "./siteFilesApi";
 
-const publishMethods = [
-  {
-    id: "zip",
-    name: "ZIP upload",
-    level: "Beginner",
-    use: "Publish a finished site",
-  },
-  {
-    id: "browser",
-    name: "Browser editor",
-    level: "Intermediate",
-    use: "Edit files online",
-  },
-  {
-    id: "onclebob",
-    name: "Oncle Bob",
-    level: "Advanced",
-    use: "Work in a desktop app",
-  },
-  {
-    id: "cli",
-    name: "xmit CLI",
-    level: "Expert",
-    use: "Use a terminal or CI",
-  },
-] as const;
+const methods = ["zip", "browser", "onclebob", "cli"] as const;
 
 const downloads = [
   ["Windows", "win/Oncle%20Bob%20setup.exe"],
@@ -44,10 +20,10 @@ const downloads = [
   ["Linux", "linux/onclebob.flatpakref"],
 ] as const;
 
-export type DeployMethod = (typeof publishMethods)[number]["id"];
+export type DeployMethod = (typeof methods)[number];
 
 export function getDeployMethod(value?: string | null): DeployMethod {
-  return publishMethods.find(({ id }) => id === value)?.id ?? "zip";
+  return methods.find((id) => id === value) ?? "zip";
 }
 
 export function PublishMethods({
@@ -59,8 +35,39 @@ export function PublishMethods({
   onSelect: (method: DeployMethod) => void;
   disabled?: boolean;
 }) {
+  const publishMethods = [
+    {
+      id: "zip",
+      name: t("ZIP upload"),
+      level: t("Beginner"),
+      use: t("Publish a finished site"),
+    },
+    {
+      id: "browser",
+      name: t("Browser editor"),
+      level: t("Intermediate"),
+      use: t("Edit files online"),
+    },
+    {
+      id: "onclebob",
+      name: "Oncle Bob",
+      level: t("Advanced"),
+      use: t("Work in a desktop app"),
+    },
+    {
+      id: "cli",
+      name: "xmit CLI",
+      level: t("Expert"),
+      use: t("Use a terminal or CI"),
+    },
+  ] as const;
+
   return (
-    <div class="publish-methods" role="group" aria-label="Publishing method">
+    <div
+      class="publish-methods"
+      role="group"
+      aria-label={t("Publishing method")}
+    >
       {publishMethods.map(({ id, name, level, use }) => (
         <button
           key={id}
@@ -167,15 +174,15 @@ export function PublishSite({
         <h1>
           {draft
             ? {
-                preview: "Preview your site",
-                launch: "Ready to launch?",
-                done: "Site launched",
+                preview: t("Preview your site"),
+                launch: t("Ready to launch?"),
+                done: t("Site launched"),
               }[draft.step]
-            : "Choose how to publish"}
+            : t("Choose how to publish")}
         </h1>
         <p class="publish-address">
-          <strong>{address || `Site #${id}`}</strong>
-          {teamId && ` · ${teamName || `Team #${teamId}`}`}
+          <strong>{address || t("Site #{id}", { id })}</strong>
+          {teamId && ` · ${teamName || t("Team #{id}", { id: teamId })}`}
         </p>
         {!draft && (
           <PublishMethods
@@ -197,23 +204,27 @@ export function PublishSite({
         )}
         {method === "browser" && (
           <section class="publish-instructions">
-            <h2>Edit your site in the browser</h2>
+            <h2>{t("Edit your site in the browser")}</h2>
             <p>
-              Open a file to edit it, drop in a folder, or start with a sample
-              page on an empty site. Save your changes, check the preview, then
-              click <strong>Launch</strong> when you’re ready.
+              {rich(
+                "Open a file to edit it, drop in a folder, or start with a sample page on an empty site. Save your changes, check the preview, then click {launch} when you’re ready.",
+                {
+                  launch: <strong>{t("Launch")}</strong>,
+                },
+              )}
             </p>
             <Link class="launch-primary" href={`${site}/files`}>
-              Open editor →
+              {t("Open editor")} →
             </Link>
           </section>
         )}
         {method === "onclebob" && (
           <section class="publish-instructions">
-            <h2>Download Oncle Bob</h2>
+            <h2>{t("Download Oncle Bob")}</h2>
             <p>
-              Choose your operating system, then install the app and import your
-              site folder.
+              {t(
+                "Choose your operating system, then install the app and import your site folder.",
+              )}
             </p>
             <div class="bob-downloads">
               {downloads.map(([os, path]) => (
@@ -222,7 +233,7 @@ export function PublishSite({
                   class="launch-outlined"
                   href={`https://onclebob.com/${path}`}
                   download
-                  aria-label={`Download Oncle Bob for ${os}`}
+                  aria-label={t("Download Oncle Bob for {os}", { os })}
                 >
                   <span aria-hidden="true">↓</span> {os}
                   {os === "Linux" && " (Flatpak)"}
@@ -230,42 +241,64 @@ export function PublishSite({
               ))}
             </div>
             <p>
-              Under <strong>Launch</strong>, add a target with{" "}
-              <code>xmit.co</code> as the provider and{" "}
-              {host ? <code>{host}</code> : "your site’s domain"} as the
-              destination. Click <strong>Launch</strong> and approve the API key
-              request if prompted.
+              {rich(
+                "Under {tab}, add a target with {provider} as the provider and {host} as the destination. Click {launch} and approve the API key request if prompted.",
+                {
+                  tab: <strong lang="en">Launch</strong>,
+                  provider: <code>xmit.co</code>,
+                  host: host ? <code>{host}</code> : t("your site’s domain"),
+                  launch: <strong lang="en">Launch</strong>,
+                },
+              )}
             </p>
           </section>
         )}
         {method === "cli" && (
           <section class="publish-instructions publish-tip">
-            <h2>Deploy from your terminal or CI</h2>
+            <h2>{t("Deploy from your terminal or CI")}</h2>
             <Link
               class="launch-primary"
               href={publishGuide("cli", host || domain, teamId, "install")}
             >
-              Install and deploy →
+              {t("Install and deploy")} →
             </Link>
             {settings && (
               <p>
-                Run <code>xmit set-key</code> once on your computer. For CI,
-                open{" "}
-                <Link href={teamApiKeysUrl(settings.team)}>Team API keys</Link>{" "}
-                and save a key as the <code>XMIT_KEY</code> secret.
+                {rich(
+                  "Run {command} once on your computer. For CI, open {keys} and save a key as the {secret} secret.",
+                  {
+                    command: <code>xmit set-key</code>,
+                    keys: (
+                      <Link href={teamApiKeysUrl(settings.team)}>
+                        {t("Team API keys")}
+                      </Link>
+                    ),
+                    secret: <code>XMIT_KEY</code>,
+                  },
+                )}
               </p>
             )}
             {command && settings && (
               <>
                 <p>
-                  Replace <code>dist/</code> with your build output folder.
+                  {rich("Replace {path} with your build output folder.", {
+                    path: <code>dist/</code>,
+                  })}
                 </p>
                 <pre>{command}</pre>
-                <CopyText key={command} text={command} label="Copy command" />
+                <CopyText
+                  key={command}
+                  text={command}
+                  label={t("Copy command")}
+                />
                 <p>
                   {settings.publishInstantly
-                    ? "This site goes live as soon as the CLI upload finishes."
-                    : "Open Site settings and choose Uploads to preview and launch this version."}
+                    ? t(
+                        "This site goes live as soon as the CLI upload finishes.",
+                      )
+                    : t(
+                        "Open Site settings and choose Uploads to preview and launch this version.",
+                      )}
                 </p>
               </>
             )}
@@ -275,7 +308,7 @@ export function PublishSite({
           <AgentPrompt key={method} method={method} host={validHost} />
         )}
         <p class="launch-docs">
-          <Link href={site}>Site settings</Link>
+          <Link href={site}>{t("Site settings")}</Link>
         </p>
       </main>
       <Footer />

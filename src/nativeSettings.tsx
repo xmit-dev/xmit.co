@@ -1,3 +1,6 @@
+import { errorMessage, serverError, useErrorMessage } from "./serverError";
+import { t, rich } from "./locales/admin";
+import { locale } from "./i18n";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useRef, useState } from "preact/hooks";
@@ -41,25 +44,27 @@ function Connections({
   const { busy, error, run } = useAction();
   return (
     <section>
-      <h2>IndieAuth connections</h2>
+      <h2>{t("IndieAuth connections")}</h2>
       {!state ? (
-        <p role="status">Loading connections…</p>
+        <p role="status">{t("Loading connections…")}</p>
       ) : "error" in state ? (
         <Unavailable error={state.error} retry={reload} />
       ) : !state.data.length ? (
-        <p>No active connections.</p>
+        <p>{t("No active connections.")}</p>
       ) : (
         <ul>
           {state.data.map(({ id, client, scope, expires }) => (
             <li key={id}>
-              {client} {" · "} {scope} {" · "} Expires{" "}
-              {new Date(expires * 1000).toLocaleDateString()}{" "}
+              {client} {" · "} {scope} {" · "}{" "}
+              {t("Expires {date}", {
+                date: new Date(expires * 1000).toLocaleDateString(locale.value),
+              })}{" "}
               {canWrite && (
                 <button
                   class="delete"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm("Revoke this connection?")) {
+                    if (window.confirm(t("Revoke this connection?"))) {
                       void run(async () => {
                         await send(
                           `${endpoint}/${encodeURIComponent(id)}`,
@@ -70,7 +75,7 @@ function Connections({
                     }
                   }}
                 >
-                  Revoke
+                  {t("Revoke")}
                 </button>
               )}
             </li>
@@ -100,14 +105,21 @@ function DeleteSettings({
   kind: "site" | "team";
 }) {
   const { busy, error, run } = useAction();
+  const label = kind === "site" ? t("Delete site") : t("Delete team");
   return (
     <section>
-      <h2>Delete {kind}</h2>
+      <h2>{label}</h2>
       <button
         class="delete"
         disabled={busy}
         onClick={() => {
-          if (window.confirm(`Delete this ${kind} permanently?`)) {
+          if (
+            window.confirm(
+              kind === "site"
+                ? t("Delete this site permanently?")
+                : t("Delete this team permanently?"),
+            )
+          ) {
             void run(async () => {
               await send(endpoint, "DELETE");
               route("/admin");
@@ -115,7 +127,7 @@ function DeleteSettings({
           }
         }}
       >
-        Delete {kind}
+        {label}
       </button>
       {error && <p role="alert">{error}</p>}
     </section>
@@ -124,7 +136,7 @@ function DeleteSettings({
 
 function useAction() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -132,7 +144,7 @@ function useAction() {
     try {
       await action();
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       setBusy(false);
     }
@@ -149,7 +161,7 @@ function SiteHeading({
 }) {
   const [name, setName] = useState(initial.name);
   const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const renameButton = useRef<HTMLButtonElement>(null);
 
@@ -171,7 +183,7 @@ function SiteHeading({
       setName(saved.name);
       close();
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       setBusy(false);
     }
@@ -187,10 +199,10 @@ function SiteHeading({
     >
       <h1>
         {draft === null ? (
-          name || <em>Unnamed site</em>
+          name || <em>{t("Unnamed site")}</em>
         ) : (
           <input
-            aria-label="Site name"
+            aria-label={t("Site name")}
             autoFocus
             maxLength={512}
             value={draft}
@@ -211,15 +223,15 @@ function SiteHeading({
             type="button"
             onClick={() => setDraft(name)}
           >
-            ✎ Rename
+            ✎ {t("Rename")}
           </button>
         ) : (
           <span>
             <button type="submit" disabled={busy}>
-              Save name
+              {t("Save name")}
             </button>
             <button type="button" disabled={busy} onClick={close}>
-              Cancel
+              {t("Cancel")}
             </button>
           </span>
         ))}
@@ -245,7 +257,7 @@ function SettingsForm({
   const [name, setName] = useState(initial.name);
   const [publish, setPublish] = useState(initial.publishInstantly);
   const [password, setPassword] = useState("");
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState(false);
   const { run, busy, error } = useAction();
   const disabled = busy || !current.canWrite;
   const teamNameChanged = kind === "Team" && name !== current.name;
@@ -255,7 +267,7 @@ function SettingsForm({
       password?: string;
     },
   ) {
-    setSaved("");
+    setSaved(false);
     void run(async () => {
       const updated: Settings = await (
         await send(endpoint, "PATCH", patch)
@@ -264,7 +276,7 @@ function SettingsForm({
       if ("name" in patch) setName(updated.name);
       if ("publishInstantly" in patch) setPublish(updated.publishInstantly);
       if ("password" in patch) setPassword("");
-      setSaved("Settings saved.");
+      setSaved(true);
     });
   }
 
@@ -283,7 +295,7 @@ function SettingsForm({
       >
         {kind === "Team" && (
           <label>
-            Team name{" "}
+            {t("Team name")}{" "}
             <input
               maxLength={512}
               value={name}
@@ -300,8 +312,8 @@ function SettingsForm({
             onChange={(event) => setPublish(event.currentTarget.checked)}
           />
           {kind === "Team"
-            ? "Launch on upload for new sites"
-            : "Launch on upload"}
+            ? t("Launch on upload for new sites")
+            : t("Launch on upload")}
         </label>
         <button
           type="submit"
@@ -310,13 +322,13 @@ function SettingsForm({
             (!teamNameChanged && publish === current.publishInstantly)
           }
         >
-          Save settings
+          {t("Save settings")}
         </button>
       </form>
       <p>
         {current.passwordSet
-          ? "Password protection is enabled."
-          : "Password protection is off."}
+          ? t("Password protection is enabled.")
+          : t("Password protection is off.")}
       </p>
       {current.canWrite && (
         <form
@@ -326,7 +338,9 @@ function SettingsForm({
           }}
         >
           <label>
-            {kind === "Team" ? "Default site password" : "New site password"}{" "}
+            {kind === "Team"
+              ? t("Default site password")
+              : t("New site password")}{" "}
             <input
               type="password"
               autoComplete="new-password"
@@ -337,7 +351,7 @@ function SettingsForm({
             />
           </label>
           <button type="submit" disabled={disabled || !password}>
-            Set password
+            {t("Set password")}
           </button>
           {current.passwordSet && (
             <button
@@ -345,12 +359,12 @@ function SettingsForm({
               disabled={disabled}
               onClick={() => save({ password: "" })}
             >
-              Remove password
+              {t("Remove password")}
             </button>
           )}
         </form>
       )}
-      {saved && <p role="status">{saved}</p>}
+      {saved && <p role="status">{t("Settings saved.")}</p>}
       {error && (
         <p class="files-error" role="alert">
           {error}
@@ -396,16 +410,18 @@ function DomainSettings({
 
   return (
     <section class="files-actions">
-      <h2>Domains</h2>
+      <h2>{t("Domains")}</h2>
       {list === undefined ? (
-        <p role="status">Loading domains…</p>
+        <p role="status">{t("Loading domains…")}</p>
       ) : "error" in list ? (
         <p role="alert">
-          {list.error.message}{" "}
-          <button onClick={() => setRevision(revision + 1)}>Retry</button>
+          {errorMessage(list.error)}{" "}
+          <button onClick={() => setRevision(revision + 1)}>
+            {t("Retry")}
+          </button>
         </p>
       ) : list.data.length === 0 ? (
-        <p>No domains mapped.</p>
+        <p>{t("No domains mapped.")}</p>
       ) : (
         <ul>
           {list.data.map((domain) => (
@@ -413,16 +429,16 @@ function DomainSettings({
               {domain.name}
               {" · "}
               {domain.paused
-                ? "Certificate paused"
+                ? t("Certificate paused")
                 : domain.certificateRecorded
-                  ? "Certificate recorded"
-                  : "No certificate recorded"}{" "}
+                  ? t("Certificate recorded")
+                  : t("No certificate recorded")}{" "}
               {canWrite && domain.paused && (
                 <button
                   disabled={busy}
                   onClick={() => update(domain.name, true)}
                 >
-                  Clear certificate pause
+                  {t("Clear certificate pause")}
                 </button>
               )}
               {canWrite && (
@@ -430,26 +446,31 @@ function DomainSettings({
                   class="delete"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm(`Remove ${domain.name} from this site?`))
+                    if (
+                      window.confirm(
+                        t("Remove {domain} from this site?", {
+                          domain: domain.name,
+                        }),
+                      )
+                    )
                       update(domain.name, false);
                   }}
                 >
-                  Unmap
+                  {t("Unmap")}
                 </button>
               )}
               {domain.httpChallengeFailure ? (
                 <p class="files-error" role="status">
-                  {domain.httpChallengeFailure === "unsupportedRedirect"
-                    ? "The certificate check hit a redirect it can’t follow. Exclude "
-                    : "The public certificate check couldn’t reach xmit. Route "}
-                  <code>/.well-known/acme-challenge/*</code>
-                  {domain.httpChallengeFailure === "unsupportedRedirect"
-                    ? " from the redirect and route those requests to xmit over HTTP."
-                    : " on this hostname to xmit over HTTP."}
+                  {rich(
+                    domain.httpChallengeFailure === "unsupportedRedirect"
+                      ? "The certificate check hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP."
+                      : "The public certificate check couldn’t reach xmit. Route {path} on this hostname to xmit over HTTP.",
+                    { path: <code>/.well-known/acme-challenge/*</code> },
+                  )}
                 </p>
               ) : (
                 domain.lastError && (
-                  <p class="files-error">{domain.lastError}</p>
+                  <p class="files-error">{serverError(domain.lastError)}</p>
                 )
               )}
             </li>
@@ -459,12 +480,16 @@ function DomainSettings({
       {canWrite && (
         <>
           <p>
-            For a custom domain, publish the DNS TXT record{" "}
-            <code>xmit={team}</code> before mapping it.
+            {rich(
+              "For a custom domain, publish the DNS TXT record {record} before mapping it.",
+              {
+                record: <code>xmit={team}</code>,
+              },
+            )}
           </p>
           <form onSubmit={map}>
             <label>
-              Hostname{" "}
+              {t("Hostname")}{" "}
               <input
                 placeholder="example.com"
                 required
@@ -474,7 +499,7 @@ function DomainSettings({
               />
             </label>
             <button class="add" type="submit" disabled={busy}>
-              Map domain
+              {t("Map domain")}
             </button>
           </form>
         </>
@@ -511,7 +536,7 @@ function TransferSite({
   if (!choices.length) return null;
   return (
     <section class="files-actions">
-      <h2>Transfer site</h2>
+      <h2>{t("Transfer site")}</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -523,7 +548,7 @@ function TransferSite({
         }}
       >
         <label>
-          Destination team{" "}
+          {t("Destination team")}{" "}
           <select
             required
             value={selected}
@@ -531,17 +556,17 @@ function TransferSite({
             onChange={(event) => setSelected(event.currentTarget.value)}
           >
             <option value="" disabled>
-              Select a team
+              {t("Select a team")}
             </option>
             {choices.map((choice) => (
               <option key={choice.id} value={choice.id}>
-                {choice.name || `Team #${choice.id}`}
+                {choice.name || t("Team #{id}", { id: choice.id })}
               </option>
             ))}
           </select>
         </label>
         <button type="submit" disabled={busy || !selected}>
-          Transfer
+          {t("Transfer")}
         </button>
       </form>
       {error && (
@@ -559,7 +584,7 @@ function Unavailable({ error, retry }: { error: Error; retry: () => void }) {
   return (
     <>
       <p role="alert">
-        {needsSignIn ? "Sign in to manage settings." : error.message}
+        {needsSignIn ? t("Sign in to manage settings.") : errorMessage(error)}
       </p>
       <button
         disabled={busy}
@@ -572,7 +597,7 @@ function Unavailable({ error, retry }: { error: Error; retry: () => void }) {
             });
         }}
       >
-        {needsSignIn ? "Sign in" : "Retry"}
+        {needsSignIn ? t("Sign in") : t("Retry")}
       </button>
       {signInError && <p role="alert">{signInError}</p>}
     </>
@@ -607,17 +632,17 @@ function TeamMembers({
   }
   return (
     <section>
-      <h2>Members</h2>
+      <h2>{t("Members")}</h2>
       {!roster ? (
-        <p role="status">Loading members…</p>
+        <p role="status">{t("Loading members…")}</p>
       ) : "error" in roster ? (
-        <p role="alert">{roster.error.message}</p>
+        <p role="alert">{errorMessage(roster.error)}</p>
       ) : (
         <>
           <ul>
             {roster.data.members.map((member) => (
               <li key={member.id}>
-                {member.name || `User #${member.id}`}{" "}
+                {member.name || t("User #{id}", { id: member.id })}{" "}
                 {canWrite && (
                   <button
                     class="delete"
@@ -625,22 +650,25 @@ function TeamMembers({
                     onClick={() => {
                       if (
                         window.confirm(
-                          `Remove ${member.name || `user #${member.id}`} from the team?`,
+                          t("Remove {member} from the team?", {
+                            member:
+                              member.name || t("User #{id}", { id: member.id }),
+                          }),
                         )
                       ) {
                         change(`/members/${member.id}`, "DELETE", reload);
                       }
                     }}
                   >
-                    Remove
+                    {t("Remove")}
                   </button>
                 )}
               </li>
             ))}
           </ul>
-          <h2>Invitations</h2>
+          <h2>{t("Invitations")}</h2>
           {!roster.data.invitations.length ? (
-            <p>No pending invitations.</p>
+            <p>{t("No pending invitations.")}</p>
           ) : (
             <ul>
               {roster.data.invitations.map((code) => (
@@ -652,7 +680,7 @@ function TeamMembers({
                       void run(() => navigator.clipboard.writeText(code))
                     }
                   >
-                    Copy code
+                    {t("Copy code")}
                   </button>{" "}
                   {canWrite && (
                     <button
@@ -660,7 +688,7 @@ function TeamMembers({
                       disabled={busy}
                       onClick={() => change(`/invites/${code}`, "DELETE")}
                     >
-                      Revoke invite
+                      {t("Revoke invite")}
                     </button>
                   )}
                 </li>
@@ -673,7 +701,7 @@ function TeamMembers({
               disabled={busy}
               onClick={() => change("/invites", "POST")}
             >
-              Create invite
+              {t("Create invite")}
             </button>
           )}
         </>
@@ -702,17 +730,28 @@ export function NativeTeamSettings({ id }: { id: string }) {
   return (
     <Layout>
       <p class="breadcrumb">
-        <Link href="/admin">← Admin</Link>
+        <Link href="/admin">← {t("Admin")}</Link>
       </p>
-      <h1><span class="icon">🏭</span>{state && "data" in state && state.data.name || `Team #${id}`}</h1>
+      <h1>
+        <span class="icon">🏭</span>
+        {(state && "data" in state && state.data.name) ||
+          t("Team #{id}", { id })}
+      </h1>
       {!state ? (
-        <p role="status">Loading team…</p>
+        <p role="status">{t("Loading team…")}</p>
       ) : "error" in state ? (
         <Unavailable error={state.error} retry={reload} />
       ) : (
         <>
-          <section><h2><span class="icon">🌐</span>Sites</h2><Sites team={id} />
-            {state.data.canWrite && <Link href={`/admin/new?team=${id}`}>➕ New site</Link>}
+          <section>
+            <h2>
+              <span class="icon">🌐</span>
+              {t("Sites")}
+            </h2>
+            <Sites team={id} />
+            {state.data.canWrite && (
+              <Link href={`/admin/new?team=${id}`}>➕ {t("New site")}</Link>
+            )}
           </section>
           <SettingsForm
             key={id}
@@ -754,10 +793,10 @@ export function NativeSiteSettings({ id }: { id: string }) {
   return (
     <Layout>
       <p class="breadcrumb">
-        <Link href="/admin">← Admin</Link>
+        <Link href="/admin">← {t("Admin")}</Link>
       </p>
       {!state ? (
-        <p role="status">Loading site…</p>
+        <p role="status">{t("Loading site…")}</p>
       ) : "error" in state ? (
         <Unavailable error={state.error} retry={reload} />
       ) : (
@@ -773,11 +812,13 @@ export function NativeSiteSettings({ id }: { id: string }) {
             </div>
             <div class="site-publish-actions">
               <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
-                <span aria-hidden="true">📁</span> Browse and edit files
+                <span aria-hidden="true">📁</span> {t("Browse and edit files")}
               </Link>
               {state.data.canWrite && (
-                <Link href={`/admin/site/${id}/publish?team=${state.data.team}`}>
-                  Upload a ZIP
+                <Link
+                  href={`/admin/site/${id}/publish?team=${state.data.team}`}
+                >
+                  {t("Upload a ZIP")}
                 </Link>
               )}
             </div>

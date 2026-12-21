@@ -1,3 +1,7 @@
+import { errorMessage, useErrorMessage } from "./serverError";
+import { t } from "./locales/files";
+import { isOne } from "./i18n";
+import { LanguagePicker } from "./languagePicker";
 import { previewURL } from "./preview.ts";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
@@ -54,13 +58,16 @@ function FilesHeading({
 }) {
   return (
     <div class="files-page-heading">
-      <Link href={`/admin/site/${id}`}>← Settings</Link>
-      <h1 title={siteName}>{siteName ? `${siteName} · Files` : "Files"}</h1>
+      <Link href={`/admin/site/${id}`}>← {t("Settings")}</Link>
+      <h1 title={siteName}>
+        {siteName ? t("{site} · Files", { site: siteName }) : t("Files")}
+      </h1>
       {upload !== undefined && (
         <span class="files-current-upload">
-          {upload === "0" ? "Empty site" : `Upload #${upload}`}
+          {upload === "0" ? t("Empty site") : t("Upload #{upload}", { upload })}
         </span>
       )}
+      <LanguagePicker />
     </div>
   );
 }
@@ -178,9 +185,19 @@ function FileWorkspace({
   const [fileRetry, setFileRetry] = useState(0);
   const [configRetry, setConfigRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
-  const [activity, setActivity] = useState("");
+  // A language change may refresh the initial example, never a user's edits.
+  const starter = useRef("");
+  if (!dirty && current === "0") starter.current = starterPage();
+  const activities = {
+    latest: t("Opening latest upload…"),
+    upload: t("Uploading files…"),
+    save: t("Saving upload…"),
+    drop: t("Reading dropped files…"),
+    launch: t("Launching upload…"),
+  };
+  const [activity, setActivity] = useState<keyof typeof activities | "">("");
   const busy = activity !== "";
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const [saved, setSaved] = useState("");
   const [launched, setLaunched] = useState("");
   const inFlight = useRef(false);
@@ -290,7 +307,7 @@ function FileWorkspace({
   function mayNavigate() {
     return (
       !inFlight.current &&
-      (!dirty || window.confirm("Discard your file changes?"))
+      (!dirty || window.confirm(t("Discard your file changes?")))
     );
   }
 
@@ -337,14 +354,14 @@ function FileWorkspace({
   async function openLatest() {
     if (!mayNavigate()) return;
     inFlight.current = true;
-    setActivity("Opening latest upload…");
+    setActivity("latest");
     setError("");
     try {
       const site = await getFileSite(id);
       setLatestUpload(site.latest);
       route(`/admin/site/${id}/files`);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       inFlight.current = false;
       setActivity("");
@@ -372,7 +389,7 @@ function FileWorkspace({
   ) {
     if (inFlight.current) return false;
     inFlight.current = true;
-    setActivity(kind === "upload" ? "Uploading files…" : "Saving upload…");
+    setActivity(kind === "upload" ? "upload" : "save");
     setError("");
     try {
       if (kind === "upload") {
@@ -387,7 +404,13 @@ function FileWorkspace({
         if (
           replacing > 0 &&
           !window.confirm(
-            `Replace ${replacing} existing ${replacing === 1 ? "file" : "files"} in the new upload?`,
+            isOne(replacing)
+              ? t("Replace {count} existing file in the new upload?", {
+                  count: replacing,
+                })
+              : t("Replace {count} existing files in the new upload?", {
+                  count: replacing,
+                }),
           )
         )
           return false;
@@ -404,7 +427,7 @@ function FileWorkspace({
       operations.current = {};
       return true;
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
       return false;
     } finally {
       inFlight.current = false;
@@ -447,7 +470,7 @@ function FileWorkspace({
       updateQueue(stageFiles(directory, pendingFiles, files));
       setShowNewFile(false);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     }
   }
 
@@ -459,14 +482,14 @@ function FileWorkspace({
     setDragActive(false);
     if (!canWrite || inFlight.current) return;
     inFlight.current = true;
-    setActivity("Reading dropped files…");
+    setActivity("drop");
     try {
       const files = await droppedFiles(event.dataTransfer);
       updateQueue(stageFiles(directory, pendingFiles, files));
       showFiles();
       setShowNewFile(false);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       inFlight.current = false;
       setActivity("");
@@ -476,13 +499,13 @@ function FileWorkspace({
   async function launch() {
     if (inFlight.current) return;
     inFlight.current = true;
-    setActivity("Launching upload…");
+    setActivity("launch");
     setError("");
     try {
       await launchUpload(id, current);
       setLaunched(current);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       inFlight.current = false;
       setActivity("");
@@ -527,17 +550,17 @@ function FileWorkspace({
             }
           }}
         >
-          Files
+          {t("Files")}
         </button>
         <div class="version-actions">
           {hasVersion && (
             <a
               href={previewURL(id, current)}
-              aria-label="Open preview"
+              aria-label={t("Open preview")}
               target="_blank"
               rel="noopener"
             >
-              Preview
+              {t("Preview")}
             </a>
           )}
           {canLaunch && hasVersion && (
@@ -546,17 +569,17 @@ function FileWorkspace({
               onClick={launch}
               disabled={busy || current === launched}
             >
-              Launch
+              {t("Launch")}
             </button>
           )}
           {current !== latestUpload && (
             <button
               disabled={busy}
-              title={`Switch to upload #${latestUpload}`}
-              aria-label="Switch to latest version"
+              title={t("Switch to upload #{upload}", { upload: latestUpload })}
+              aria-label={t("Switch to latest version")}
               onClick={openLatest}
             >
-              Latest
+              {t("Latest")}
             </button>
           )}
         </div>
@@ -568,11 +591,11 @@ function FileWorkspace({
           aria-controls={historyOpen ? "files-history" : undefined}
           onClick={toggleHistory}
         >
-          History
+          {t("History")}
         </button>
       </div>
       <span class="files-save-status" role="status">
-        {saved && `Saved upload #${saved}.`}
+        {saved && t("Saved upload #{upload}.", { upload: saved })}
       </span>
       {(launched || error || activity) && (
         <div class="files-notices">
@@ -584,7 +607,7 @@ function FileWorkspace({
               {error}
             </p>
           )}
-          {activity && <p role="status">{activity}</p>}
+          {activity && <p role="status">{activities[activity]}</p>}
         </div>
       )}
       <div
@@ -596,24 +619,24 @@ function FileWorkspace({
         <section
           id="site-file-browser"
           class="workspace-panel files-browser"
-          aria-label="File browser"
+          aria-label={t("File browser")}
           onKeyDown={(event) => {
             if (event.key === "Escape") closeFiles();
           }}
         >
           <div class="workspace-panel-heading">
-            <h2>Files</h2>
+            <h2>{t("Files")}</h2>
             <button
               ref={filesClose}
               type="button"
-              aria-label="Close files"
+              aria-label={t("Close files")}
               onClick={closeFiles}
             >
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <nav class="files-path" aria-label="Folder path">
-            {["Site root", ...parts].map((part, index) => (
+          <nav class="files-path" aria-label={t("Folder path")}>
+            {[t("Site root"), ...parts].map((part, index) => (
               <span key={index}>
                 {index > 0 && (
                   <span class="path-divider" aria-hidden="true">
@@ -643,7 +666,7 @@ function FileWorkspace({
               aria-expanded={showNewFile}
               onClick={() => setShowNewFile(!showNewFile)}
             >
-              <span aria-hidden="true">＋</span> New file
+              <span aria-hidden="true">＋</span> {t("New file")}
             </button>
             <button
               type="button"
@@ -652,7 +675,7 @@ function FileWorkspace({
               aria-pressed={configSelected}
               onClick={() => openFile(configuration)}
             >
-              <span aria-hidden="true">⚙</span> Site config
+              <span aria-hidden="true">⚙</span> {t("Site config")}
             </button>
           </div>
           <button
@@ -660,7 +683,7 @@ function FileWorkspace({
             class="files-dropzone"
             disabled={!canWrite}
             onClick={() => picker.current?.click()}
-            aria-label="Choose files to upload"
+            aria-label={t("Choose files to upload")}
           >
             <span class="files-drop-icon" aria-hidden="true">
               ↑
@@ -668,10 +691,10 @@ function FileWorkspace({
             <span>
               <strong>
                 {dragActive && canWrite
-                  ? "Drop to add files"
-                  : "Drop files or folders"}
+                  ? t("Drop to add files")
+                  : t("Drop files or folders")}
               </strong>
-              <span>or choose files</span>
+              <span>{t("or choose files")}</span>
             </span>
           </button>
           <input
@@ -679,19 +702,19 @@ function FileWorkspace({
             ref={picker}
             type="file"
             multiple
-            aria-label="Upload files"
+            aria-label={t("Upload files")}
             disabled={!canWrite}
             onChange={(event) => addPickedFiles(event.currentTarget)}
           />
           {showNewFile && (
             <form class="browser-form" onSubmit={createFile}>
               <label>
-                File name
+                {t("File name")}
                 <input
                   type="text"
                   autoFocus
                   required
-                  placeholder="notes.txt"
+                  placeholder={t("notes.txt")}
                   value={newName}
                   disabled={!canWrite}
                   onInput={(event) => {
@@ -702,14 +725,14 @@ function FileWorkspace({
               </label>
               <div>
                 <button type="submit" disabled={!canWrite}>
-                  Create
+                  {t("Create")}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => setShowNewFile(false)}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </div>
             </form>
@@ -718,18 +741,19 @@ function FileWorkspace({
             <form class="browser-form upload-queue" onSubmit={uploadFiles}>
               <p class="upload-summary">
                 <strong role="status">
-                  {pendingFiles.size}{" "}
-                  {pendingFiles.size === 1 ? "file" : "files"} queued
+                  {isOne(pendingFiles.size)
+                    ? t("{count} file queued", { count: pendingFiles.size })
+                    : t("{count} files queued", { count: pendingFiles.size })}
                 </strong>
                 <span>{formatFileSize(filesSize(pendingFiles))}</span>
               </p>
-              <ul class="upload-list" aria-label="Queued files">
+              <ul class="upload-list" aria-label={t("Queued files")}>
                 {Array.from(pendingFiles.keys(), (path) => (
                   <li key={path}>
                     <code>{path}</code>
                     <button
                       type="button"
-                      aria-label={`Remove ${path}`}
+                      aria-label={t("Remove {path}", { path })}
                       disabled={busy}
                       onClick={() => {
                         const next = new Map(pendingFiles);
@@ -744,29 +768,29 @@ function FileWorkspace({
               </ul>
               <div>
                 <button class="file-primary" type="submit" disabled={!canWrite}>
-                  {activity === "Uploading files…" ? "Uploading…" : "Upload"}
+                  {activity === "upload" ? t("Uploading…") : t("Upload")}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => updateQueue(new Map())}
                 >
-                  Clear
+                  {t("Clear")}
                 </button>
               </div>
             </form>
           )}
           {folder === undefined ? (
-            <p role="status">Loading files…</p>
+            <p role="status">{t("Loading files…")}</p>
           ) : "error" in folder ? (
             <p role="alert">
-              {folder.error.message}{" "}
+              {errorMessage(folder.error)}{" "}
               <button onClick={() => setFolderRetry((value) => value + 1)}>
-                Retry
+                {t("Retry")}
               </button>
             </p>
           ) : !folder.data.length ? (
-            <p>This folder is empty.</p>
+            <p>{t("This folder is empty.")}</p>
           ) : (
             <ul class="files-list">
               {folder.data.map(({ name, directory: isDirectory }) => {
@@ -777,7 +801,7 @@ function FileWorkspace({
                       type="button"
                       class="file-row"
                       disabled={busy}
-                      aria-description={isDirectory ? "Folder" : undefined}
+                      aria-description={isDirectory ? t("Folder") : undefined}
                       aria-pressed={
                         !isDirectory ? selectedFile === path : undefined
                       }
@@ -802,62 +826,66 @@ function FileWorkspace({
             </ul>
           )}
         </section>
-        <section class="files-editor" aria-label="File editor">
+        <section class="files-editor" aria-label={t("File editor")}>
           {configSelected ? (
             <>
               <div class="files-editor-heading">
-                <strong>Site configuration</strong>
+                <strong>{t("Site configuration")}</strong>
                 {configExists && selectedFile && (
                   <a
                     href={downloadFile(id, current, selectedFile)}
                     download
                     data-native
                   >
-                    Download {selectedFile}
+                    {t("Download {file}", { file: selectedFile })}
                   </a>
                 )}
               </div>
               {configRoot === undefined ? (
-                <p role="status">Loading configuration…</p>
+                <p role="status">{t("Loading configuration…")}</p>
               ) : "error" in configRoot ? (
                 <p role="alert">
-                  {configRoot.error.message}{" "}
+                  {errorMessage(configRoot.error)}{" "}
                   <button onClick={() => setConfigRetry((value) => value + 1)}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </p>
               ) : !selectedFile || !isConfigPath(selectedFile) ? (
                 <p role="alert">
-                  The site root has folders named xmit.toml and xmit.json.
+                  {t(
+                    "The site root has folders named xmit.toml and xmit.json.",
+                  )}
                 </p>
               ) : configExists && text === undefined ? (
-                <p role="status">Loading {selectedFile}…</p>
+                <p role="status">
+                  {t("Loading {file}…", { file: selectedFile })}
+                </p>
               ) : text && "error" in text ? (
                 <p role="alert">
-                  {text.error.message}{" "}
+                  {errorMessage(text.error)}{" "}
                   <button onClick={() => setFileRetry((value) => value + 1)}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </p>
               ) : text?.data === null ? (
-                <p>The editor opens UTF-8 text files up to 1 MiB.</p>
+                <p>{t("The editor opens UTF-8 text files up to 1 MiB.")}</p>
               ) : (
                 <>
                   {activeConfig === jsonPath && selectedFile === tomlPath && (
                     <p class="config-override">
-                      This upload uses xmit.json.{" "}
+                      {t("This upload uses xmit.json.")}{" "}
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => openFile(jsonPath)}
                       >
-                        Open xmit.json
+                        {t("Open xmit.json")}
                       </button>
                     </p>
                   )}
                   <Suspense
                     fallback={
-                      <p role="status">Loading configuration editor…</p>
+                      <p role="status">{t("Loading configuration editor…")}</p>
                     }
                   >
                     <SiteConfigEditor
@@ -888,10 +916,10 @@ function FileWorkspace({
               <div class="files-editor-heading">
                 <code>index.html</code>
               </div>
-              <Suspense fallback={<p role="status">Loading editor…</p>}>
+              <Suspense fallback={<p role="status">{t("Loading editor…")}</p>}>
                 <CodeEditor
                   path="index.html"
-                  original={starterPage}
+                  original={starter.current}
                   busy={busy}
                   canSave={canWrite}
                   allowUnchanged
@@ -920,22 +948,24 @@ function FileWorkspace({
                   download
                   data-native
                 >
-                  Download
+                  {t("Download")}
                 </a>
               </div>
               {text === undefined ? (
-                <p role="status">Loading file…</p>
+                <p role="status">{t("Loading file…")}</p>
               ) : "error" in text ? (
                 <p role="alert">
-                  {text.error.message}{" "}
+                  {errorMessage(text.error)}{" "}
                   <button onClick={() => setFileRetry((value) => value + 1)}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </p>
               ) : text.data === null ? (
-                <p>The editor opens UTF-8 text files up to 1 MiB.</p>
+                <p>{t("The editor opens UTF-8 text files up to 1 MiB.")}</p>
               ) : (
-                <Suspense fallback={<p role="status">Loading editor…</p>}>
+                <Suspense
+                  fallback={<p role="status">{t("Loading editor…")}</p>}
+                >
                   <CodeEditor
                     key={text.key}
                     path={selectedFile}
@@ -957,7 +987,7 @@ function FileWorkspace({
               )}
             </>
           ) : (
-            <p class="editor-empty">Select a file to open it.</p>
+            <p class="editor-empty">{t("Select a file to open it.")}</p>
           )}
         </section>
         {historyOpen && (
@@ -984,7 +1014,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
     getFileSite(id, signal),
   );
   const [signingIn, setSigningIn] = useState(false);
-  const [signInError, setSignInError] = useState("");
+  const [signInError, setSignInError] = useErrorMessage();
 
   async function signIn() {
     setSigningIn(true);
@@ -993,7 +1023,7 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
       await signin();
       setRetry((value) => value + 1);
     } catch (error) {
-      setSignInError(error instanceof Error ? error.message : String(error));
+      setSignInError(error);
     } finally {
       setSigningIn(false);
     }
@@ -1002,16 +1032,16 @@ export function SiteFiles({ id, upload }: { id: string; upload?: string }) {
     <main class="site-files" ref={workspace}>
       {(!site || "error" in site) && <FilesHeading id={id} />}
       {site === undefined ? (
-        <p role="status">Loading site…</p>
+        <p role="status">{t("Loading site…")}</p>
       ) : "error" in site ? (
         <p role="alert">
-          {site.error.message}{" "}
+          {errorMessage(site.error)}{" "}
           {site.error instanceof FilesError && site.error.status === 401 ? (
             <button onClick={signIn} disabled={signingIn}>
-              Sign in
+              {t("Sign in")}
             </button>
           ) : (
-            <button onClick={() => setRetry(retry + 1)}>Retry</button>
+            <button onClick={() => setRetry(retry + 1)}>{t("Retry")}</button>
           )}
         </p>
       ) : (

@@ -1,3 +1,6 @@
+import { LocalizedError } from "./serverError";
+import { t } from "./locales/files";
+import { locale } from "./i18n";
 import { getDirectory } from "./siteFilesApi";
 import type { FileEntry } from "./siteFilesApi";
 
@@ -5,7 +8,10 @@ import type { FileEntry } from "./siteFilesApi";
 const MAX_FILES = 100;
 const MIB = 1024 * 1024;
 const MAX_DEPTH = 15;
-const countError = `Choose at most ${MAX_FILES} files per upload.`;
+
+function countError() {
+  return t("Choose at most {count} files per upload.", { count: MAX_FILES });
+}
 
 export function filesSize(files: ReadonlyMap<string, File>) {
   let bytes = 0;
@@ -14,9 +20,13 @@ export function filesSize(files: ReadonlyMap<string, File>) {
 }
 
 export function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < MIB) return `${Number((bytes / 1024).toFixed(1))} KiB`;
-  return `${Number((bytes / MIB).toFixed(1))} MiB`;
+  const format = new Intl.NumberFormat(locale.value, {
+    maximumFractionDigits: 1,
+  });
+  if (bytes < 1024) return t("{size} B", { size: format.format(bytes) });
+  if (bytes < MIB)
+    return t("{size} KiB", { size: format.format(bytes / 1024) });
+  return t("{size} MiB", { size: format.format(bytes / MIB) });
 }
 
 type UploadFile = { path: string; file: File };
@@ -38,13 +48,19 @@ export async function droppedFiles(
 
   const files: UploadFile[] = [];
   async function add(item: FileSystemEntry | File | null, parent = "") {
-    if (!item) throw new Error("A dropped item could not be read.");
+    if (!item)
+      throw new LocalizedError(() => t("A dropped item could not be read."));
     const path = parent + item.name;
     if (path.split("/").length > MAX_DEPTH) {
-      throw new Error(`${path} is nested more than ${MAX_DEPTH} levels deep.`);
+      throw new LocalizedError(() =>
+        t("{path} is nested more than {depth} levels deep.", {
+          path,
+          depth: MAX_DEPTH,
+        }),
+      );
     }
     if (item instanceof File || item.isFile) {
-      if (files.length === MAX_FILES) throw new Error(countError);
+      if (files.length === MAX_FILES) throw new LocalizedError(countError);
       const file =
         item instanceof File
           ? item
@@ -73,19 +89,26 @@ export function stageFiles(
   pending: ReadonlyMap<string, File>,
   added: readonly UploadFile[],
 ) {
-  if (!added.length) throw new Error("No files found in the selection.");
-  if (pending.size + added.length > MAX_FILES) throw new Error(countError);
+  if (!added.length)
+    throw new LocalizedError(() => t("No files found in the selection."));
+  if (pending.size + added.length > MAX_FILES)
+    throw new LocalizedError(countError);
   const files = new Map(pending);
   for (const { path, file } of added) {
     const destination = directory ? `${directory}/${path}` : path;
-    if (file.size > 16 * MIB) throw new Error(`${destination} exceeds 16 MiB.`);
+    if (file.size > 16 * MIB)
+      throw new LocalizedError(() =>
+        t("{path} exceeds 16 MiB.", { path: destination }),
+      );
     if (files.has(destination))
-      throw new Error(`${destination} is already queued.`);
+      throw new LocalizedError(() =>
+        t("{path} is already queued.", { path: destination }),
+      );
     files.set(destination, file);
   }
   validateFilePaths(files, MAX_DEPTH);
   if (filesSize(files) > 32 * MIB)
-    throw new Error("The upload exceeds 32 MiB.");
+    throw new LocalizedError(() => t("The upload exceeds 32 MiB."));
   return files;
 }
 
@@ -97,7 +120,12 @@ export function validateFilePaths(
   for (const path of files.keys()) {
     const parts = path.split("/");
     if (parts.length > maxDepth) {
-      throw new Error(`${path} is nested more than ${maxDepth} levels deep.`);
+      throw new LocalizedError(() =>
+        t("{path} is nested more than {depth} levels deep.", {
+          path,
+          depth: maxDepth,
+        }),
+      );
     }
     if (
       encoder.encode(path).length > 4096 ||
@@ -110,7 +138,7 @@ export function validateFilePaths(
           encoder.encode(part).length > 255,
       )
     ) {
-      throw new Error(`Invalid file path: ${path}`);
+      throw new LocalizedError(() => t("Invalid file path: {path}", { path }));
     }
     for (
       let slash = path.indexOf("/");
@@ -119,7 +147,9 @@ export function validateFilePaths(
     ) {
       const parent = path.slice(0, slash);
       if (files.has(parent))
-        throw new Error(`${parent} is queued as both a file and a folder.`);
+        throw new LocalizedError(() =>
+          t("{path} is queued as both a file and a folder.", { path: parent }),
+        );
     }
   }
 }
@@ -147,10 +177,10 @@ export async function countReplacements(
       const leaf = index === parts.length - 1;
       parent = parent ? `${parent}/${part}` : part;
       if (existing.directory === leaf) {
-        throw new Error(
+        throw new LocalizedError(() =>
           existing.directory
-            ? `A folder already exists at ${parent}.`
-            : `A file blocks the folder ${parent}.`,
+            ? t("A folder already exists at {path}.", { path: parent })
+            : t("A file blocks the folder {path}.", { path: parent }),
         );
       }
       if (leaf) {

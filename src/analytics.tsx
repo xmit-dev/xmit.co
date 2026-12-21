@@ -6,6 +6,11 @@ import {
   useState,
   useCallback,
 } from "preact/hooks";
+import { computed } from "@preact/signals";
+import { locale } from "./i18n";
+import { t } from "./locales/analytics";
+import { t as admin } from "./locales/admin";
+import { errorMessage, LocalizedError, serverError } from "./serverError";
 import { logError } from "./app";
 import { mapFields } from "./utils";
 import { AnalyticsView, Site } from "./models.tsx";
@@ -83,34 +88,38 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const CHART_HEIGHT_EM = 30;
 
 const FILTER_COLUMNS = [
-  { value: "site", label: "Site" },
-  { value: "domain", label: "Domain" },
-  { value: "path", label: "Path" },
-  { value: "type", label: "Client Type" },
-  { value: "referer", label: "Referrer" },
-  { value: "status", label: "HTTP Status" },
-  { value: "content_type", label: "Content Type" },
-  { value: "response_size", label: "Response Size" },
+  { value: "site", label: () => t("Site") },
+  { value: "domain", label: () => t("Domain") },
+  { value: "path", label: () => t("Path") },
+  { value: "type", label: () => t("Client Type") },
+  { value: "referer", label: () => t("Referrer") },
+  { value: "status", label: () => t("HTTP Status") },
+  { value: "content_type", label: () => t("Content Type") },
+  { value: "response_size", label: () => t("Response Size") },
 ];
+
+function columnLabel(key: string) {
+  return FILTER_COLUMNS.find(col => col.value === key)?.label() ?? key;
+}
 
 const GROUP_BY_COLUMNS = FILTER_COLUMNS.filter(
   (col) => col.value !== "response_size",
 );
 
 const GRANULARITIES = [
-  { value: "none", label: "None (totals only)" },
-  { value: "hour", label: "Hourly" },
-  { value: "day", label: "Daily" },
-  { value: "month", label: "Monthly" },
+  { value: "none", label: () => t("None (totals only)") },
+  { value: "hour", label: () => t("Hourly") },
+  { value: "day", label: () => t("Daily") },
+  { value: "month", label: () => t("Monthly") },
 ];
 
 const TIME_RANGES = [
-  { value: "1d", label: "Last 24 hours", days: 1 },
-  { value: "3d", label: "Last 3 days", days: 3 },
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 90 days", days: 90 },
-  { value: "custom", label: "Custom", days: 0 },
+  { value: "1d", label: () => t("Last 24 hours"), days: 1 },
+  { value: "3d", label: () => t("Last 3 days"), days: 3 },
+  { value: "7d", label: () => t("Last 7 days"), days: 7 },
+  { value: "30d", label: () => t("Last 30 days"), days: 30 },
+  { value: "90d", label: () => t("Last 90 days"), days: 90 },
+  { value: "custom", label: () => t("Custom"), days: 0 },
 ];
 
 function getQueryParams(): URLSearchParams {
@@ -210,8 +219,10 @@ async function fetchAnalytics(
   });
 
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || `Analytics request failed (${response.status})`);
+    const text = (await response.text()).trim();
+    throw new LocalizedError(() => text ? serverError(text) : t("Analytics request failed ({status})", {
+      status: response.status,
+    }));
   }
 
   return decodeResponse(new Uint8Array(await response.arrayBuffer()));
@@ -328,6 +339,7 @@ const FilterRow = memo(function FilterRow({
   return (
     <div class="filter-row">
       <select
+        aria-label={t("Filter column")}
         value={filter.column}
         onChange={(e) =>
           onChange({ ...filter, column: (e.target as HTMLSelectElement).value })
@@ -335,7 +347,7 @@ const FilterRow = memo(function FilterRow({
       >
         {FILTER_COLUMNS.map((col) => (
           <option key={col.value} value={col.value}>
-            {col.label}
+            {col.label()}
           </option>
         ))}
       </select>
@@ -344,15 +356,16 @@ const FilterRow = memo(function FilterRow({
         class={isExclude ? "filter-mode exclude" : "filter-mode include"}
         onClick={toggleMode}
       >
-        {isExclude ? "excludes" : "includes"}
+        {isExclude ? t("excludes") : t("includes")}
       </button>
       <div class="filter-values">
         {values.map((v, vidx) => (
           <span key={vidx} class="filter-tag">
-            {v === "" ? <em>empty</em> : v}
+            {v === "" ? <em>{t("empty")}</em> : groupValue(v, filter.column, siteNames)}
             <button
               type="button"
               class="tag-remove"
+              aria-label={t("Remove value")}
               onClick={() => removeValue(vidx)}
             >
               ×
@@ -362,7 +375,7 @@ const FilterRow = memo(function FilterRow({
         <input
           type="text"
           value={inputValue}
-          placeholder="Add value…"
+          placeholder={t("Add value…")}
           list={listId}
           onFocus={fetchSuggestions}
           onInput={(e) => setInputValue((e.target as HTMLInputElement).value)}
@@ -383,10 +396,7 @@ const FilterRow = memo(function FilterRow({
           {suggestions
             .filter((s) => !values.includes(s))
             .map((s) => {
-              // For site column, show "ID: name" as label
-              const label = filter.column === "site" && siteNames.has(s)
-                ? `${s}: ${siteNames.get(s)}`
-                : s;
+              const label = groupValue(s, filter.column, siteNames);
               return <option key={s} value={s} label={label} />;
             })}
         </datalist>
@@ -403,11 +413,11 @@ const FilterRow = memo(function FilterRow({
               }
             }}
           >
-            + empty
+            {t("+ empty")}
           </button>
         )}
       </div>
-      <button type="button" class="delete" onClick={() => onRemove(idx)}>
+      <button type="button" class="delete" aria-label={t("Remove filter")} onClick={() => onRemove(idx)}>
         ×
       </button>
     </div>
@@ -425,18 +435,38 @@ const GROUP_COLORS = [
   "#a5f",
 ];
 
-function formatDateISO(date: Date): string {
-  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+// Bucket boundaries are in UTC. Keep machine-readable dates in exported CSVs.
+function csvDate(date: Date, granularity: string) {
+  const iso = date.toISOString();
+  if (granularity === "hour") return iso.replace(/\.\d{3}Z$/, "Z");
+  return iso.slice(0, granularity === "month" ? 7 : 10);
 }
 
+// Reuse the formatters across the thousands of buckets in a single query.
+const formats = computed(() => {
+  const language = locale.value;
+  const day = { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" } as const;
+  const unit = (unit: string, digits: number) => new Intl.NumberFormat(language, {
+    style: "unit", unit, unitDisplay: "narrow",
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  });
+  return {
+    month: new Intl.DateTimeFormat(language, { timeZone: "UTC", month: "short", year: "numeric" }),
+    day: new Intl.DateTimeFormat(language, day),
+    hour: new Intl.DateTimeFormat(language, {
+      ...day, hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    }),
+    number: new Intl.NumberFormat(language),
+    bytes: unit("byte", 0),
+    kb: unit("kilobyte", 1),
+    mb: unit("megabyte", 1),
+    gb: unit("gigabyte", 2),
+  };
+});
+
 function formatChartLabel(date: Date, granularity: string): string {
-  if (granularity === "hour") {
-    return formatDateISO(date);
-  }
-  if (granularity === "month") {
-    return date.toISOString().slice(0, 7);
-  }
-  return date.toISOString().slice(0, 10);
+  const unit = granularity === "hour" || granularity === "month" ? granularity : "day";
+  return formats.value[unit].format(date);
 }
 
 // Creates a labeler that shows labels at appropriate granularity with deduplication
@@ -462,16 +492,23 @@ function createChartLabeler(granularity: string, bucketCount: number) {
   };
 }
 
-function formatGroupLabel(groups: any[], groupKeys?: string[], siteNames?: Map<string, string>): string {
-  if (groups.length === 0) return "empty";
-  return groups.map((g, i) => {
-    if (!g) return "empty";
-    // If this is a site column and we have site names, show "ID: name"
-    if (groupKeys && groupKeys[i] === "site" && siteNames?.has(g)) {
-      return `${g}: ${siteNames.get(g)}`;
+// Localize known display values only. Keep filter, grouping and CSV values unchanged.
+function groupValue(value: string, column: string, siteNames: Map<string, string>) {
+  if (column === "site" && siteNames.has(value)) return `${value}: ${siteNames.get(value)}`;
+  if (column === "type") {
+    switch (value) {
+      case "desktop": return t("Desktop");
+      case "mobile": return t("Mobile");
+      case "tablet": return t("Tablet");
+      case "bot": return t("Bot");
     }
-    return g;
-  }).join(", ");
+  }
+  return value;
+}
+
+function formatGroupLabel(groups: string[], groupKeys: string[], siteNames: Map<string, string>): string {
+  return groups.map((value, i) => groupValue(value, groupKeys[i], siteNames) || t("empty"))
+    .join(", ") || t("empty");
 }
 
 function generateTimeBuckets(
@@ -572,16 +609,13 @@ function generateTimeBuckets(
   return allBuckets;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024)
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
-
 function formatMetricValue(value: number, metric: string): string {
-  return metric === "bytes" ? formatBytes(value) : value.toLocaleString();
+  const fmt = formats.value;
+  if (metric !== "bytes") return fmt.number.format(value);
+  if (value < 1024) return fmt.bytes.format(value);
+  if (value < 1024 ** 2) return fmt.kb.format(value / 1024);
+  if (value < 1024 ** 3) return fmt.mb.format(value / 1024 ** 2);
+  return fmt.gb.format(value / 1024 ** 3);
 }
 
 interface AnalyticsChartProps {
@@ -605,18 +639,15 @@ const AnalyticsChart = memo(function AnalyticsChart({
   if (granularity === "none") {
     const hasGroups = data.groupKeys.length > 0;
     const canStack = data.groupKeys.length > 1;
+    const stackColumn = data.groupKeys[data.groupKeys.length - 1];
 
     if (stacked && canStack) {
       const rowMap = new Map<string, Map<string, number>>();
       const allSegments = new Set<string>();
 
       for (const bucket of data.buckets) {
-        const rowKey =
-          bucket.groups
-            .slice(0, -1)
-            .map((g) => g || "empty")
-            .join(", ") || "empty";
-        const segmentKey = bucket.groups[bucket.groups.length - 1] || "empty";
+        const rowKey = JSON.stringify(bucket.groups.slice(0, -1));
+        const segmentKey = bucket.groups[bucket.groups.length - 1];
         allSegments.add(segmentKey);
 
         if (!rowMap.has(rowKey)) {
@@ -625,6 +656,8 @@ const AnalyticsChart = memo(function AnalyticsChart({
         rowMap.get(rowKey)!.set(segmentKey, bucket.count);
       }
 
+      const segmentLabel = (segment: string) =>
+        groupValue(segment, stackColumn, siteNames) || t("empty");
       const segments = Array.from(allSegments);
       const segmentColors = new Map(
         segments.map((s, i) => [s, GROUP_COLORS[i % GROUP_COLORS.length]]),
@@ -663,18 +696,19 @@ const AnalyticsChart = memo(function AnalyticsChart({
                 setStacked((e.target as HTMLInputElement).checked)
               }
             />{" "}
-            Stack by {data.groupKeys[data.groupKeys.length - 1]}
+            {t("Stack by {column}", { column: columnLabel(stackColumn) })}
           </label>
           <div class="hbar-chart">
             {rows.map((rowKey) => {
               const counts = rowMap.get(rowKey)!;
+              const rowLabel = formatGroupLabel(JSON.parse(rowKey), data.groupKeys, siteNames);
               let total = 0;
               for (const c of counts.values()) total += c;
 
               return (
                 <div key={rowKey} class="hbar-row">
-                  <span class="hbar-label" title={rowKey}>
-                    {rowKey}
+                  <span class="hbar-label" title={rowLabel}>
+                    {rowLabel}
                   </span>
                   <div class="hbar-track">
                     {segments.map((seg) => {
@@ -688,7 +722,7 @@ const AnalyticsChart = memo(function AnalyticsChart({
                             width: `${width}%`,
                             backgroundColor: segmentColors.get(seg),
                           }}
-                          tip={`${seg}: ${formatMetricValue(count, metric)}`}
+                          tip={`${segmentLabel(seg)}: ${formatMetricValue(count, metric)}`}
                         >
                           <></>
                         </Tappable>
@@ -704,12 +738,12 @@ const AnalyticsChart = memo(function AnalyticsChart({
           </div>
           <div class="chart-legend">
             {segments.map((seg) => (
-              <span key={seg} class="legend-item" title={seg}>
+              <span key={seg} class="legend-item" title={segmentLabel(seg)}>
                 <span
                   class="legend-color"
                   style={{ backgroundColor: segmentColors.get(seg) }}
                 />
-                <span class="legend-text">{seg}</span>
+                <span class="legend-text">{segmentLabel(seg)}</span>
               </span>
             ))}
           </div>
@@ -731,13 +765,13 @@ const AnalyticsChart = memo(function AnalyticsChart({
                 setStacked((e.target as HTMLInputElement).checked)
               }
             />{" "}
-            Stack by {data.groupKeys[data.groupKeys.length - 1]}
+            {t("Stack by {column}", { column: columnLabel(stackColumn) })}
           </label>
         )}
         <div class="hbar-chart">
           {data.buckets.map((bucket, idx) => {
             const width = (bucket.count / maxCount) * 100;
-            const label = hasGroups ? formatGroupLabel(bucket.groups, data.groupKeys, siteNames) : "Total";
+            const label = hasGroups ? formatGroupLabel(bucket.groups, data.groupKeys, siteNames) : t("Total");
             return (
               <div key={idx} class="hbar-row">
                 <span class="hbar-label" title={label}>
@@ -905,11 +939,15 @@ const AnalyticsChart = memo(function AnalyticsChart({
   );
 });
 
-function downloadCSV(data: AnalyticsResponse, granularity: string) {
+function downloadCSV({ data, granularity, metric }: AnalyticsResult) {
   const hasTime = granularity !== "none";
-  const headers = [...(hasTime ? ["Time"] : []), ...data.groupKeys, "Requests"];
+  const headers = [
+    ...(hasTime ? [t("Time")] : []),
+    ...data.groupKeys.map(columnLabel),
+    metric === "bytes" ? t("Bytes") : t("Requests"),
+  ];
   const rows = data.buckets.map((b) => [
-    ...(hasTime ? [formatChartLabel(new Date(b.time), granularity)] : []),
+    ...(hasTime ? [csvDate(new Date(b.time), granularity)] : []),
     ...b.groups.map((g) => g || ""),
     String(b.count),
   ]);
@@ -938,7 +976,7 @@ const AnalyticsTable = memo(function AnalyticsTable({
   if (data.buckets.length === 0) {
     return (
       <p>
-        <em>No data for the selected time range and filters.</em>
+        <em>{t("No data for the selected time range and filters.")}</em>
       </p>
     );
   }
@@ -960,14 +998,14 @@ const AnalyticsTable = memo(function AnalyticsTable({
       <table>
         <thead>
           <tr>
-            {hasTime && <th>Time ({distinctTimes})</th>}
+            {hasTime && <th>{t("Time")} ({formats.value.number.format(distinctTimes)})</th>}
             {data.groupKeys.map((key, idx) => (
               <th key={key}>
-                {key} ({distinctCounts[idx]})
+                {columnLabel(key)} ({formats.value.number.format(distinctCounts[idx])})
               </th>
             ))}
             <th>
-              {metric === "bytes" ? "Bytes" : "Requests"} (
+              {metric === "bytes" ? t("Bytes") : t("Requests")} (
               {formatMetricValue(totalCount, metric)})
             </th>
           </tr>
@@ -979,13 +1017,10 @@ const AnalyticsTable = memo(function AnalyticsTable({
                 <td>{formatChartLabel(new Date(b.time), granularity)}</td>
               )}
               {b.groups.map((g, gidx) => {
-                const isSiteCol = data.groupKeys[gidx] === "site";
-                const displayValue = isSiteCol && siteNames.has(g)
-                  ? `${g}: ${siteNames.get(g)}`
-                  : g;
+                const displayValue = groupValue(g, data.groupKeys[gidx], siteNames);
                 return (
                   <td key={gidx} title={displayValue || ""}>
-                    {displayValue || <em>empty</em>}
+                    {displayValue || <em>{t("empty")}</em>}
                   </td>
                 );
               })}
@@ -1011,10 +1046,10 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
     const map = new Map<string, string>();
     for (const s of allSites) {
       const id = s.id ?? 0;
-      map.set(String(id), s.name || `Site #${id}`);
+      map.set(String(id), s.name || admin("Site #{id}", { id }));
     }
     return map;
-  }, [allSites]);
+  }, [allSites, locale.value]);
 
   const params = getQueryParams();
   const initialTimeRange = params.get("range") || DEFAULT_TIME_RANGE;
@@ -1118,7 +1153,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
 
   const runQuery = async () => {
     if (selectedSiteIDs.length === 0) {
-      logError("No sites selected");
+      logError(new LocalizedError(() => t("No sites selected")));
       return;
     }
 
@@ -1158,7 +1193,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
       if (err instanceof Error && err.name === "AbortError") {
         return; // Cancelled, don't update state
       }
-      logError(err instanceof Error ? err.message : String(err));
+      logError(err instanceof Error ? err : String(err));
     } finally {
       if (abortRef.current === controller) {
         setLoading(false);
@@ -1190,10 +1225,10 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
     () =>
       viewEntries
         ? Array.from(viewEntries.entries()).sort((a, b) =>
-            a[0].localeCompare(b[0]),
+            a[0].localeCompare(b[0], locale.value),
           )
         : [],
-    [viewEntries],
+    [viewEntries, locale.value],
   );
 
   const saveView = async (name: string) => {
@@ -1218,7 +1253,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
     view.set(9, selectedSiteIDs);
     {
       try { await views.change(name.trim(), view); }
-      catch (error) { logError(String(error)); return; }
+      catch (error) { logError(error instanceof Error ? error : String(error)); return; }
     }
     setShowSaveDialog(false);
     setSaveViewName("");
@@ -1256,7 +1291,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
   };
 
   const deleteView = (name: string) => {
-    void views.change(name).catch((error) => logError(String(error)));
+    void views.change(name).catch((error) => logError(error instanceof Error ? error : String(error)));
   };
 
   const toggleSite = (siteId: number) => {
@@ -1273,7 +1308,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
   return (
     <>
       <h1>
-        <span class="icon">📊</span>Analytics
+        <span class="icon">📊</span>{t("Analytics")}
       </h1>
 
       <section>
@@ -1284,11 +1319,11 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
           }}
         >
           <h2>
-            <span class="icon">🔍</span>Query
+            <span class="icon">🔍</span>{t("Query")}
             {loading && <span class="spinner query-spinner">⟳</span>}
           </h2>
           <details class="query-details">
-            <summary>Bookmarks ({savedViews.length})</summary>
+            <summary>{t("Bookmarks ({count})", { count: formats.value.number.format(savedViews.length) })}</summary>
             <div class="bookmarks-list">
               {savedViews.map(([name, view]) => (
                 <div key={name} class="bookmark-item">
@@ -1304,7 +1339,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                   <button
                     type="button"
                     class="update"
-                    title="Replace with current query"
+                    title={t("Replace with current query")}
                     onClick={() => saveView(name)}
                   >
                     ↻
@@ -1312,6 +1347,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                   <button
                     type="button"
                     class="delete"
+                    aria-label={t("Delete bookmark")}
                     onClick={() => deleteView(name)}
                   >
                     ×
@@ -1323,7 +1359,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                   <input
                     type="text"
                     value={saveViewName}
-                    placeholder="Bookmark name"
+                    placeholder={t("Bookmark name")}
                     ref={(e) => {
                       e?.focus();
                     }}
@@ -1341,7 +1377,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                     }}
                   />
                   <button type="button" onClick={() => saveView(saveViewName)}>
-                    Save
+                    {t("Save")}
                   </button>
                   <button
                     type="button"
@@ -1350,7 +1386,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                       setSaveViewName("");
                     }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               ) : (
@@ -1360,17 +1396,20 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                     class="add"
                     onClick={() => setShowSaveDialog(true)}
                   >
-                    + New bookmark
+                    {t("+ New bookmark")}
                   </button>
                 </div>
               )}
             </div>
           </details>
           <details class="query-details">
-            <summary>Sites ({selectedSiteIDs.length} of {allSites.length})</summary>
+            <summary>{t("Sites ({selected} of {total})", {
+              selected: formats.value.number.format(selectedSiteIDs.length),
+              total: formats.value.number.format(allSites.length),
+            })}</summary>
             <div class="site-selector-controls">
-              <button type="button" onClick={selectAllSites}>All</button>
-              <button type="button" onClick={selectNoSites}>None</button>
+              <button type="button" onClick={selectAllSites}>{t("All")}</button>
+              <button type="button" onClick={selectNoSites}>{t("None")}</button>
             </div>
             <div class="site-checkboxes">
               {allSites.map((s) => {
@@ -1382,15 +1421,16 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                       checked={selectedSiteIDs.includes(id)}
                       onChange={() => toggleSite(id)}
                     />{" "}
-                    #{id}: {s.name || "unnamed"}
+                    #{id}: {s.name || t("unnamed")}
                   </label>
                 );
               })}
             </div>
           </details>
           <div class="query-row">
-            <span class="query-label">Range:</span>
+            <span class="query-label">{t("Range")}</span>
             <select
+              aria-label={t("Range")}
               value={timeRange}
               onChange={(e) => {
                 const value = (e.target as HTMLSelectElement).value;
@@ -1404,7 +1444,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
             >
               {TIME_RANGES.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label}
+                  {r.label()}
                 </option>
               ))}
             </select>
@@ -1412,14 +1452,16 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
               <>
                 <input
                   type="date"
+                  aria-label={t("Start date")}
                   value={customStart}
                   onChange={(e) =>
                     setCustomStart((e.target as HTMLInputElement).value)
                   }
                 />
-                <span>to</span>
+                <span>{t("to")}</span>
                 <input
                   type="date"
+                  aria-label={t("End date")}
                   value={customEnd}
                   onChange={(e) =>
                     setCustomEnd((e.target as HTMLInputElement).value)
@@ -1429,8 +1471,9 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
             )}
           </div>
           <div class="query-row">
-            <span class="query-label">Granularity:</span>
+            <span class="query-label">{t("Granularity")}</span>
             <select
+              aria-label={t("Granularity")}
               value={granularity}
               onChange={(e) =>
                 setGranularity((e.target as HTMLSelectElement).value)
@@ -1438,25 +1481,27 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
             >
               {GRANULARITIES.map((g) => (
                 <option key={g.value} value={g.value}>
-                  {g.label}
+                  {g.label()}
                 </option>
               ))}
             </select>
           </div>
           <div class="query-row">
-            <span class="query-label">Metric:</span>
+            <span class="query-label">{t("Metric")}</span>
             <select
+              aria-label={t("Metric")}
               value={metric}
               onChange={(e) => setMetric((e.target as HTMLSelectElement).value)}
             >
-              <option value="hits">Hits (request count)</option>
-              <option value="bytes">Bytes (response size)</option>
+              <option value="hits">{t("Hits (request count)")}</option>
+              <option value="bytes">{t("Bytes (response size)")}</option>
             </select>
           </div>
           <div class="query-row">
-            <span class="query-label">Limit:</span>
+            <span class="query-label">{t("Limit")}</span>
             <input
               type="number"
+              aria-label={t("Limit")}
               value={limit}
               min={1}
               max={10000}
@@ -1467,9 +1512,10 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
             />
           </div>
           <div class="query-row">
-            <span class="query-label">Skip below:</span>
+            <span class="query-label">{t("Skip below")}</span>
             <input
               type="number"
+              aria-label={t("Skip below")}
               value={minCount}
               min={0}
               class="limit-input"
@@ -1479,10 +1525,10 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
             />
           </div>
           <div class="query-row query-row-top">
-            <span class="query-label">Filters:</span>
+            <span class="query-label">{t("Filters")}</span>
             <div class="filters-container">
               {filters.length === 0 ? (
-                <em>None</em>
+                <em>{t("None")}</em>
               ) : (
                 <div class="filters-list">
                   {filters.map((filter, idx) => (
@@ -1501,12 +1547,12 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                 </div>
               )}
               <button type="button" class="add" onClick={addFilter}>
-                + Add filter
+                {t("+ Add filter")}
               </button>
             </div>
           </div>
           <div class="query-row">
-            <span class="query-label">Group by:</span>
+            <span class="query-label">{t("Group by")}</span>
             <div class="group-by-options">
               {GROUP_BY_COLUMNS.map((col) => (
                 <label key={col.value}>
@@ -1521,20 +1567,21 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                       }
                     }}
                   />{" "}
-                  {col.label}
+                  {col.label()}
                 </label>
               ))}
             </div>
           </div>
           {groupBy.length > 1 && (
             <div class="query-row">
-              <span class="query-label">Groups order:</span>
+              <span class="query-label">{t("Groups order")}</span>
               {groupBy.map((col, idx) => (
                 <span key={col} class="order-item">
                   {idx > 0 && (
                     <button
                       type="button"
                       class="order-btn"
+                      aria-label={t("Move {column} left", { column: columnLabel(col) })}
                       onClick={() => {
                         const newOrder = [...groupBy];
                         [newOrder[idx - 1], newOrder[idx]] = [
@@ -1548,7 +1595,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                     </button>
                   )}
                   <span class="order-tag">
-                    {FILTER_COLUMNS.find((c) => c.value === col)?.label || col}
+                    {columnLabel(col)}
                   </span>
                 </span>
               ))}
@@ -1556,11 +1603,11 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
           )}
           <div class="run-query-row">
             <button type="submit" class="run-query">
-              <span class="icon">▶</span>Run query
+              <span class="icon">▶</span>{t("Run query")}
             </button>
             {result && result.data.buckets.length >= limit && (
               <span class="limit-warning">
-                Limit of {limit.toLocaleString()} reached
+                {t("Limit of {limit} reached", { limit: formats.value.number.format(limit) })}
               </span>
             )}
           </div>
@@ -1583,22 +1630,22 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
                 class={viewMode === "chart" ? "active" : ""}
                 onClick={() => setViewMode("chart")}
               >
-                <span class="icon">📊</span>Chart
+                <span class="icon">📊</span>{t("Chart")}
               </button>
               <button
                 type="button"
                 class={viewMode === "table" ? "active" : ""}
                 onClick={() => setViewMode("table")}
               >
-                <span class="icon">📋</span>Table
+                <span class="icon">📋</span>{t("Table")}
               </button>
             </div>
             {viewMode === "table" && (
               <button
                 class="download-csv"
-                onClick={() => downloadCSV(result.data, result.granularity)}
+                onClick={() => downloadCSV(result)}
               >
-                Download CSV
+                {t("Download CSV")}
               </button>
             )}
           </div>
@@ -1644,8 +1691,8 @@ export function Analytics() {
     reload(n => n + 1);
   };
   const error = account.error || sites.error || saved.error;
-  return <Layout>{error && <p role="alert">{error.message}</p>}
-    {account.data === null ? <p><a href="/admin">Sign in to view analytics</a></p> : sites.data?.length ?
-      <AnalyticsBody allSites={sites.data} views={{entries:entries.current,change}} /> : <p>{sites.data ? "No sites available." : "Loading…"}</p>}
+  return <Layout>{error && <p role="alert">{errorMessage(error)}</p>}
+    {account.data === null ? <p><a href="/admin">{t("Sign in to view analytics")}</a></p> : sites.data?.length ?
+      <AnalyticsBody allSites={sites.data} views={{entries:entries.current,change}} /> : <p>{sites.data ? t("No sites available.") : t("Loading…")}</p>}
   </Layout>;
 }

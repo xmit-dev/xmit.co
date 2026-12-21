@@ -1,3 +1,5 @@
+import { errorMessage, useErrorMessage } from "./serverError";
+import { t } from "./locales/publish";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
 import { useLayoutEffect, useState } from "preact/hooks";
@@ -37,7 +39,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
   const [teamName, setTeamName] = useState(initial.get("newTeam") ?? "");
   const [addingTeam, setAddingTeam] = useState(initial.has("newTeam"));
   const [opening, setOpening] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const teams = user?.teams ?? [];
   const domainList = useResource(
     user ? JSON.stringify([user.name, teams]) : undefined,
@@ -145,7 +147,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
       const site: { id: string } = await response.json();
       publish(site.id);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(error);
     } finally {
       setOpening(false);
     }
@@ -155,14 +157,15 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
     <div class="with-header">
       <Header />
       <main class="new-site">
-        <h1>Publish a site</h1>
+        <h1>{t("Publish a site")}</h1>
         <p>
-          Enter a new address or choose one from your account. Next, pick a ZIP
-          upload, the browser editor, Oncle Bob or the xmit CLI.
+          {t(
+            "Enter a new address or choose one from your account. Next, pick a ZIP upload, the browser editor, Oncle Bob or the xmit CLI.",
+          )}
         </p>
 
         <section aria-labelledby="site-address">
-          <h2 id="site-address">Site address</h2>
+          <h2 id="site-address">{t("Site address")}</h2>
           <form onSubmit={submitSite}>
             <DomainChecker
               state={address}
@@ -178,14 +181,14 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                     "dns",
                   )}
                 >
-                  Set up DNS for your domain
+                  {t("Set up DNS for your domain")}
                 </Link>
               </p>
             )}
 
             {teams.length > 1 ? (
               <label class="new-site-team">
-                Team
+                {t("Team")}
                 <select
                   value={selected?.id}
                   disabled={opening || !!match}
@@ -195,7 +198,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                 >
                   {teams.map(({ id, name }) => (
                     <option key={id} value={id}>
-                      {name || `Team #${id}`}
+                      {name || t("Team #{id}", { id })}
                     </option>
                   ))}
                 </select>
@@ -203,7 +206,8 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
             ) : (
               selected && (
                 <p class="new-site-team">
-                  Team <strong>{selected.name || `#${selected.id}`}</strong>
+                  {t("Team")}{" "}
+                  <strong>{selected.name || `#${selected.id}`}</strong>
                 </p>
               )
             )}
@@ -212,11 +216,11 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
               <button class="launch-primary" type="submit" disabled={!canOpen}>
                 {existing
                   ? opening
-                    ? "Opening…"
-                    : "Choose how to publish"
+                    ? t("Opening…")
+                    : t("Choose how to publish")
                   : opening
-                    ? "Creating site…"
-                    : "Create site"}
+                    ? t("Creating site…")
+                    : t("Create site")}
               </button>
             )}
             {error && (
@@ -227,21 +231,23 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
           </form>
 
           {!account ? (
-            <p role="status">Loading account…</p>
+            <p role="status">{t("Loading account…")}</p>
           ) : accountError ? (
-            <p role="alert">{accountError.message}</p>
+            <p role="alert">{errorMessage(accountError)}</p>
           ) : !user ? (
             <div class="new-site-account">
-              <p>Sign in with a passkey to create your site.</p>
+              <p>{t("Sign in with a passkey to create your site.")}</p>
               <PasskeyActions />
             </div>
           ) : !user.canWrite ? (
-            <p>Site creation is currently unavailable.</p>
+            <p>{t("Site creation is currently unavailable.")}</p>
           ) : showTeamForm ? (
             <form class="new-site-account" onSubmit={createTeam}>
-              {!teams.length && <p>Create a team to manage your sites.</p>}
+              {!teams.length && (
+                <p>{t("Create a team to manage your sites.")}</p>
+              )}
               <label class="new-site-team">
-                Team name
+                {t("Team name")}
                 <input
                   autoFocus={addingTeam}
                   required
@@ -256,7 +262,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                   type="submit"
                   disabled={busy || !teamName.trim()}
                 >
-                  Create team
+                  {t("Create team")}
                 </button>
                 {teams.length > 0 && (
                   <button
@@ -267,7 +273,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                       setTeamName("");
                     }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 )}
               </div>
@@ -279,7 +285,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
                 disabled={busy || opening}
                 onClick={() => setAddingTeam(true)}
               >
-                New team
+                {t("New team")}
               </button>
             </div>
           )}

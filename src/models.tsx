@@ -1,3 +1,5 @@
+import { t, rich } from "./locales/admin";
+
 export interface SiteSettings {
   publishInstantly: boolean | undefined;
   password: string | undefined;
@@ -62,19 +64,17 @@ export interface Team {
   defaultSettings: SiteSettings | undefined;
 }
 
-export function teamLabelPrefix(id: number | string): string {
-  return `Team #${id}: `;
-}
-
 export function teamLabelText(id: number | string, name?: string): string {
-  return teamLabelPrefix(id) + (name || "unnamed");
+  return t("Team #{id}: {name}", { id, name: name || t("unnamed") });
 }
 
 export function TeamLabel({ id, name }: { id: number; name?: string }) {
   return (
     <>
-      {teamLabelPrefix(id)}
-      {name || <em>unnamed</em>}
+      {rich("Team #{id}: {name}", {
+        id,
+        name: name || <em>{t("unnamed")}</em>,
+      })}
     </>
   );
 }

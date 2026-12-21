@@ -1,3 +1,5 @@
+import { t } from "./locales/files";
+import { LocalizedError, serverError } from "./serverError";
 import { bytesToHex } from "@noble/hashes/utils.js";
 
 export interface FileSite {
@@ -20,12 +22,17 @@ export interface SiteDomain {
   httpChallengeFailure?: "unreachable" | "unsupportedRedirect";
 }
 
-export class FilesError extends Error {
+export class FilesError extends LocalizedError {
   constructor(
     readonly status: number,
-    message: string,
+    readonly rawMessage?: string,
   ) {
-    super(message);
+    super(() => {
+      if (rawMessage !== undefined) return serverError(rawMessage);
+      return status === 404
+        ? t("The file service or requested upload is unavailable.")
+        : t("The file service returned HTTP {status}.", { status });
+    });
   }
 }
 
@@ -39,13 +46,10 @@ export async function request(url: string, options?: RequestInit) {
   if (response.ok) return response;
 
   const body = await response.json().catch(() => null);
-  const message =
-    typeof body?.error === "string"
-      ? body.error
-      : response.status === 404
-        ? "The file service or requested upload is unavailable."
-        : `The file service returned HTTP ${response.status}.`;
-  throw new FilesError(response.status, message);
+  throw new FilesError(
+    response.status,
+    typeof body?.error === "string" ? body.error : undefined,
+  );
 }
 
 export async function getFileSite(
@@ -101,7 +105,11 @@ export async function saveFiles(
   files: ReadonlyMap<string, Blob>,
   create: boolean,
 ): Promise<string> {
-  const url = endpoint(site, "/upload", { upload, operation, create: String(create) });
+  const url = endpoint(site, "/upload", {
+    upload,
+    operation,
+    create: String(create),
+  });
   let response: Response;
   try {
     const body = await incrementalUpload(site, files);
@@ -109,10 +117,16 @@ export async function saveFiles(
   } catch (error) {
     // Existing servers may still receive requests during a rollout. A part can
     // also disappear between the missing-hash check and saving the upload.
-    if (!(error instanceof FilesError) || !(
-      error.status === 404 || error.status === 405 || error.status === 422 ||
-      (error.status === 400 && error.message === "Expected a file field")
-    )) throw error;
+    if (
+      !(error instanceof FilesError) ||
+      !(
+        error.status === 404 ||
+        error.status === 405 ||
+        error.status === 422 ||
+        (error.status === 400 && error.rawMessage === "Expected a file field")
+      )
+    )
+      throw error;
     const body = new FormData();
     for (const [path, contents] of files)
       body.append("file", contents, encodeURIComponent(path));
@@ -124,10 +138,15 @@ export async function saveFiles(
 
 type UploadSource = Blob | (() => Promise<Blob>);
 
+export type UploadProgress =
+  | "checking"
+  | "saving"
+  | { phase: "checking" | "uploading"; checked: number; total: number };
+
 export async function replaceSite(
   site: string,
   files: ReadonlyMap<string, UploadSource>,
-  progress: (message: string) => void,
+  progress: (activity: UploadProgress) => void,
 ): Promise<string> {
   const url = endpoint(site, "/upload", {
     upload: "0",
@@ -138,7 +157,7 @@ export async function replaceSite(
   // falling back to sending the entire site, including duplicate contents.
   for (let attempt = 0; ; attempt++) {
     const body = await incrementalUpload(site, files, progress);
-    progress("Saving draft…");
+    progress("saving");
     try {
       const response = await request(url, { method: "POST", body });
       return (await response.json()).upload;
@@ -168,7 +187,7 @@ async function missingHashes(site: string, hashes: string[]) {
 async function incrementalUpload(
   site: string,
   files: ReadonlyMap<string, UploadSource>,
-  progress?: (message: string) => void,
+  progress?: (activity: UploadProgress) => void,
 ) {
   const { blake3 } = await import("@noble/hashes/blake3.js");
   const hashed = new Map<string, string>();
@@ -183,9 +202,11 @@ async function incrementalUpload(
   async function stage() {
     const missing = await missingHashes(site, [...pending.keys()]);
     if (missing.size) {
-      progress?.(
-        `Uploading changes (${hashed.size} of ${files.size} files checked)…`,
-      );
+      progress?.({
+        phase: "uploading",
+        checked: hashed.size,
+        total: files.size,
+      });
       const body = new FormData();
       for (const hash of missing) body.append("file", pending.get(hash)!, hash);
       await request(endpoint(site, "/parts"), { method: "POST", body });
@@ -194,7 +215,7 @@ async function incrementalUpload(
     bytes = 0;
   }
 
-  progress?.("Checking for changes…");
+  progress?.("checking");
   for (const [path, source] of files) {
     const contents = typeof source === "function" ? await source() : source;
     const hash = blake3.create();
@@ -209,7 +230,11 @@ async function incrementalUpload(
         (bytes + contents.size > batchBytes || pending.size >= 1000)
       ) {
         await stage();
-        progress?.(`Checking files (${hashed.size} of ${files.size})…`);
+        progress?.({
+          phase: "checking",
+          checked: hashed.size,
+          total: files.size,
+        });
       }
       pending.set(digest, contents);
       seen.add(digest);

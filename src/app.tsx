@@ -1,3 +1,5 @@
+import { errorMessage } from "./serverError";
+import { t } from "./locales/common";
 import { signal } from "@preact/signals";
 import Router, { Route } from "preact-router";
 import { NewSite } from "./newSite";
@@ -13,12 +15,9 @@ import { NativeSupport } from "./nativeSupport";
 import { SiteFiles } from "./siteFiles";
 import "./app.css";
 
-const errors = signal<string[]>([]);
+const errors = signal<(string | Error)[]>([]);
 export function logError(error: string | Error) {
-  errors.value = [
-    ...errors.value,
-    error instanceof Error ? error.message : error,
-  ];
+  errors.value = [...errors.value, error];
 }
 
 export function App() {
@@ -28,11 +27,12 @@ export function App() {
         {errors.value.map((message, index) => (
           <button
             key={index}
+            title={t("Dismiss error")}
             onClick={() => {
               errors.value = errors.value.filter((_, i) => i !== index);
             }}
           >
-            {message} ⨉
+            {errorMessage(message)} ⨉
           </button>
         ))}
       </div>

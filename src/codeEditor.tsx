@@ -1,3 +1,5 @@
+import { t } from "./locales/files";
+import { locale } from "./i18n";
 import { indentWithTab } from "@codemirror/commands";
 import { indentUnit, StreamLanguage, syntaxTree } from "@codemirror/language";
 import { openSearchPanel } from "@codemirror/search";
@@ -29,6 +31,49 @@ import {
   useState,
 } from "preact/hooks";
 
+// CodeMirror looks up the English phrase and interpolates its own $ markers.
+function editorMessages(path: string) {
+  return [
+    EditorState.phrases.of({
+      Find: t("Find"),
+      Replace: t("Replace"),
+      next: t("next"),
+      previous: t("previous"),
+      all: t("all"),
+      "match case": t("match case"),
+      regexp: t("regexp"),
+      "by word": t("by word"),
+      replace: t("replace"),
+      "replace all": t("replace all"),
+      close: t("close"),
+      "current match": t("current match"),
+      "on line": t("on line"),
+      "Go to line": t("Go to line"),
+      go: t("go"),
+      "replaced match on line $": t("replaced match on line $"),
+      "replaced $ matches": t("replaced $ matches"),
+      "Selection deleted": t("Selection deleted"),
+      Completions: t("Completions"),
+      "Folded lines": t("Folded lines"),
+      "Unfolded lines": t("Unfolded lines"),
+      to: t("to"),
+      "folded code": t("folded code"),
+      unfold: t("unfold"),
+      "Fold line": t("Fold line"),
+      "Unfold line": t("Unfold line"),
+      "Control character": t("Control character"),
+      Diagnostics: t("Diagnostics"),
+      "No diagnostics": t("No diagnostics"),
+    }),
+    EditorView.contentAttributes.of({
+      "aria-label": t("Edit {path}", { path }),
+      "aria-description": t(
+        "Press Escape followed by Tab to leave the editor.",
+      ),
+    }),
+  ];
+}
+
 interface AbbreviationRange {
   from: number;
   to: number;
@@ -39,7 +84,9 @@ function emmetPreview() {
     oneDark,
     EditorView.editable.of(false),
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ "aria-label": "Generated Emmet code" }),
+    EditorView.contentAttributes.of({
+      "aria-label": t("Generated Emmet code"),
+    }),
   ];
 }
 
@@ -282,8 +329,8 @@ class EmmetExpandWidget extends WidgetType {
     const button = view.dom.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "emmet-inline-expand";
-    button.textContent = "Expand";
-    button.setAttribute("aria-label", "Expand Emmet abbreviation");
+    button.textContent = t("Expand");
+    button.setAttribute("aria-label", t("Expand Emmet abbreviation"));
     button.onpointerdown = (event) => event.preventDefault();
     button.onclick = () => this.expand(view);
     return button;
@@ -341,7 +388,7 @@ function inlineEmmetAction(expand: StateCommand, css: boolean) {
 }
 
 interface FileLanguage {
-  name: string;
+  name?: string;
   load?: () => Promise<Extension>;
   emmet?: "html" | "css" | "jsx" | "tsx" | "xml";
 }
@@ -439,7 +486,7 @@ function fileLanguage(path: string): FileLanguage {
           import("@codemirror/lang-yaml").then((module) => module.yaml()),
       };
     default:
-      return { name: "Plain text" };
+      return {};
   }
 }
 
@@ -481,6 +528,8 @@ export default function CodeEditor(props: EditorProps) {
   latest.current = props;
   const [readOnly] = useState(() => new Compartment());
   const [syntax] = useState(() => new Compartment());
+  const [translations] = useState(() => new Compartment());
+  const editorLocale = useRef(locale.value);
   const support = useRef<Extension>([]);
   const language = useMemo(() => fileLanguage(path), [path]);
   const initial = useMemo(
@@ -490,7 +539,7 @@ export default function CodeEditor(props: EditorProps) {
   const [syntaxReady, setSyntaxReady] = useState(false);
   const [syntaxFailed, setSyntaxFailed] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [position, setPosition] = useState("Ln 1, Col 1");
+  const [position, setPosition] = useState({ line: 1, column: 1 });
 
   function save() {
     const doc = view.current?.state.doc;
@@ -516,11 +565,7 @@ export default function CodeEditor(props: EditorProps) {
               ? []
               : transaction,
           ),
-          EditorView.contentAttributes.of({
-            "aria-label": `Edit ${path}`,
-            "aria-description":
-              "Press Escape followed by Tab to leave the editor.",
-          }),
+          translations.of(editorMessages(path)),
           keymap.of([
             {
               key: "Mod-s",
@@ -544,7 +589,7 @@ export default function CodeEditor(props: EditorProps) {
             if (update.docChanged || update.selectionSet) {
               const head = update.state.selection.main.head;
               const line = update.state.doc.lineAt(head);
-              setPosition(`Ln ${line.number}, Col ${head - line.from + 1}`);
+              setPosition({ line: line.number, column: head - line.from + 1 });
             }
           }),
         ],
@@ -577,7 +622,7 @@ export default function CodeEditor(props: EditorProps) {
     reset.current = () => {
       editor.setState(makeState());
       setDirty(false);
-      setPosition("Ln 1, Col 1");
+      setPosition({ line: 1, column: 1 });
       latest.current.onDirty?.(false);
       latest.current.onChange?.(original);
       editor.focus();
@@ -589,6 +634,15 @@ export default function CodeEditor(props: EditorProps) {
       reset.current = undefined;
     };
   }, [path, original]);
+
+  // Reconfigure in place so changing language preserves edits and undo history.
+  useLayoutEffect(() => {
+    if (editorLocale.current === locale.value) return;
+    editorLocale.current = locale.value;
+    view.current?.dispatch({
+      effects: translations.reconfigure(editorMessages(path)),
+    });
+  }, [locale.value]);
 
   useLayoutEffect(() => {
     view.current?.dispatch({
@@ -669,8 +723,8 @@ export default function CodeEditor(props: EditorProps) {
     >
       <div class="code-editor" ref={host} />
       <div class="code-status">
-        <span>{language.name}</span>
-        <span>{position}</span>
+        <span>{language.name ?? t("Plain text")}</span>
+        <span>{t("Ln {line}, Col {column}", position)}</span>
         {language.emmet && syntaxReady && (
           <span class="emmet-controls">
             <a
@@ -683,8 +737,8 @@ export default function CodeEditor(props: EditorProps) {
             <kbd class="emmet-key">Tab</kbd>
           </span>
         )}
-        {syntaxFailed && <span>Syntax tools unavailable</span>}
-        {dirty && <span class="code-unsaved">Unsaved</span>}
+        {syntaxFailed && <span>{t("Syntax tools unavailable")}</span>}
+        {dirty && <span class="code-unsaved">{t("Unsaved")}</span>}
       </div>
       {showActions && (
         <div class="editor-actions">
@@ -693,14 +747,14 @@ export default function CodeEditor(props: EditorProps) {
             class="file-primary"
             disabled={busy || !canSave || (!allowUnchanged && !dirty)}
           >
-            Save
+            {t("Save")}
           </button>
           <button
             type="button"
             disabled={busy || !dirty}
             onClick={() => reset.current?.()}
           >
-            Discard changes
+            {t("Discard changes")}
           </button>
           <button
             type="button"
@@ -709,7 +763,7 @@ export default function CodeEditor(props: EditorProps) {
               if (view.current) openSearchPanel(view.current);
             }}
           >
-            Find / replace
+            {t("Find / replace")}
           </button>
         </div>
       )}

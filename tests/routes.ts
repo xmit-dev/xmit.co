@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { encode } from "cbor2";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+import { locale, locales } from "../src/i18n";
+import { t as common } from "../src/locales/common";
+import { t as admin } from "../src/locales/admin";
+import { t as analytics } from "../src/locales/analytics";
+import { t as docs } from "../src/locales/docs";
+import { t as publish } from "../src/locales/publish";
+import { t as files } from "../src/locales/files";
+
+// Pick a screen-specific string, beyond the shared header and footer.
+const screens = {
+  "/": () => common("From folder to live site."),
+  "/signin/:url": () => admin("Invalid preview URL."),
+  "/docs": () => docs("Optional configuration"),
+  "/admin": () => admin("Profile, personal API keys and passkeys"),
+  "/admin/new": () => publish("Create site"),
+  "/admin/user": () => admin("Personal API keys"),
+  "/admin/team/:id": () => admin("Team API keys"),
+  "/admin/site/:id": () => admin("Browse and edit files"),
+  "/admin/site/:id/publish": () => publish("Drop your site ZIP here"),
+  "/admin/site/:id/files": () => files("Find / replace"),
+  "/analytics": () => analytics("Mobile"),
+  "/support": () => admin("Awaiting your reply"),
+  "/support/:id": () => admin("Reply"),
+  "/helpdesk": () => admin("Awaiting customer"),
+  "/helpdesk/:id": () => admin("Delete conversation"),
+  "/provide-key/:id": () => admin("Approve key"),
+  "/indieauth": () => admin("Allow access"),
+};
+const app = readFileSync(new URL("../src/app.tsx", import.meta.url), "utf8");
+const paths = [...app.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(
+  paths.sort(),
+  Object.keys(screens).sort(),
+  "Cover every registered route",
+);
+
+const testURLs: Record<string, string> = {
+  "/indieauth":
+    "/indieauth?client_id=https://app.example/&redirect_uri=https://app.example/return&scope=profile",
+  "/analytics": "/analytics?view=table&groupBy=type",
+};
+const checks = Object.entries(screens).map(([pattern, text]) => ({
+  path:
+    testURLs[pattern] ?? pattern.replace(":id", "1").replace(":url", "invalid"),
+  english: text(),
+  text,
+}));
+
+const team = { id: "1", name: "Team A", canWrite: true };
+const site = { id: "1", name: "demo.example", canWrite: true, team: "1" };
+const ticket = {
+  id: "1",
+  team: "1",
+  title: "Test",
+  updated: 1700000000,
+  messageCount: 0,
+  status: 0,
+};
+const api: Record<string, unknown> = {
+  "/domain-count": { count: 12345 },
+  "/account": { name: "Sam", teams: [team], canWrite: true, support: true },
+  "/account/profile": { name: "Sam", canWrite: true, passkeys: [] },
+  "/account/domains": [],
+  "/account/keys": [],
+  "/account/teams/1": team,
+  "/account/teams/1/keys": [],
+  "/account/teams/1/members": { members: [], invitations: [] },
+  "/account/teams/1/sites": [site],
+  "/sites/1": site,
+  "/sites/1/domains": [],
+  "/sites/1/indieauth/tokens": [],
+  "/files/1": { name: site.name, latest: "3", canLaunch: true },
+  "/files/1/directory": [{ name: "index.html", directory: false }],
+  "/files/1/history/launches": { entries: [] },
+  "/key-requests/1": { name: "Test", approved: false },
+  "/tickets/counts": { customer: 0, staff: 0 },
+  "/teams/1/tickets": { tickets: [ticket] },
+  "/helpdesk": { tickets: [ticket] },
+  "/tickets/1": ticket,
+  "/tickets/1/messages": [],
+  "/analytics/sites": [{ id: 1, name: site.name }],
+  "/account/analytics/views": new Map(),
+  // CBOR group keys, buckets (timestamp, group indices, count) and string table.
+  "/analytics": new Map<number, unknown>([
+    [1, ["type"]],
+    [
+      2,
+      [
+        new Map<number, unknown>([
+          [1, 1700000000],
+          [2, [0]],
+          [3, 12345],
+        ]),
+      ],
+    ],
+    [3, ["mobile"]],
+  ]),
+  "/indieauth/resolve": new Map<number, unknown>([
+    [1, 1],
+    [2, site.name],
+    [3, "https://demo.example/"],
+    [4, true],
+    [5, true],
+  ]),
+};
+
+const executablePath = process.env.CHROMIUM_PATH || Bun.which("chromium");
+assert(executablePath, "Install Chromium or set CHROMIUM_PATH");
+// Never load the development server's production API proxy.
+const server = await createServer({
+  configFile: false,
+  cacheDir: "node_modules/.vite-routes",
+  server: { host: "127.0.0.1", port: 0, hmr: false },
+});
+const browser = await chromium.launch({ executablePath });
+try {
+  await server.listen();
+  const baseURL = server.resolvedUrls!.local[0];
+  const page = await browser.newPage({ baseURL, locale: "fr-CA" });
+  page.setDefaultTimeout(10000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(
+      /^\/api\/web/,
+      "",
+    );
+    if (path === "/files/1/file")
+      return route.fulfill({ body: "<title>Test</title>" });
+    const data = api[path];
+    if (data === undefined) {
+      errors.push("Missing API fixture for " + path);
+      return route.abort();
+    }
+    return route.fulfill(
+      data instanceof Map
+        ? { body: Buffer.from(encode(data)), contentType: "application/cbor" }
+        : { json: data },
+    );
+  });
+  const picker = page.locator(".language-picker");
+  const main = page.locator("main");
+  await page.goto("/support/1");
+  assert.equal(await picker.inputValue(), "fr");
+  assert.deepEqual(
+    await picker
+      .locator("option")
+      .evaluateAll((options) => options.map((o) => o.lang)),
+    locales,
+  );
+  const draft = main.locator("textarea");
+  await draft.fill("Unsent text");
+  await picker.selectOption("de");
+  await main.getByText("Antwort", { exact: true }).waitFor();
+  assert.equal(await draft.inputValue(), "Unsent text");
+
+  for (const language of locales) {
+    locale.value = language;
+    await picker.selectOption(language);
+    // A real navigation checks persistence. Subsequent visits exercise the SPA router.
+    await page.goto("/");
+    for (const { path, english, text } of checks) {
+      try {
+        if (path !== "/")
+          await page.evaluate((path) => {
+            history.pushState(null, "", path);
+            dispatchEvent(new PopStateEvent("popstate"));
+          }, path);
+        await main.getByText(text()).first().waitFor();
+        if (path === testURLs["/analytics"])
+          assert.equal(
+            await main.locator("td.count").innerText(),
+            (12345).toLocaleString(language),
+          );
+        if (language !== "en")
+          assert(
+            !(await main.innerText()).includes(english),
+            "Untranslated screen text: " + english,
+          );
+        assert.equal(await picker.inputValue(), language);
+        assert.equal(
+          await picker.getAttribute("aria-label"),
+          common("Language"),
+        );
+        const meta = await page.evaluate(() => {
+          const content = (selector: string) =>
+            document.querySelector<HTMLMetaElement>(selector)?.content;
+          return {
+            lang: document.documentElement.lang,
+            title: document.title,
+            description: content('meta[name="description"]'),
+            ogLanguage: content('meta[property="og:locale"]')?.split("_")[0],
+            ogTitle: content('meta[property="og:title"]'),
+            ogDescription: content('meta[property="og:description"]'),
+            ogImage: content('meta[property="og:image:alt"]'),
+            twitterImage: content('meta[name="twitter:image:alt"]'),
+          };
+        });
+        const title = common("xmit — launch fast");
+        const description = common(
+          "xmit.co hosts your static websites. Launch fast.",
+        );
+        const alt = common(
+          "xmit’s smiling satellite with yellow eyes and two solar panels among the stars.",
+        );
+        assert.deepEqual(meta, {
+          lang: language,
+          title,
+          description,
+          ogLanguage: language,
+          ogTitle: title,
+          ogDescription: description,
+          ogImage: alt,
+          twitterImage: alt,
+        });
+        assert.deepEqual(errors, []);
+      } catch (error) {
+        throw new Error(`${language} ${path}: ${errors.join(", ")}`, {
+          cause: error,
+        });
+      }
+    }
+    console.log(`${language}: ${paths.length} routes passed`);
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

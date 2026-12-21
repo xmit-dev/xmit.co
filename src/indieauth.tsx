@@ -1,3 +1,5 @@
+import { LocalizedError, serverError, useErrorMessage } from "./serverError";
+import { t, rich } from "./locales/admin";
 import { useEffect, useState } from "preact/hooks";
 import { logError } from "./app.tsx";
 import { Footer } from "./footer.tsx";
@@ -58,8 +60,10 @@ async function resolveMe(me: string): Promise<ResolvedSite> {
     `/api/web/indieauth/resolve?me=${encodeURIComponent(me)}`,
   );
   if (!resp.ok) {
-    const body = (await resp.text()).trim();
-    throw new Error(body || "This address isn't an xmit site.");
+    const body = await resp.text();
+    throw new LocalizedError(
+      () => serverError(body) || t("This address isn't an xmit site."),
+    );
   }
   const m = decoder.decode(new Uint8Array(await resp.arrayBuffer())) as Map<
     number,
@@ -92,7 +96,7 @@ async function mintCode(site: ResolvedSite, req: AuthRequest): Promise<string> {
   });
   if (!resp.ok) {
     const body = await resp.text();
-    throw new Error(body.trim() || `${resp.status}`);
+    throw new LocalizedError(() => serverError(body) || String(resp.status));
   }
   const m = decoder.decode(new Uint8Array(await resp.arrayBuffer())) as Map<
     number,
@@ -106,20 +110,11 @@ type Phase = "loading" | "ready" | "submitting" | "error";
 export function IndieAuthConsent() {
   const [req] = useState(parseRequest);
   const [phase, setPhase] = useState<Phase>("loading");
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const [site, setSite] = useState<ResolvedSite | null>(null);
 
   useEffect(() => {
-    if (!req) {
-      setError("This sign-in request is missing required details.");
-      setPhase("error");
-      return;
-    }
-    if (req.responseType !== "code") {
-      setError("This sign-in request isn't supported.");
-      setPhase("error");
-      return;
-    }
+    if (!req || req.responseType !== "code") return;
     let cancelled = false;
     resolveMe(req.me)
       .then((r) => {
@@ -129,7 +124,7 @@ export function IndieAuthConsent() {
       })
       .catch((e) => {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : String(e));
+        setError(e);
         setPhase("error");
       });
     return () => {
@@ -163,7 +158,7 @@ export function IndieAuthConsent() {
       const code = await mintCode(site, req);
       redirectBack({ code, iss: ISSUER });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(err);
       setPhase("ready");
     }
   };
@@ -172,14 +167,20 @@ export function IndieAuthConsent() {
     if (req) redirectBack({ error: "access_denied" });
   };
 
-  if (phase === "error") {
+  if (!req || req.responseType !== "code" || phase === "error") {
     return (
       <div class="with-header">
         <Header />
         <main>
-          <h1>🛑 Can't sign in</h1>
+          <h1>🛑 {t("Can't sign in")}</h1>
           <section>
-            <p>{error}</p>
+            <p>
+              {!req
+                ? t("This sign-in request is missing required details.")
+                : req.responseType !== "code"
+                  ? t("This sign-in request isn't supported.")
+                  : error}
+            </p>
           </section>
         </main>
         <Footer />
@@ -193,7 +194,7 @@ export function IndieAuthConsent() {
         <Header />
         <main>
           <p>
-            <span class="spinner">⟳</span> Checking this sign-in request…
+            <span class="spinner">⟳</span> {t("Checking this sign-in request…")}
           </p>
         </main>
         <Footer />
@@ -210,13 +211,20 @@ export function IndieAuthConsent() {
     <div class="with-header">
       <Header />
       <main>
-        <h1>{scopes.length ? "🔑 Authorize" : "🚪 Sign in"}</h1>
+        <h1>
+          {scopes.length ? <>🔑 {t("Authorize")}</> : <>🚪 {t("Sign in")}</>}
+        </h1>
         <section>
           {scopes.length ? (
             <>
               <p>
-                <strong>{clientHost}</strong> wants to access{" "}
-                <strong>{identity}</strong> with these permissions:
+                {rich(
+                  "{client} wants to access {identity} with these permissions:",
+                  {
+                    client: <strong>{clientHost}</strong>,
+                    identity: <strong>{identity}</strong>,
+                  },
+                )}
               </p>
               <ul>
                 {scopes.map((scope) => (
@@ -226,44 +234,54 @@ export function IndieAuthConsent() {
             </>
           ) : (
             <p>
-              <strong>{clientHost}</strong> wants to confirm you own{" "}
-              <strong>{identity}</strong>.
+              {rich("{client} wants to confirm you own {identity}.", {
+                client: <strong>{clientHost}</strong>,
+                identity: <strong>{identity}</strong>,
+              })}
             </p>
           )}
           {!signedIn ? (
             <p>
               <button type="button" onClick={signInAndResolve}>
-                🚪 Sign in to continue
+                🚪 {t("Sign in to continue")}
               </button>
             </p>
           ) : !site.owned ? (
             <p>
-              This account doesn't own <strong>{identity}</strong>.{" "}
+              {rich("This account doesn't own {identity}.", {
+                identity: <strong>{identity}</strong>,
+              })}{" "}
               <button type="button" onClick={signInAndResolve}>
-                🚪 Sign in with another passkey
+                🚪 {t("Sign in with another passkey")}
               </button>
             </p>
           ) : (
             <form onSubmit={approve}>
               <p>
-                Continue as <strong>{identity}</strong>
-                {site.name ? ` (${site.name})` : ""}?
+                {rich("Continue as {identity}?", {
+                  identity: (
+                    <>
+                      <strong>{identity}</strong>
+                      {site.name ? ` (${site.name})` : ""}
+                    </>
+                  ),
+                })}
               </p>
               {error && <p class="red">{error}</p>}
               <p>
                 <button type="submit" disabled={phase === "submitting"}>
                   {phase === "submitting"
-                    ? "Signing in…"
+                    ? t("Signing in…")
                     : scopes.length
-                      ? "Allow access"
-                      : "Continue"}
+                      ? t("Allow access")
+                      : t("Continue")}
                 </button>{" "}
                 <button
                   type="button"
                   onClick={deny}
                   disabled={phase === "submitting"}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </p>
             </form>

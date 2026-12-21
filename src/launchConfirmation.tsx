@@ -1,3 +1,4 @@
+import { t } from "./locales/publish";
 import { previewURL } from "./preview";
 import { resourceResult, useResource } from "./resource";
 import { getSiteDomains, type SiteDomain } from "./siteFilesApi";
@@ -25,7 +26,7 @@ export function LaunchConfirmation({
 
   return (
     <p role="status">
-      Site launched.
+      {t("Site launched.")}
       {result && (
         <>
           {" "}
@@ -34,7 +35,10 @@ export function LaunchConfirmation({
             target="_blank"
             rel="noopener"
           >
-            {domain ? `Open ${domain.name} ↗` : "Open upload preview ↗"}
+            {domain
+              ? t("Open {host}", { host: domain.name })
+              : t("Open upload preview")}{" "}
+            ↗
           </a>
         </>
       )}

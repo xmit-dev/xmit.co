@@ -1,3 +1,5 @@
+import { LocalizedError, useErrorMessage } from "./serverError";
+import { t } from "./locales/admin";
 import { createContext, type ComponentChildren } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import { useResource } from "./siteFiles";
@@ -14,7 +16,7 @@ interface Account {
 
 function useAccountState() {
   const [revision, setRevision] = useState(0);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const refresh = () => setRevision(n => n + 1);
@@ -43,7 +45,7 @@ function useAccountState() {
       await action();
       setRevision((value) => value + 1);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(error);
     } finally {
       setBusy(false);
     }
@@ -59,7 +61,7 @@ export function AccountProvider({ children }: { children: ComponentChildren }) {
 
 export function useAccount() {
   const account = useContext(AccountContext);
-  if (!account) throw new Error("Account provider missing");
+  if (!account) throw new LocalizedError(() => t("Account provider missing"));
   return account;
 }
 
@@ -73,7 +75,7 @@ export function PasskeyActions() {
         disabled={busy}
         onClick={() => void authorize(enroll)}
       >
-        Sign up
+        {t("Sign up")}
       </button>
       <button
         class="launch-outlined"
@@ -81,7 +83,7 @@ export function PasskeyActions() {
         disabled={busy}
         onClick={() => void authorize(signin)}
       >
-        Sign in
+        {t("Sign in")}
       </button>
     </div>
   );

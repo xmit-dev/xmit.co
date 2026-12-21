@@ -1,16 +1,27 @@
+import { LocalizedError, serverError } from "./serverError";
+import { t } from "./locales/admin";
+import { locale } from "./i18n";
+import { encoder } from "./utils.ts";
+
 export const accountChanges = new BroadcastChannel("xmit-account-change");
 function accountChanged() {
   accountChanges.postMessage(null);
   window.dispatchEvent(new Event("xmit-account-change"));
 }
-import { encoder } from "./utils.ts";
 
 export async function enroll() {
-  const userName = `From ${new Date().toISOString().replace(/\....Z$/, "Z")}`;
-  const userID = new TextEncoder().encode(userName);
+  const created = new Date();
+  const userName = t("From {date}", {
+    date: created.toLocaleString(locale.value),
+  });
+  // The opaque WebAuthn handle keeps its existing locale-independent format.
+  const userID = new TextEncoder().encode(
+    `From ${created.toISOString().replace(/\....Z$/, "Z")}`,
+  );
 
   const challengeResponse = await fetch("/api/web/authn/challenge");
-  if (!challengeResponse.ok) throw new Error("Could not get enrollment challenge");
+  if (!challengeResponse.ok)
+    throw new LocalizedError(() => t("Could not get enrollment challenge"));
   const challenge = await challengeResponse.arrayBuffer();
 
   const creds = (await navigator.credentials.create({
@@ -36,7 +47,7 @@ export async function enroll() {
     },
   })) as PublicKeyCredential | null;
   if (creds === null) {
-    window.alert("could not create credentials");
+    window.alert(t("Could not create credentials"));
     return;
   }
   const id = creds.id;
@@ -54,7 +65,9 @@ export async function enroll() {
   });
   if (resp.status != 200) {
     const body = await resp.text();
-    throw new Error(`Could not enroll: ${body}`);
+    throw new LocalizedError(() =>
+      t("Could not enroll: {reason}", { reason: serverError(body) }),
+    );
   }
   accountChanged();
 }
@@ -62,7 +75,11 @@ export async function enroll() {
 export async function signin() {
   const challengeResp = await fetch("/api/web/authn/challenge");
   if (challengeResp.status != 200) {
-    window.alert(`Could not get challenge: ${challengeResp.statusText}`);
+    window.alert(
+      t("Could not get challenge: {reason}", {
+        reason: serverError(challengeResp.statusText) || challengeResp.status,
+      }),
+    );
     return;
   }
   const challenge = await challengeResp.arrayBuffer();
@@ -74,7 +91,7 @@ export async function signin() {
     },
   })) as PublicKeyCredential | null;
   if (creds == null) {
-    throw new Error("Could not get credentials");
+    throw new LocalizedError(() => t("Could not get credentials"));
   }
   const id = creds.id;
   const response = creds.response as AuthenticatorAssertionResponse;
@@ -94,7 +111,9 @@ export async function signin() {
   });
   if (resp.status != 200) {
     const body = await resp.text();
-    throw new Error(`Could not sign in: ${body}`);
+    throw new LocalizedError(() =>
+      t("Could not sign in: {reason}", { reason: serverError(body) }),
+    );
   }
   accountChanged();
 }
@@ -103,7 +122,9 @@ export async function signout() {
   const resp = await fetch("/api/web/authn/signout", { method: "POST" });
   if (resp.status != 200) {
     const body = await resp.text();
-    throw new Error(`Could not sign out: ${body}`);
+    throw new LocalizedError(() =>
+      t("Could not sign out: {reason}", { reason: serverError(body) }),
+    );
   }
   accountChanged();
 }

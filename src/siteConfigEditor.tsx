@@ -1,3 +1,6 @@
+import { t } from "./locales/files";
+import { computed } from "@preact/signals";
+import { locale } from "./i18n";
 import {
   useId,
   useLayoutEffect,
@@ -27,13 +30,13 @@ type Draft =
   | { mode: "settings"; base: string; config: SiteConfig }
   | { mode: "source"; base: string; text: string };
 
-const sections: { id: Section; label: string }[] = [
-  { id: "routing", label: "Routing" },
-  { id: "headers", label: "Headers" },
-  { id: "redirects", label: "Redirects" },
+const sections = computed<{ id: Section; label: string }[]>(() => [
+  { id: "routing", label: t("Routing") },
+  { id: "headers", label: t("Headers") },
+  { id: "redirects", label: t("Redirects") },
   { id: "forms", label: "Form2Mail" },
   { id: "indieauth", label: "IndieAuth" },
-];
+]);
 
 function initialDraft(
   path: ConfigPath,
@@ -120,7 +123,7 @@ function RuleList({
   rules: ConfigTable[];
   onChange: (rules: ConfigTable[]) => void;
 }) {
-  const group = ruleGroups[kind];
+  const group = ruleGroups.value[kind];
 
   function change(index: number, name: string, value: Setting) {
     onChange(
@@ -154,7 +157,7 @@ function RuleList({
             <div class="config-rule-actions">
               <button
                 type="button"
-                aria-label={`Move ${item} up`}
+                aria-label={t("Move {item} up", { item })}
                 disabled={index === 0}
                 onClick={() => move(index, -1)}
               >
@@ -162,7 +165,7 @@ function RuleList({
               </button>
               <button
                 type="button"
-                aria-label={`Move ${item} down`}
+                aria-label={t("Move {item} down", { item })}
                 disabled={index === rules.length - 1}
                 onClick={() => move(index, 1)}
               >
@@ -170,10 +173,10 @@ function RuleList({
               </button>
               <button
                 type="button"
-                aria-label={`Remove ${item}`}
+                aria-label={t("Remove {item}", { item })}
                 onClick={() => onChange(rules.filter((_, i) => i !== index))}
               >
-                Remove
+                {t("Remove")}
               </button>
             </div>
             <div class="config-fields">
@@ -182,7 +185,7 @@ function RuleList({
                   return (
                     <div class="config-header-value" key={field.name}>
                       <label>
-                        <span>Action</span>
+                        <span>{t("Action")}</span>
                         <select
                           value={setHeader ? "set" : "remove"}
                           onChange={(event) =>
@@ -195,8 +198,8 @@ function RuleList({
                             )
                           }
                         >
-                          <option value="set">Set header</option>
-                          <option value="remove">Remove header</option>
+                          <option value="set">{t("Set header")}</option>
+                          <option value="remove">{t("Remove header")}</option>
                         </select>
                       </label>
                       {setHeader && (
@@ -231,7 +234,7 @@ function RuleList({
           onChange([...rules, kind === "headers" ? { value: "" } : {}])
         }
       >
-        <span aria-hidden="true">＋</span> Add {group.item}
+        <span aria-hidden="true">＋</span> {group.add}
       </button>
     </>
   );
@@ -255,7 +258,10 @@ export default function SiteConfigEditor({
   onSave: (path: ConfigPath, source: string) => void;
 }) {
   const [format, setFormat] = useState(path);
-  const [formatError, setFormatError] = useState("");
+  const [failedFormat, setFailedFormat] = useState("");
+  const formatError =
+    failedFormat &&
+    t("This draft could not be converted to {path}.", { path: failedFormat });
   const previousSource = useRef<Partial<Record<ConfigPath, string>>>({});
   const [section, setSection] = useState<Section>("routing");
   const [draft, setDraft] = useState(() =>
@@ -273,9 +279,15 @@ export default function SiteConfigEditor({
       readConfig(format, text);
       return { text, config: draft.config };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return {
+        error: error instanceof Error ? error.message : String(error),
+        detail:
+          error instanceof Error && error.cause instanceof Error
+            ? error.cause.message
+            : undefined,
+      };
     }
-  }, [draft, format]);
+  }, [draft, format, locale.value]);
 
   const blank = format === jsonPath ? "{\n}\n" : "";
   const text = draft.mode === "source" ? draft.text : preview.text;
@@ -292,7 +304,7 @@ export default function SiteConfigEditor({
   }, [text, format, dirty]);
 
   function update(change: (config: SiteConfig) => SiteConfig) {
-    setFormatError("");
+    setFailedFormat("");
     setDraft((current) =>
       current.mode === "settings"
         ? { ...current, config: change(current.config) }
@@ -316,7 +328,7 @@ export default function SiteConfigEditor({
         preview.config,
       );
       previousSource.current[format] = preview.text;
-      setFormatError("");
+      setFailedFormat("");
       setFormat(next);
       setDraft(
         draft.mode === "source"
@@ -324,7 +336,7 @@ export default function SiteConfigEditor({
           : { mode: "settings", base: converted, config: preview.config },
       );
     } catch {
-      setFormatError(`This draft could not be converted to ${next}.`);
+      setFailedFormat(next);
     }
   }
 
@@ -349,7 +361,7 @@ export default function SiteConfigEditor({
 
   function discard() {
     previousSource.current = {};
-    setFormatError("");
+    setFailedFormat("");
     setFormat(path);
     setDraft(initialDraft(path, original, exists));
   }
@@ -370,14 +382,18 @@ export default function SiteConfigEditor({
       }}
     >
       <div class="config-toolbar">
-        <div class="config-tabs" role="group" aria-label="Configuration view">
+        <div
+          class="config-tabs"
+          role="group"
+          aria-label={t("Configuration view")}
+        >
           <button
             type="button"
             disabled={busy || !preview.config}
             aria-pressed={draft.mode === "settings"}
             onClick={() => switchView("settings")}
           >
-            Settings
+            {t("Settings")}
           </button>
           <button
             type="button"
@@ -385,12 +401,12 @@ export default function SiteConfigEditor({
             aria-pressed={draft.mode === "source"}
             onClick={() => switchView("source")}
           >
-            Source
+            {t("Source")}
           </button>
         </div>
         {!exists && formats.length > 1 && (
           <label class="config-format">
-            Format
+            {t("Format")}
             <select
               value={format}
               disabled={busy || !preview.config}
@@ -418,7 +434,7 @@ export default function SiteConfigEditor({
           allowUnchanged
           showActions={false}
           onChange={(text) => {
-            setFormatError("");
+            setFailedFormat("");
             setDraft((current) =>
               current.mode === "source" ? { ...current, text } : current,
             );
@@ -430,9 +446,9 @@ export default function SiteConfigEditor({
           <div
             class="config-tabs config-sections"
             role="group"
-            aria-label="Configuration section"
+            aria-label={t("Configuration section")}
           >
-            {sections.map(({ id, label }) => (
+            {sections.value.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
@@ -447,9 +463,9 @@ export default function SiteConfigEditor({
             <fieldset class="config-group" disabled={busy} key={section}>
               {section === "routing" ? (
                 <>
-                  <h2>Page routing</h2>
+                  <h2>{t("Page routing")}</h2>
                   <div class="config-fields">
-                    {routingFields.map((field) => (
+                    {routingFields.value.map((field) => (
                       <SettingField
                         key={field.name}
                         field={field}
@@ -467,11 +483,12 @@ export default function SiteConfigEditor({
                 <>
                   <h2>IndieAuth</h2>
                   <p class="config-description">
-                    Let team members sign in to IndieAuth clients using this
-                    site’s URL.
+                    {t(
+                      "Let team members sign in to IndieAuth clients using this site’s URL.",
+                    )}
                   </p>
                   <div class="config-fields">
-                    {indieAuthFields.map((field) => (
+                    {indieAuthFields.value.map((field) => (
                       <SettingField
                         key={field.name}
                         field={field}
@@ -514,9 +531,15 @@ export default function SiteConfigEditor({
         </>
       )}
       {(error || formatError) && (
-        <p class="config-error files-error" role="alert">
+        <div class="config-error files-error" role="alert">
           {error || formatError}
-        </p>
+          {preview.detail && (
+            <details>
+              <summary>{t("Parser details")}</summary>
+              <code lang="en">{preview.detail}</code>
+            </details>
+          )}
+        </div>
       )}
       <div class="editor-actions">
         <button
@@ -525,12 +548,12 @@ export default function SiteConfigEditor({
           disabled={busy || !canSave}
           onClick={save}
         >
-          Save
+          {t("Save")}
         </button>
         <button type="button" disabled={busy || !dirty} onClick={discard}>
-          Discard changes
+          {t("Discard changes")}
         </button>
-        {dirty && <span class="config-unsaved">Unsaved</span>}
+        {dirty && <span class="config-unsaved">{t("Unsaved")}</span>}
       </div>
     </div>
   );

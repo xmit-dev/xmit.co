@@ -1,8 +1,12 @@
+import { useErrorMessage, errorMessage, LocalizedError } from "./serverError";
+import { t, rich } from "./locales/publish";
+import { isOne, locale } from "./i18n";
 import { Link } from "preact-router/match";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { previewURL } from "./preview";
 import { formatFileSize } from "./siteFileUploads";
-import { launchUpload, replaceSite } from "./siteFilesApi";
+import { t as fileText } from "./locales/files";
+import { launchUpload, replaceSite, type UploadProgress } from "./siteFilesApi";
 
 export interface ZipDraft {
   id: string;
@@ -22,20 +26,20 @@ interface PublishZipProps {
   liveHost?: string;
 }
 
-const steps = [
-  ["upload", "Upload ZIP"],
-  ["preview", "Preview"],
-  ["launch", "Launch"],
-] as const;
-
 export function PublishZip(props: PublishZipProps) {
+  const steps = [
+    ["upload", t("Upload ZIP")],
+    ["preview", t("Preview")],
+    ["launch", t("Launch")],
+  ] as const;
+
   const { id, draft } = props;
   const step = draft?.step ?? "upload";
   return (
-    <section class="publish-zip" aria-label="Publish a ZIP">
+    <section class="publish-zip" aria-label={t("Publish a ZIP")}>
       <ol
         class="zip-steps"
-        aria-label="Publishing progress"
+        aria-label={t("Publishing progress")}
         data-complete={step === "done" || undefined}
       >
         {steps.map(([key, title], index) => (
@@ -51,27 +55,54 @@ export function PublishZip(props: PublishZipProps) {
         <ZipUpload {...props} />
       )}
       <details class="publish-tip">
-        <summary>How do updates and rollbacks work?</summary>
+        <summary>{t("How do updates and rollbacks work?")}</summary>
         <p>
-          Upload the complete ZIP each time. Your browser checks each file and
-          sends only new content, even if you rename or move files. Your live
-          site stays the same until you click Launch site.
+          {t(
+            "Upload the complete ZIP each time. Your browser checks each file and sends only new content, even if you rename or move files. Your live site stays the same until you click Launch site.",
+          )}
         </p>
         <p>
-          Files left out of the ZIP disappear from the new version. For up to
-          ten minutes, visitors can still load missing files from recent
-          launches.
+          {t(
+            "Files left out of the ZIP disappear from the new version. For up to ten minutes, visitors can still load missing files from recent launches.",
+          )}
         </p>
         <p>
-          To roll back, open{" "}
-          <Link href={`/admin/site/${encodeURIComponent(id)}`}>
-            Site settings
-          </Link>
-          , choose <strong>Uploads</strong> under Publishing history, then click
-          <strong> Launch</strong> on the version you want.
+          {rich(
+            "To roll back, open {settings}, choose {uploads} under Publishing history, then click {launch} on the version you want.",
+            {
+              settings: (
+                <Link href={`/admin/site/${encodeURIComponent(id)}`}>
+                  {t("Site settings")}
+                </Link>
+              ),
+              uploads: <strong>{t("Uploads")}</strong>,
+              launch: <strong>{t("Launch")}</strong>,
+            },
+          )}
         </p>
       </details>
     </section>
+  );
+}
+
+function fileCount(count: number) {
+  return t(isOne(count) ? "{count} file" : "{count} files", {
+    count: count.toLocaleString(locale.value),
+  });
+}
+
+function activityText(activity: UploadProgress | "unpacking") {
+  if (activity === "unpacking") return t("Unpacking ZIP…");
+  if (activity === "saving") return fileText("Saving draft…");
+  if (activity === "checking") return fileText("Checking for changes…");
+  return fileText(
+    activity.phase === "uploading"
+      ? "Uploading changes ({checked} of {total} files checked)…"
+      : "Checking files ({checked} of {total})…",
+    {
+      checked: activity.checked.toLocaleString(locale.value),
+      total: activity.total.toLocaleString(locale.value),
+    },
   );
 }
 
@@ -83,18 +114,22 @@ function ZipUpload({
 }: PublishZipProps) {
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [activity, setActivity] = useState("");
-  const [error, setError] = useState("");
+  const [activity, setActivity] = useState<UploadProgress | "unpacking">();
+  const [error, setError] = useErrorMessage();
 
   async function upload(selection: FileList) {
     if (activity || canLaunch === false) return;
     const archive = selection[0];
     if (selection.length !== 1 || !/\.zip$/i.test(archive.name)) {
-      setError("Choose one ZIP file containing your site.");
+      setError(
+        new LocalizedError(() =>
+          t("Choose one ZIP file containing your site."),
+        ),
+      );
       return;
     }
     onUploading(true);
-    setActivity("Unpacking ZIP…");
+    setActivity("unpacking");
     setError("");
     try {
       const { readSiteZip } = await import("./siteZip");
@@ -103,7 +138,10 @@ function ZipUpload({
       if (
         expanded > 1024 ** 3 &&
         !window.confirm(
-          `This ZIP expands to ${formatFileSize(expanded)} across ${files.size} files. Continue only if you expect a site this large.`,
+          t(
+            "Uncompressed size of this ZIP: {size} ({count}). Continue only if you expect a site this large.",
+            { size: formatFileSize(expanded), count: fileCount(files.size) },
+          ),
         )
       )
         return;
@@ -119,10 +157,15 @@ function ZipUpload({
         });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setError(`Couldn’t import the ZIP. ${message}`);
+      setError(
+        new LocalizedError(() =>
+          t("Couldn’t import the ZIP. {message}", {
+            message: errorMessage(error),
+          }),
+        ),
+      );
     } finally {
-      setActivity("");
+      setActivity(undefined);
       onUploading(false);
     }
   }
@@ -154,16 +197,23 @@ function ZipUpload({
         </span>
         <span class="zip-description">
           <strong aria-live="polite">
-            {activity ||
-              (dragging ? "Drop to upload" : "Drop your site ZIP here")}
+            {activity
+              ? activityText(activity)
+              : dragging
+                ? t("Drop to upload")
+                : t("Drop your site ZIP here")}
           </strong>
           <span>
-            Zip the folder containing <code>index.html</code> or just its
-            contents. Up to 100 MB.
+            {rich(
+              "Zip the folder containing {index} or just its contents. Up to 100 MB.",
+              {
+                index: <code>index.html</code>,
+              },
+            )}
           </span>
         </span>
         <span class="launch-primary">
-          {activity ? "Working…" : "Choose ZIP"}
+          {activity ? t("Working…") : t("Choose ZIP")}
         </span>
       </button>
       <input
@@ -171,7 +221,7 @@ function ZipUpload({
         ref={picker}
         type="file"
         accept=".zip,application/zip"
-        aria-label="Site ZIP"
+        aria-label={t("Site ZIP")}
         onChange={({ currentTarget }) => {
           if (currentTarget.files?.length) void upload(currentTarget.files);
           currentTarget.value = "";
@@ -184,12 +234,18 @@ function ZipUpload({
       )}
       {canLaunch === false ? (
         <p>
-          Sign in with an account that can publish to this site to upload a ZIP.
+          {t(
+            "Sign in with an account that can publish to this site to upload a ZIP.",
+          )}
         </p>
       ) : (
         <p>
-          Uploading saves a draft. Your site only changes when you click{" "}
-          <strong>Launch site</strong>.
+          {rich(
+            "Uploading saves a draft. Your site only changes when you click {launch}.",
+            {
+              launch: <strong>{t("Launch site")}</strong>,
+            },
+          )}
         </p>
       )}
     </>
@@ -205,7 +261,7 @@ function ZipReview({
   const { id, upload, name, count, step } = draft;
   const panel = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useErrorMessage();
   const preview = previewURL(id, upload);
   useEffect(() => {
     panel.current?.focus();
@@ -219,8 +275,14 @@ function ZipReview({
       await launchUpload(id, upload);
       if (panel.current) changeDraft({ ...draft, step: "done" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setError(`Couldn’t launch upload #${upload}. ${message}`);
+      setError(
+        new LocalizedError(() =>
+          t("Couldn’t launch upload #{upload}. {message}", {
+            upload,
+            message: errorMessage(error),
+          }),
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -229,21 +291,29 @@ function ZipReview({
   return (
     <div ref={panel} tabIndex={-1} class="zip-review">
       <p class="zip-summary">
-        <strong>{name}</strong> · {count.toLocaleString()}{" "}
-        {count === 1 ? "file" : "files"} · Upload #{upload}
+        <strong>{name}</strong> · {fileCount(count)} ·{" "}
+        {t("Upload #{upload}", { upload })}
       </p>
       {step !== "done" && !draft.homepage && (
         <p class="zip-warning">
-          We couldn’t find <code>index.html</code> at the top level. Check that
-          the homepage opens before you launch.
+          {rich(
+            "We couldn’t find {index} at the top level. Check that the homepage opens before you launch.",
+            {
+              index: <code>index.html</code>,
+            },
+          )}
         </p>
       )}
       {step === "done" ? (
         <>
           <p role="status">
             {liveHost
-              ? "Your new version is live. Open the site to check it or share the link."
-              : "Your version is published. You can preview it while you check your domain in Site settings."}
+              ? t(
+                  "Your new version is live. Open the site to check it or share the link.",
+                )
+              : t(
+                  "Your version is published. You can preview it while you check your domain in Site settings.",
+                )}
           </p>
           <a
             class="launch-primary"
@@ -251,21 +321,25 @@ function ZipReview({
             target="_blank"
             rel="noopener"
           >
-            {liveHost ? `Open ${liveHost} ↗` : "Open preview ↗"}
+            {liveHost
+              ? t("Open {host}", { host: liveHost })
+              : t("Open preview")}{" "}
+            ↗
           </a>
         </>
       ) : (
         <>
           {step === "preview" ? (
             <p>
-              Your draft is ready. Open the private preview in a new tab, check
-              your pages, links and images, then come back here to launch.
+              {t(
+                "Your draft is ready. Open the private preview in a new tab, check your pages, links and images, then come back here to launch.",
+              )}
             </p>
           ) : (
             <p>
-              Launching this version will replace the entire live site. Files
-              left out of this ZIP will be removed. You can restore a previous
-              upload from Site settings.
+              {t(
+                "Launching this version will replace the entire live site. Files left out of this ZIP will be removed. You can restore a previous upload from Site settings.",
+              )}
             </p>
           )}
           <div class="launch-actions">
@@ -279,7 +353,7 @@ function ZipReview({
                   changeDraft({ ...draft, step: "launch" });
               }}
             >
-              Open preview ↗
+              {t("Open preview")} ↗
             </a>
             {step === "preview" ? (
               <button
@@ -288,7 +362,7 @@ function ZipReview({
                 class="zip-link"
                 onClick={() => changeDraft({ ...draft, step: "launch" })}
               >
-                Skip preview
+                {t("Skip preview")}
               </button>
             ) : (
               <button
@@ -298,14 +372,15 @@ function ZipReview({
                 disabled={busy || !canLaunch}
                 onClick={launch}
               >
-                {busy ? "Launching…" : "Launch site"}
+                {busy ? t("Launching…") : t("Launch site")}
               </button>
             )}
           </div>
           {step === "launch" && canLaunch === false && (
             <p role="alert">
-              Launching is unavailable. Check that you’re signed in and have
-              access to this site.
+              {t(
+                "Launching is unavailable. Check that you’re signed in and have access to this site.",
+              )}
             </p>
           )}
           {error && (
@@ -321,7 +396,9 @@ function ZipReview({
         disabled={busy}
         onClick={() => changeDraft()}
       >
-        {step === "done" ? "Publish another ZIP" : "Choose a different ZIP"}
+        {step === "done"
+          ? t("Publish another ZIP")
+          : t("Choose a different ZIP")}
       </button>
     </div>
   );

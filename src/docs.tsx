@@ -4,11 +4,19 @@ import tlds from "tlds";
 import { logError } from "./app";
 import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
-import { DomainChecker, freeDomainSuffixes, useDomainChecker } from "./domainChecker.tsx";
+import {
+  DomainChecker,
+  freeDomainSuffixes,
+  useDomainChecker,
+} from "./domainChecker.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
 import { teamLabelText } from "./models.tsx";
 import { getDeployMethod, PublishMethods, type DeployMethod } from "./publish";
+import { t as admin } from "./locales/admin";
+import { t as files } from "./locales/files";
+import { t as publish } from "./locales/publish";
+import { t, rich } from "./locales/docs";
 
 function CopiableCode({ children }: { children: string }) {
   return (
@@ -17,7 +25,7 @@ function CopiableCode({ children }: { children: string }) {
       onClick={() => navigator.clipboard.writeText(children).catch(logError)}
     >
       {children}
-      <button>📋</button>
+      <button aria-label={t("Copy to clipboard")}>📋</button>
     </code>
   );
 }
@@ -36,7 +44,9 @@ function getInitialParams(url: string) {
   return {
     domain: params.get("domain") || "",
     team: params.get("team") || undefined,
-    deploy: getDeployMethod(params.get("deploy") ?? guideSections[location.hash]),
+    deploy: getDeployMethod(
+      params.get("deploy") ?? guideSections[location.hash],
+    ),
     install: params.get("install") || "brew",
     configTab: params.get("configTab") || "404",
     configFormat: params.get("configFormat") === "json5" ? "json5" : "toml",
@@ -47,17 +57,28 @@ export function Docs({ url }: { url: string }) {
   return <DocsPage key={url} initial={getInitialParams(url)} />;
 }
 
-function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> }) {
+function DocsPage({
+  initial,
+}: {
+  initial: ReturnType<typeof getInitialParams>;
+}) {
   const account = resourceResult(useAccount().account);
   const teams = account.data?.teams || [];
-  const teamIDs = teams.map(team => team.id).sort((a,b) => Number(b) - Number(a));
+  const teamIDs = teams
+    .map((team) => team.id)
+    .sort((a, b) => Number(b) - Number(a));
   const [requestedTeam, setSelectedTeamID] = useState(initial.team);
-  const selectedTeamID = requestedTeam && teamIDs.includes(requestedTeam) ? requestedTeam : teamIDs[0];
-  const selectedTeam = teams.find(team => team.id === selectedTeamID);
+  const selectedTeamID =
+    requestedTeam && teamIDs.includes(requestedTeam)
+      ? requestedTeam
+      : teamIDs[0];
+  const selectedTeam = teams.find((team) => team.id === selectedTeamID);
   const [installTab, setInstallTab] = useState(initial.install);
   const [configTab, setConfigTab] = useState(initial.configTab);
   const [configFormat, setConfigFormat] = useState(initial.configFormat);
-  const [deployMethod, setDeployMethod] = useState<DeployMethod>(initial.deploy);
+  const [deployMethod, setDeployMethod] = useState<DeployMethod>(
+    initial.deploy,
+  );
   const usesSiteForm = deployMethod === "zip" || deployMethod === "browser";
   const domainState = useDomainChecker(initial.domain, !!account.data);
   const pendingFragment = useRef(window.location.hash);
@@ -86,7 +107,8 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
     }
     const search = params.toString();
     const section = guideSections[location.hash];
-    const hash = section && section !== deployMethod ? "#publish" : location.hash;
+    const hash =
+      section && section !== deployMethod ? "#publish" : location.hash;
     const newUrl = `/docs${search ? `?${search}` : ""}${hash}`;
     if (window.location.pathname === "/docs") {
       window.history.replaceState(window.history.state, "", newUrl);
@@ -126,13 +148,16 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
 
   // Parse domain to determine DNS instructions
   const { trimmedDomain, domainMode } = domainState;
-  const canSkipDNS = freeDomainSuffixes.some(suffix => trimmedDomain.endsWith(suffix));
-  const validDomain = domainState.domainValidation.valid && trimmedDomain;
-  const siteURL = validDomain && (
-    trimmedDomain.endsWith(".localhost") && location.hostname.endsWith(".localhost")
-      ? `${location.protocol}//${trimmedDomain}${location.port ? `:${location.port}` : ""}`
-      : `https://${trimmedDomain}`
+  const canSkipDNS = freeDomainSuffixes.some((suffix) =>
+    trimmedDomain.endsWith(suffix),
   );
+  const validDomain = domainState.domainValidation.valid && trimmedDomain;
+  const siteURL =
+    validDomain &&
+    (trimmedDomain.endsWith(".localhost") &&
+    location.hostname.endsWith(".localhost")
+      ? `${location.protocol}//${trimmedDomain}${location.port ? `:${location.port}` : ""}`
+      : `https://${trimmedDomain}`);
   const parts = trimmedDomain.split(".");
 
   // Find matching TLD by checking all possible suffixes (longest first)
@@ -161,7 +186,9 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
     : "";
   const note = (
     <p>
-      If you intend to deploy multiple sites on subdomains, you can use instead:
+      {t(
+        "For multiple sites on subdomains, you can use these records instead.",
+      )}
       <pre>
         {isZoneApex && `@ ALIAS ${teamNumber}.xmit.co.\n`}
         {`* CNAME ${teamNumber}.xmit.co.\n@ TXT "xmit=${teamNumber}"`}
@@ -185,17 +212,25 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
       <Header />
       <main className="docs">
         <h1>
-          <span className="icon">📚</span>Documentation
+          <span className="icon">📚</span>
+          {t("Documentation")}
         </h1>
         <div class="publish-guide" id="publish">
-          <h2>Choose how to publish</h2>
+          <h2>{t("Choose how to publish")}</h2>
           <PublishMethods selected={deployMethod} onSelect={setDeployMethod} />
           {siteURL && (
             <p class="publish-address">
-              Site address{" "}
-              {domainState.domainStatus === "AlreadyPresent" && !domainState.checkingDomain
-                ? <a href={siteURL} target="_blank" rel="noopener">{siteURL}</a>
-                : <code>{siteURL}</code>}
+              {rich("Site address {address}", {
+                address:
+                  domainState.domainStatus === "AlreadyPresent" &&
+                  !domainState.checkingDomain ? (
+                    <a href={siteURL} target="_blank" rel="noopener">
+                      {siteURL}
+                    </a>
+                  ) : (
+                    <code>{siteURL}</code>
+                  ),
+              })}
             </p>
           )}
         </div>
@@ -203,58 +238,113 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
           <div class="section publish-next" id={deployMethod}>
             {deployMethod === "zip" ? (
               <>
-                <h2>Upload a ZIP</h2>
+                <h2>{t("Upload a ZIP")}</h2>
                 <ol class="publish-steps">
                   <li>
-                    Zip the folder containing <code>index.html</code> or its
-                    contents. Include the whole site, even when updating it.
-                    The ZIP can be up to 100 MB.
+                    {rich(
+                      "Zip the folder containing {index} or its contents. Include the whole site, even when updating it. The ZIP can be up to 100 MB.",
+                      { index: <code>index.html</code> },
+                    )}
                   </li>
                   <li>
-                    Choose a site address, then drop your ZIP into{" "}
-                    <strong>ZIP upload</strong>. This saves a private draft.
+                    {rich(
+                      "Choose a site address, then drop your ZIP into {upload}. This saves a private draft.",
+                      { upload: <strong>{publish("ZIP upload")}</strong> },
+                    )}
                   </li>
                   <li>
-                    Click <strong>Open preview</strong> to check your pages and
-                    links. Return to xmit and click <strong>Launch site</strong>{" "}
-                    to replace the live site.
+                    {rich(
+                      "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.",
+                      {
+                        preview: <strong>{publish("Open preview")}</strong>,
+                        launch: <strong>{publish("Launch site")}</strong>,
+                      },
+                    )}
                   </li>
                 </ol>
               </>
             ) : (
               <>
-                <h2>Edit in the browser</h2>
+                <h2>{t("Edit in the browser")}</h2>
                 <ol class="publish-steps">
                   <li>
-                    Choose a site address, then click <strong>Open editor</strong>.
+                    {rich("Choose a site address, then click {editor}.", {
+                      editor: <strong>{publish("Open editor")}</strong>,
+                    })}
                   </li>
                   <li>
-                    Drop in a folder, edit existing files or start with a sample page.
+                    {t(
+                      "Drop in a folder, edit existing files or start with a sample page.",
+                    )}
                   </li>
                   <li>
-                    Save your changes, click <strong>Preview</strong> to check
-                    them and choose <strong>Launch</strong> when you’re ready.
+                    {rich(
+                      "Save your changes, click {preview} to check them and choose {launch} when you’re ready.",
+                      {
+                        preview: <strong>{files("Preview")}</strong>,
+                        launch: <strong>{files("Launch")}</strong>,
+                      },
+                    )}
                   </li>
                 </ol>
               </>
             )}
             <Link class="launch-primary" href={`/admin/new?${siteParams}`}>
-              Publish a site
+              {publish("Publish a site")}
             </Link>
           </div>
         )}
         {deployMethod === "onclebob" && (
           <div class="section" id="onclebob">
-            <h2>Set up Oncle Bob</h2>
+            <h2>{t("Set up Oncle Bob")}</h2>
             <ol class="publish-steps">
-              <li><a href="https://onclebob.com/" target="_blank" rel="noopener">Download Oncle Bob</a>, then create a project or import your site folder.</li>
-              <li>Under <strong>Launch</strong>, add a target. Use <code>xmit.co</code> as the hosting provider and {validDomain ? <code>{trimmedDomain}</code> : "your site’s hostname"} as the domain.</li>
               <li>
-                Choose <strong>Launch</strong>. If Bob asks for an API key, open
-                the request in your browser and choose <strong>Personal account</strong>{" "}
-                or {selectedTeam ? <strong>{selectedTeam.name || `Team #${selectedTeam.id}`}</strong> : "a team"}{" "}
-                under <strong>Issue key for</strong>. Approve the
-                request, then return to Bob.
+                {rich(
+                  "{download}, then create a project or import your site folder.",
+                  {
+                    download: (
+                      <a
+                        href="https://onclebob.com/"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        {t("Download Oncle Bob")}
+                      </a>
+                    ),
+                  },
+                )}
+              </li>
+              <li>
+                {rich(
+                  "Under {launch}, add a target. Use {provider} as the hosting provider and {host} as the domain.",
+                  {
+                    launch: <strong lang="en">Launch</strong>,
+                    provider: <code>xmit.co</code>,
+                    host: validDomain ? (
+                      <code>{trimmedDomain}</code>
+                    ) : (
+                      t("your site’s hostname")
+                    ),
+                  },
+                )}
+              </li>
+              <li>
+                {rich(
+                  "Choose {launch}. If Bob asks for an API key, open the request in your browser and choose {personal} or {team} under {issue}. Approve the request, then return to Bob.",
+                  {
+                    launch: <strong lang="en">Launch</strong>,
+                    personal: <strong>{admin("Personal account")}</strong>,
+                    team: selectedTeam ? (
+                      <strong>
+                        {selectedTeam.name ||
+                          admin("Team #{id}", { id: selectedTeam.id })}
+                      </strong>
+                    ) : (
+                      t("a team")
+                    ),
+                    issue: <strong>{admin("Issue key for")}</strong>,
+                  },
+                )}
               </li>
             </ol>
           </div>
@@ -262,12 +352,15 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         {deployMethod === "cli" && (
           <div className="section" id="install">
             <h2>
-              <span className="icon">📥</span>Install <code>xmit</code>
+              <span className="icon">📥</span>
+              {rich("Install {cli}", { cli: <code>xmit</code> })}
             </h2>
             {xmitCommand && !isLoading && (
               <p>
-                Already installed? <a href="#api">Set an API key</a> or{" "}
-                <a href="#upload">skip to the upload command</a>.
+                {rich("Already installed? {key} or {skip}.", {
+                  key: <a href="#api">{t("Set an API key")}</a>,
+                  skip: <a href="#upload">{t("skip to the upload command")}</a>,
+                })}
               </p>
             )}
             <div className="tabs">
@@ -287,78 +380,97 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                 className={installTab === "npm-project" ? "active" : ""}
                 onClick={() => setInstallTab("npm-project")}
               >
-                npm (in your project)
+                {t("npm (in your project)")}
               </button>
               <button
                 className={installTab === "npm-global" ? "active" : ""}
                 onClick={() => setInstallTab("npm-global")}
               >
-                npm (global)
+                {t("npm (global)")}
               </button>
               <button
                 className={installTab === "archive" ? "active" : ""}
                 onClick={() => setInstallTab("archive")}
               >
-                archive
+                {t("archive")}
               </button>
             </div>
             <div className="tab-content">
               {installTab === "brew" && (
                 <ul>
                   <li>
-                    Install <a href="https://brew.sh/">brew</a> if you haven't
-                    already;
+                    {rich("Install {brew} if you haven’t already.", {
+                      brew: <a href="https://brew.sh/">brew</a>,
+                    })}
                   </li>
                   <li>
-                    Run{" "}
-                    <CopiableCode>brew install xmit-dev/tap/xmit</CopiableCode>
-                    .
+                    {rich("Run {command}.", {
+                      command: (
+                        <CopiableCode>
+                          brew install xmit-dev/tap/xmit
+                        </CopiableCode>
+                      ),
+                    })}
                   </li>
                 </ul>
               )}
               {installTab === "go" && (
                 <ul>
                   <li>
-                    Install with{" "}
-                    <CopiableCode>
-                      go install github.com/xmit-co/xmit@latest
-                    </CopiableCode>
-                    ;
+                    {rich("Install with {command}.", {
+                      command: (
+                        <CopiableCode>
+                          go install github.com/xmit-co/xmit@latest
+                        </CopiableCode>
+                      ),
+                    })}
                   </li>
                   <li>
-                    Make sure your <code>PATH</code> includes{" "}
-                    <code>$(go env GOPATH)/bin</code>.
+                    {rich("Make sure your {path} includes {bin}.", {
+                      path: <code>PATH</code>,
+                      bin: <code>$(go env GOPATH)/bin</code>,
+                    })}
                   </li>
                 </ul>
               )}
               {installTab === "archive" && (
                 <ul>
                   <li>
-                    Download from the{" "}
-                    <a href="https://github.com/xmit-dev/xmit/releases/latest">
-                      latest release
-                    </a>
-                    ;
+                    {rich("Download xmit from the {release}.", {
+                      release: (
+                        <a href="https://github.com/xmit-dev/xmit/releases/latest">
+                          {t("latest release")}
+                        </a>
+                      ),
+                    })}
                   </li>
                   <li>
-                    Place the <code>xmit</code> binary in your{" "}
-                    <code>PATH</code>.
+                    {rich("Place the {binary} binary in your {path}.", {
+                      binary: <code>xmit</code>,
+                      path: <code>PATH</code>,
+                    })}
                   </li>
                 </ul>
               )}
               {installTab === "npm-project" && (
                 <ul>
                   <li>
-                    Add a dependency with{" "}
-                    <CopiableCode>
-                      npm install --save-dev @xmit.co/xmit
-                    </CopiableCode>
-                    ;
+                    {rich("Add a dependency with {command}.", {
+                      command: (
+                        <CopiableCode>
+                          npm install --save-dev @xmit.co/xmit
+                        </CopiableCode>
+                      ),
+                    })}
                   </li>
                   <li>
-                    Create a <code>deploy</code> script in{" "}
-                    <code>package.json</code> like this example where we first
-                    run a build script:
+                    {rich(
+                      "Create a {deploy} script in {file}. This example runs a build script first.",
+                      {
+                        deploy: <code>deploy</code>,
+                        file: <code>package.json</code>,
+                      },
+                    )}
                     <pre>
                       {xmitCommand
                         ? `{\n  "scripts": {\n    "deploy":  "npm run build && ${xmitCommand}"\n  }\n}`
@@ -366,14 +478,21 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                     </pre>
                   </li>
                   <li>
-                    Invoke it with <CopiableCode>npm run deploy</CopiableCode>
-                    .
+                    {rich("Run {command}.", {
+                      command: <CopiableCode>npm run deploy</CopiableCode>,
+                    })}
                   </li>
                 </ul>
               )}
               {installTab === "npm-global" && (
                 <p>
-                  Install with <CopiableCode>npm install --global @xmit.co/xmit</CopiableCode>.
+                  {rich("Install with {command}.", {
+                    command: (
+                      <CopiableCode>
+                        npm install --global @xmit.co/xmit
+                      </CopiableCode>
+                    ),
+                  })}
                 </p>
               )}
             </div>
@@ -381,30 +500,34 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         )}
         {usesSiteForm ? null : isLoading ? (
           <div className="section">
-            <p>Loading…</p>
+            <p>{t("Loading…")}</p>
           </div>
         ) : !account.data ? (
           <div className="section">
             <p>
-              Sign in to see your teams and get DNS instructions for your site.
+              {t(
+                "Sign in to see your teams and get DNS instructions for your site.",
+              )}
             </p>
           </div>
         ) : (
           <>
             <div className="section">
               <h2>
-                <span className="icon">🌐</span>Choose a domain
+                <span className="icon">🌐</span>
+                {t("Choose a domain")}
               </h2>
               <DomainChecker state={domainState} />
             </div>
             <div className="section">
               <h2>
-                <span className="icon">👥</span>Choose a team
+                <span className="icon">👥</span>
+                {t("Choose a team")}
               </h2>
               {teamIDs.length > 0 ? (
                 <>
                   {teamIDs.map((teamID: string) => {
-                    const team = teams.find(team => team.id === teamID);
+                    const team = teams.find((team) => team.id === teamID);
                     return (
                       <p key={teamID}>
                         <label>
@@ -421,13 +544,13 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                     );
                   })}
                   <p>
-                    <Link href="/admin">Manage teams</Link>.
+                    <Link href="/admin">{t("Manage teams")}</Link>.
                   </p>
                 </>
               ) : (
                 <p>
-                  You don't have any teams yet.{" "}
-                  <Link href="/admin">Manage teams</Link>.
+                  {t("You don’t have any teams yet.")}{" "}
+                  <Link href="/admin">{t("Manage teams")}</Link>.
                 </p>
               )}
             </div>
@@ -436,35 +559,49 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         {domainMode === "custom" && (!usesSiteForm || validDomain) && (
           <div className="section" id="dns">
             <h2>
-              <span className="icon">📇</span>Configure DNS
+              <span className="icon">📇</span>
+              {t("Configure DNS")}
             </h2>
             {isLoading ? (
-              <p>Loading…</p>
+              <p>{t("Loading…")}</p>
             ) : !account.data ? (
-              <p>Sign in to get the DNS records for your team.</p>
+              <p>{t("Sign in to get the DNS records for your team.")}</p>
             ) : (
               <>
                 {!trimmedDomain && (
                   <p>
-                    Enter a domain above to see DNS configuration instructions.
+                    {t(
+                      "Enter a domain above to see DNS configuration instructions.",
+                    )}
                   </p>
                 )}
                 {trimmedDomain && isZoneApex && (
                   <>
                     <ul>
                       <li>
-                        For the zone apex, create an <strong>ALIAS</strong> or{" "}
-                        <strong>ANAME</strong> record:
+                        {rich(
+                          "For the zone apex, create an {alias} or {aname} record.",
+                          {
+                            alias: <strong>ALIAS</strong>,
+                            aname: <strong>ANAME</strong>,
+                          },
+                        )}
                         <pre>{`@ ALIAS ${teamNumber}.xmit.co.`}</pre>
                       </li>
                       <li>
-                        For its <code>www</code> subdomain, create a{" "}
-                        <strong>CNAME</strong> record:
+                        {rich(
+                          "For its {www} subdomain, create a {cname} record.",
+                          {
+                            www: <code>www</code>,
+                            cname: <strong>CNAME</strong>,
+                          },
+                        )}
                         <pre>{`www CNAME ${teamNumber}.xmit.co.`}</pre>
                       </li>
                       <li>
-                        Create a <strong>TXT</strong> record to establish
-                        ownership:
+                        {rich("Create a {txt} record to establish ownership.", {
+                          txt: <strong>TXT</strong>,
+                        })}
                         <pre>{`@ TXT "xmit=${teamNumber}"`}</pre>
                       </li>
                     </ul>
@@ -475,12 +612,15 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                   <>
                     <ul>
                       <li>
-                        Create a <strong>CNAME</strong> record:
+                        {rich("Create a {cname} record.", {
+                          cname: <strong>CNAME</strong>,
+                        })}
                         <pre>{`${wwwSubdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
                       </li>
                       <li>
-                        Create a <strong>TXT</strong> record to establish
-                        ownership:
+                        {rich("Create a {txt} record to establish ownership.", {
+                          txt: <strong>TXT</strong>,
+                        })}
                         <pre>{`${wwwSubdomainName} TXT "xmit=${teamNumber}"`}</pre>
                       </li>
                     </ul>
@@ -491,18 +631,25 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                   <>
                     <ul>
                       <li>
-                        For the subdomain, create a <strong>CNAME</strong>{" "}
-                        record:
+                        {rich("For the subdomain, create a {cname} record.", {
+                          cname: <strong>CNAME</strong>,
+                        })}
                         <pre>{`${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
                       </li>
                       <li>
-                        For its <code>www</code> subdomain, create a{" "}
-                        <strong>CNAME</strong> record:
+                        {rich(
+                          "For its {www} subdomain, create a {cname} record.",
+                          {
+                            www: <code>www</code>,
+                            cname: <strong>CNAME</strong>,
+                          },
+                        )}
                         <pre>{`www.${subdomainName} CNAME ${teamNumber}.xmit.co.`}</pre>
                       </li>
                       <li>
-                        Create a <strong>TXT</strong> record to establish
-                        ownership:
+                        {rich("Create a {txt} record to establish ownership.", {
+                          txt: <strong>TXT</strong>,
+                        })}
                         <pre>{`${subdomainName} TXT "xmit=${teamNumber}"`}</pre>
                       </li>
                     </ul>
@@ -517,63 +664,88 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
           <>
             <div className="section" id="api">
               <h2>
-                <span className="icon">🔑</span>Set an API key
+                <span className="icon">🔑</span>
+                {t("Set an API key")}
               </h2>
               <p>
-                On your own computer, create a{" "}
-                <Link href="/admin/user#api-keys">personal API key</Link> and run{" "}
-                <CopiableCode>{installTab === "npm-project" ? "npx xmit set-key" : "xmit set-key"}</CopiableCode>.
-                Enter the key when prompted to keep it out of your shell history
-                and terminal output. A personal key works across your teams.
+                {rich(
+                  "On your own computer, create a {key} and run {command}. Enter the key when prompted to keep it out of your shell history and terminal output. A personal key works across your teams.",
+                  {
+                    key: (
+                      <Link href="/admin/user#api-keys">
+                        {t("personal API key")}
+                      </Link>
+                    ),
+                    command: (
+                      <CopiableCode>
+                        {installTab === "npm-project"
+                          ? "npx xmit set-key"
+                          : "xmit set-key"}
+                      </CopiableCode>
+                    ),
+                  },
+                )}
               </p>
               <p>
-                For CI and shared deployments, {selectedTeam ? (
-                  <>
-                    open{" "}
-                    <Link href={teamApiKeysUrl(selectedTeam.id)}>
-                      Team API keys for {selectedTeam.name || `Team #${selectedTeam.id}`}
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    go to <Link href="/admin">Admin</Link> and choose{" "}
-                    <strong>Team API keys</strong> under your team
-                  </>
-                )}. Create a key and store it as the <code>XMIT_KEY</code>{" "}
-                environment variable.
+                {selectedTeam
+                  ? rich("For CI and shared deployments, open {keys}.", {
+                      keys: (
+                        <Link href={teamApiKeysUrl(selectedTeam.id)}>
+                          {admin("Team API keys for {team}", {
+                            team:
+                              selectedTeam.name ||
+                              admin("Team #{id}", { id: selectedTeam.id }),
+                          })}
+                        </Link>
+                      ),
+                    })
+                  : rich(
+                      "For CI and shared deployments, go to {admin} and choose {keys} under your team.",
+                      {
+                        admin: <Link href="/admin">{admin("Admin")}</Link>,
+                        keys: <strong>{admin("Team API keys")}</strong>,
+                      },
+                    )}{" "}
+                {rich(
+                  "Create a key and store it as the {variable} environment variable.",
+                  { variable: <code>XMIT_KEY</code> },
+                )}
               </p>
             </div>
             <div className="section" id="upload">
               <h2>
-                <span className="icon">📦</span>Upload your site
+                <span className="icon">📦</span>
+                {t("Upload your site")}
               </h2>
               <p>
-                You've already <a href="#api">provisioned an API key</a>
-                {trimmedDomain && !canSkipDNS && (
-                  <>
-                    {" "}
-                    and <a href="#dns">configured DNS</a>
-                  </>
-                )}
-                .
+                {trimmedDomain && !canSkipDNS
+                  ? rich("You’ve already {key} and {dns}.", {
+                      key: <a href="#api">{t("provisioned an API key")}</a>,
+                      dns: <a href="#dns">{t("configured DNS")}</a>,
+                    })
+                  : rich("You’ve already {key}.", {
+                      key: <a href="#api">{t("provisioned an API key")}</a>,
+                    })}
               </p>
               <ul>
                 <li>
-                  Upload your project with{" "}
-                  {xmitCommand ? (
-                    <CopiableCode>{xmitCommand}</CopiableCode>
-                  ) : (
-                    <CopiableCode>xmit example.com</CopiableCode>
-                  )}{" "}
-                  in the root of your site hierarchy (or, if it's called{" "}
-                  <code>dist</code>, its parent directory). Alternatively, to
-                  specify a directory, pass a second argument, like{" "}
-                  <code>example/</code>.
+                  {rich(
+                    "Upload your project with {command} in the root of your site hierarchy (or, if it’s called {dist}, its parent directory). To specify a directory, pass a second argument, like {example}.",
+                    {
+                      command: (
+                        <CopiableCode>
+                          {xmitCommand || "xmit example.com"}
+                        </CopiableCode>
+                      ),
+                      dist: <code>dist</code>,
+                      example: <code>example/</code>,
+                    },
+                  )}
                 </li>
                 <li>
-                  By default, uploads are launched automatically; if you've
-                  turned that off, visit your site's admin page to launch the
-                  upload.
+                  {t(
+                    "By default, uploads are launched automatically. If you’ve turned that off, visit your site’s admin page to launch the upload.",
+                  )}
                 </li>
               </ul>
             </div>
@@ -581,10 +753,11 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
         )}
         <div className="section" id="config">
           <h2>
-            <span className="icon">⚙️</span>Optional configuration
+            <span className="icon">⚙️</span>
+            {t("Optional configuration")}
           </h2>
           <p>
-            Choose your preferred configuration format:{" "}
+            {t("Choose your preferred configuration format.")}{" "}
             <button
               className={configFormat === "toml" ? "active" : ""}
               onClick={() => setConfigFormat("toml")}
@@ -599,25 +772,35 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             </button>
           </p>
           <p>
-            Create a file called{" "}
-            <code>{configFormat === "toml" ? "xmit.toml" : "xmit.json"}</code>{" "}
-            in the uploaded directory (in <code>public</code> for Vite) to
-            configure your site's behavior.
+            {rich(
+              "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).",
+              {
+                file: (
+                  <code>
+                    {configFormat === "toml" ? "xmit.toml" : "xmit.json"}
+                  </code>
+                ),
+                public: <code>public</code>,
+              },
+            )}
           </p>
           {configFormat === "json5" ? (
             <p>
-              The format is{" "}
-              <a href="https://json5.org/" target="_blank">
-                JSON5
-              </a>
-              , which supports comments, trailing commas, single-quoted strings,
-              and unquoted keys.
+              {rich(
+                "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.",
+                {
+                  format: (
+                    <a href="https://json5.org/" target="_blank">
+                      JSON5
+                    </a>
+                  ),
+                },
+              )}
             </p>
           ) : (
             <p>
-              Learn more about{" "}
               <a href="https://toml.io/" target="_blank">
-                TOML syntax
+                {t("Learn more about TOML syntax")}
               </a>
               .
             </p>
@@ -627,19 +810,19 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
               className={configTab === "404" ? "active" : ""}
               onClick={() => setConfigTab("404")}
             >
-              Custom 404
+              {t("Custom 404")}
             </button>
             <button
               className={configTab === "headers" ? "active" : ""}
               onClick={() => setConfigTab("headers")}
             >
-              Custom headers
+              {t("Custom headers")}
             </button>
             <button
               className={configTab === "redirects" ? "active" : ""}
               onClick={() => setConfigTab("redirects")}
             >
-              Redirects
+              {t("Redirects")}
             </button>
             <button
               className={configTab === "spa" ? "active" : ""}
@@ -664,10 +847,9 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             {configTab === "spa" && (
               <>
                 <p>
-                  This setting is not for single page websites but specifically
-                  single page applications, where you want any path that's not
-                  backed by an asset to serve the same page. It should contain,
-                  for example:
+                  {t(
+                    "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.",
+                  )}
                 </p>
                 <pre>
                   {configFormat === "toml"
@@ -678,7 +860,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             )}
             {configTab === "404" && (
               <>
-                <p>It should contain, for example:</p>
+                <p>{t("Example configuration")}</p>
                 <pre>
                   {configFormat === "toml"
                     ? '404 = "404.html"'
@@ -688,17 +870,27 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             )}
             {configTab === "headers" && (
               <>
-                <p>It should contain, for example:</p>
+                <p>{t("Example configuration")}</p>
                 <pre>
                   {configFormat === "toml"
-                    ? '[[headers]] # cache assets for a year\nname = "cache-control"\nvalue = "public, max-age=31536000"\non = "^/assets/"\n\n[[headers]] # add CORS\nname = "access-control-allow-origin"\nvalue = "*"\n\n[[headers]] # unset referrer-policy\nname = "referrer-policy"'
+                    ? `[[headers]] # ${t("cache assets for a year")}
+name = "cache-control"
+value = "public, max-age=31536000"
+on = "^/assets/"
+
+[[headers]] # ${t("add CORS")}
+name = "access-control-allow-origin"
+value = "*"
+
+[[headers]] # ${t("unset referrer-policy")}
+name = "referrer-policy"`
                     : `{
   headers: [
-    // cache assets for a year
+    // ${t("cache assets for a year")}
     { name: 'cache-control', value: 'public, max-age=31536000', on: '^/assets/' },
-    // add CORS
+    // ${t("add CORS")}
     { name: 'access-control-allow-origin', value: '*' },
-    // unset referrer-policy
+    // ${t("unset referrer-policy")}
     { name: 'referrer-policy' },
   ],
 }`}
@@ -707,7 +899,7 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             )}
             {configTab === "redirects" && (
               <>
-                <p>It should contain, for example:</p>
+                <p>{t("Example configuration")}</p>
                 <pre>
                   {configFormat === "toml"
                     ? '[[redirects]]\nfrom = "^/login$"\nto = "https://login.acme.com"\n\n[[redirects]]\nfrom = "^/new/(.*)"\nto = "/$1"\npermanent = true'
@@ -719,18 +911,20 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
 }`}
                 </pre>
                 <p>
-                  Redirects match only the path and pass the query string
-                  through. For example, <code>/new/page?foo=bar</code> redirects
-                  to <code>/page?foo=bar</code>. If the destination already has
-                  query parameters, xmit appends the incoming ones.
+                  {rich(
+                    "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.",
+                    {
+                      from: <code>/new/page?foo=bar</code>,
+                      to: <code>/page?foo=bar</code>,
+                    },
+                  )}
                 </p>
               </>
             )}
             {configTab === "form2mail" && (
               <>
                 <p>
-                  Handle form submissions by email without backend code. It
-                  should contain, for example:
+                  {t("Receive form submissions by email without backend code.")}
                 </p>
                 <pre>
                   {configFormat === "toml"
@@ -742,12 +936,11 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
 }`}
                 </pre>
                 <p>
-                  Learn more about{" "}
                   <a
                     href="https://nothing.pcarrier.com/posts/form2mail/"
                     target="_blank"
                   >
-                    form2mail configuration and usage
+                    {t("Learn how to configure and use Form2Mail")}
                   </a>
                   .
                 </p>
@@ -756,15 +949,21 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
             {configTab === "indieauth" && (
               <>
                 <p>
-                  Your site is an{" "}
-                  <a href="https://indieauth.spec.indieweb.org/" target="_blank">
-                    IndieAuth
-                  </a>{" "}
-                  identity by default: members of its team can sign in to
-                  IndieAuth clients with the site's URL, approving sign-ins with
-                  their xmit passkey. The <code>profile</code> and{" "}
-                  <code>email</code> scopes are answered from this section (all
-                  fields optional):
+                  {rich(
+                    "Your site is an {indieAuth} identity by default. Members of its team can sign in to IndieAuth clients with the site’s URL and approve sign-ins with their xmit passkey. This section supplies data for the {profile} and {email} scopes. All fields are optional.",
+                    {
+                      indieAuth: (
+                        <a
+                          href="https://indieauth.spec.indieweb.org/"
+                          target="_blank"
+                        >
+                          IndieAuth
+                        </a>
+                      ),
+                      profile: <code>profile</code>,
+                      email: <code>email</code>,
+                    },
+                  )}
                 </p>
                 <pre>
                   {configFormat === "toml"
@@ -778,8 +977,9 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
 }`}
                 </pre>
                 <p>
-                  To opt the site out entirely (no discovery headers, no
-                  sign-ins):
+                  {t(
+                    "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.",
+                  )}
                 </p>
                 <pre>
                   {configFormat === "toml"
@@ -787,25 +987,36 @@ function DocsPage({ initial }: { initial: ReturnType<typeof getInitialParams> })
                     : `{ indieauth: { disable: true } }`}
                 </pre>
                 <p>
-                  You can then advertise another IndieAuth provider yourself
-                  with a <code>link</code> custom header or a{" "}
-                  <code>&lt;link rel="authorization_endpoint"&gt;</code> element
-                  in your HTML. Learn more in the{" "}
-                  <a href="https://xmit.dev/posts/indieauth/" target="_blank">
-                    IndieAuth announcement
-                  </a>
-                  .
+                  {rich(
+                    "You can then advertise another IndieAuth provider with a custom {header} header or a {element} element in your HTML. Learn more in the {announcement}.",
+                    {
+                      header: <code>link</code>,
+                      element: (
+                        <code>&lt;link rel="authorization_endpoint"&gt;</code>
+                      ),
+                      announcement: (
+                        <a
+                          href="https://xmit.dev/posts/indieauth/"
+                          target="_blank"
+                        >
+                          {t("IndieAuth announcement")}
+                        </a>
+                      ),
+                    },
+                  )}
                 </p>
               </>
             )}
           </div>
         </div>
         <p>
-          We also publish guides on{" "}
-          <a href="https://xmit.dev/" target="_blank" rel="noopener">
-            our blog
-          </a>
-          .
+          {rich("We also publish guides on {blog}.", {
+            blog: (
+              <a href="https://xmit.dev/" target="_blank" rel="noopener">
+                {t("our blog")}
+              </a>
+            ),
+          })}
         </p>
       </main>
       <Footer />

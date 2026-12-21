@@ -1,3 +1,4 @@
+import { t } from "./locales/publish";
 import { useState, useEffect } from "preact/hooks";
 import { logError } from "./app.tsx";
 
@@ -12,22 +13,22 @@ export function validateDomain(domain: string): {
       domain,
     )
   ) {
-    return { valid: false, error: "Invalid domain format" };
+    return { valid: false, error: t("Invalid domain format") };
   }
   if (domain.length > 253) {
-    return { valid: false, error: "Domain too long (max 253 characters)" };
+    return { valid: false, error: t("Domain too long (max 253 characters)") };
   }
   const domainParts = domain.split(".");
   if (domainParts.some((part) => part.length > 63)) {
     return {
       valid: false,
-      error: "Domain label too long (max 63 characters per part)",
+      error: t("Domain label too long (max 63 characters per part)"),
     };
   }
   if (domainParts.length < 2) {
     return {
       valid: false,
-      error: "Domain must have at least two parts (e.g., example.com)",
+      error: t("Domain must have at least two parts (e.g., example.com)"),
     };
   }
   return { valid: true };
@@ -38,7 +39,9 @@ export const freeDomainSuffixes = location.hostname.endsWith(".localhost")
   : [".xmit.dev", ".madethis.site"];
 
 function presetLabel(domain: string) {
-  const suffix = freeDomainSuffixes.find(s => domain.toLowerCase().endsWith(s));
+  const suffix = freeDomainSuffixes.find((s) =>
+    domain.toLowerCase().endsWith(s),
+  );
   return suffix ? domain.slice(0, -suffix.length) : domain;
 }
 
@@ -51,16 +54,16 @@ export function validatePresetSubdomain(subdomain: string): {
   const subdomainOnly = presetLabel(subdomain);
   if (!subdomainOnly) return { valid: true };
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(subdomainOnly)) {
-    return { valid: false, error: "Invalid subdomain format" };
+    return { valid: false, error: t("Invalid subdomain format") };
   }
   if (subdomainOnly.includes(".")) {
     return {
       valid: false,
-      error: "Subdomain must be a single part (e.g., mysite)",
+      error: t("Subdomain must be a single part (e.g., mysite)"),
     };
   }
   if (subdomainOnly.length > 63) {
-    return { valid: false, error: "Subdomain too long (max 63 characters)" };
+    return { valid: false, error: t("Subdomain too long (max 63 characters)") };
   }
   return { valid: true };
 }
@@ -90,21 +93,34 @@ export function useDomainChecker(
   draft?: URLSearchParams,
 ): DomainCheckerState {
   const initial = draft ? initialDomain : initialDomain.trim().toLowerCase();
-  const freeSuffix = freeDomainSuffixes.find(s => initial.toLowerCase().endsWith(s));
+  const freeSuffix = freeDomainSuffixes.find((s) =>
+    initial.toLowerCase().endsWith(s),
+  );
   const custom = draft?.get("mode") === "custom" || (!!initial && !freeSuffix);
   const free = custom ? draft?.get("free") ?? "" : initial;
-  const initialSuffix = freeDomainSuffixes.find(s => free.toLowerCase().endsWith(s) || draft?.get("suffix") === s);
-  const [domainMode, setDomainMode] = useState<"preset" | "custom">(custom ? "custom" : "preset");
-  const [domain, setDomain] = useState(custom ? initial : draft?.get("custom") ?? "");
+  const initialSuffix = freeDomainSuffixes.find(
+    (s) => free.toLowerCase().endsWith(s) || draft?.get("suffix") === s,
+  );
+  const [domainMode, setDomainMode] = useState<"preset" | "custom">(
+    custom ? "custom" : "preset",
+  );
+  const [domain, setDomain] = useState(
+    custom ? initial : draft?.get("custom") ?? "",
+  );
   const [label, setLabel] = useState(presetLabel(free));
   const [suffix, setSuffix] = useState(initialSuffix ?? freeDomainSuffixes[0]);
   const presetDomain = label ? label + suffix : "";
   function setPresetDomain(value: string) {
-    const selected = freeDomainSuffixes.find(s => value.toLowerCase().endsWith(s));
+    const selected = freeDomainSuffixes.find((s) =>
+      value.toLowerCase().endsWith(s),
+    );
     if (selected) setSuffix(selected);
     setLabel(presetLabel(value));
   }
-  const [checked, setChecked] = useState<{key: string; status: DomainStatus}>();
+  const [checked, setChecked] = useState<{
+    key: string;
+    status: DomainStatus;
+  }>();
 
   const effectiveDomain = domainMode === "preset" ? presetDomain : domain;
   const trimmedDomain = effectiveDomain.trim().toLowerCase();
@@ -118,24 +134,37 @@ export function useDomainChecker(
       ? !!trimmedDomain && !domainValidation.valid
       : !!presetDomain && !domainValidation.valid;
 
-  const statusKey = trimmedDomain && domainValidation.valid ? JSON.stringify([trimmedDomain, signedIn]) : "";
+  const statusKey =
+    trimmedDomain && domainValidation.valid
+      ? JSON.stringify([trimmedDomain, signedIn])
+      : "";
   const checkingDomain = !!statusKey && checked?.key !== statusKey;
-  const domainStatus = statusKey && checked?.key === statusKey ? checked.status : null;
+  const domainStatus =
+    statusKey && checked?.key === statusKey ? checked.status : null;
   useEffect(() => {
     if (!statusKey) return;
     const controller = new AbortController();
     async function check() {
       let status: DomainStatus = null;
       try {
-        const response = await fetch(`/api/web/status?domain=${encodeURIComponent(trimmedDomain)}`, {signal: controller.signal});
+        const response = await fetch(
+          `/api/web/status?domain=${encodeURIComponent(trimmedDomain)}`,
+          { signal: controller.signal },
+        );
         if (response.ok) {
           const result = await response.text();
-          if (result === "Available" || result === "AlreadyPresent" || result === "Taken") status = result;
+          if (
+            result === "Available" ||
+            result === "AlreadyPresent" ||
+            result === "Taken"
+          )
+            status = result;
         }
       } catch (error) {
-        if (!controller.signal.aborted) logError(error instanceof Error ? error : String(error));
+        if (!controller.signal.aborted)
+          logError(error instanceof Error ? error : String(error));
       }
-      if (!controller.signal.aborted) setChecked({key: statusKey, status});
+      if (!controller.signal.aborted) setChecked({ key: statusKey, status });
     }
     void check();
     return () => controller.abort();
@@ -188,7 +217,7 @@ export function DomainChecker({
     const name = value.toLowerCase();
     if (domainMode === "custom") {
       setDomain(value);
-    } else if (freeDomainSuffixes.some(s => name.endsWith(s))) {
+    } else if (freeDomainSuffixes.some((s) => name.endsWith(s))) {
       setPresetDomain(value);
     } else if (suggestions?.includes(name)) {
       setDomain(value);
@@ -200,7 +229,9 @@ export function DomainChecker({
 
   return (
     <>
-      <p>You can deploy to any domain you own, or use a free subdomain.</p>
+      <p>
+        {t("You can deploy to any domain you own, or use a free subdomain.")}
+      </p>
       <p class="domain-options">
         <label class="domain-choice">
           <input
@@ -210,7 +241,7 @@ export function DomainChecker({
             checked={domainMode === "preset"}
             onChange={() => setDomainMode("preset")}
           />{" "}
-          Free subdomain
+          {t("Free subdomain")}
         </label>
         <label class="domain-choice">
           <input
@@ -220,45 +251,58 @@ export function DomainChecker({
             checked={domainMode === "custom"}
             onChange={() => setDomainMode("custom")}
           />{" "}
-          Custom domain
+          {t("Custom domain")}
         </label>
       </p>
       <p class="domain-inputs">
         <input
           type="text"
-          aria-label={domainMode === "preset" ? "Subdomain" : "Custom domain name"}
-          placeholder={domainMode === "preset" ? "mysite" : "example.com"}
+          aria-label={
+            domainMode === "preset" ? t("Subdomain") : t("Custom domain name")
+          }
+          class={domainMode === "preset" ? "subdomain" : undefined}
+          placeholder={domainMode === "preset" ? t("mysite") : "example.com"}
           value={domainMode === "preset" ? presetLabel(presetDomain) : domain}
           list={suggestions?.length ? `${radioName}-domains` : undefined}
           spellcheck={false}
           autoCapitalize="none"
-          onInput={e => typeAddress(e.currentTarget.value)}
+          onInput={(e) => typeAddress(e.currentTarget.value)}
         />
         {domainMode === "preset" && (
-          <select aria-label="Free domain suffix" value={suffix} onChange={e => setSuffix(e.currentTarget.value)}>
-            {freeDomainSuffixes.map(s => <option key={s} value={s}>{s}</option>)}
+          <select
+            aria-label={t("Free domain suffix")}
+            value={suffix}
+            onChange={(e) => setSuffix(e.currentTarget.value)}
+          >
+            {freeDomainSuffixes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
         )}
       </p>
       {!!suggestions?.length && (
         <datalist id={`${radioName}-domains`}>
-          {suggestions.map(name => <option key={name} value={name} />)}
+          {suggestions.map((name) => (
+            <option key={name} value={name} />
+          ))}
         </datalist>
       )}
       {showDomainError && (
         <p class="files-error">⚠ {domainValidation.error}</p>
       )}
       {checkingDomain && trimmedDomain && (
-        <p class="domain-pending">🔍 Checking domain status…</p>
+        <p class="domain-pending">🔍 {t("Checking domain status…")}</p>
       )}
       {!checkingDomain && domainStatus === "Available" && (
-        <p class="domain-available">✓ Available</p>
+        <p class="domain-available">✓ {t("Available")}</p>
       )}
       {!checkingDomain && domainStatus === "Taken" && (
-        <p class="domain-taken">⚠ Taken</p>
+        <p class="domain-taken">⚠ {t("Taken")}</p>
       )}
       {!checkingDomain && domainStatus === "AlreadyPresent" && (
-        <p class="domain-present">ℹ Already in your account</p>
+        <p class="domain-present">ℹ {t("Already in your account")}</p>
       )}
     </>
   );
