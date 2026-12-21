@@ -13,11 +13,23 @@ export const { t, rich } = defineMessages({
     "Usar un registro comodín para varios sitios del mismo equipo",
     "Usa un record DNS con carattere jolly per più siti dello stesso team",
   ],
-  "These records point every subdomain without its own DNS records to xmit.": [
-    "Grâce à ces enregistrements, tous les sous-domaines sans enregistrement DNS spécifique pointent vers xmit.",
-    "Mit diesen Einträgen verweisen alle Subdomains ohne eigene DNS-Einträge auf xmit.",
-    "Con estos registros, todos los subdominios sin registros DNS propios apuntan a xmit.",
-    "Con questi record, tutti i sottodomini senza record DNS propri puntano a xmit.",
+  "This wildcard sends unmatched subdomains to xmit and leaves {host} unchanged. It can replace an existing wildcard. Exact DNS records take precedence.": [
+    "Cet enregistrement générique dirige les sous-domaines sans correspondance vers xmit et laisse {host} inchangé. Il peut remplacer un enregistrement générique existant. Les enregistrements DNS correspondant au nom exact sont prioritaires.",
+    "Dieser Wildcard-Eintrag leitet Subdomains ohne passenden DNS-Eintrag an xmit weiter und lässt {host} unverändert. Er kann einen vorhandenen Wildcard-Eintrag ersetzen. DNS-Einträge für den exakten Namen haben Vorrang.",
+    "Este comodín dirige a xmit los subdominios sin coincidencias y deja {host} sin cambios. Puede reemplazar un comodín existente. Los registros DNS que coinciden con el nombre exacto tienen prioridad.",
+    "Questo record jolly indirizza a xmit i sottodomini senza corrispondenze e lascia invariato {host}. Può sostituire un record jolly esistente. I record DNS per il nome esatto hanno la precedenza.",
+  ],
+  "Use DNS only, with proxying and CNAME flattening disabled.": [
+    "Choisissez DNS uniquement et désactivez le proxy et l’aplatissement CNAME.",
+    "Wähle „Nur DNS“ und deaktiviere den Proxy und CNAME-Flattening.",
+    "Elige «Solo DNS» y desactiva el proxy y el aplanamiento de CNAME.",
+    "Scegli «Solo DNS» e disattiva il proxy e il flattening CNAME.",
+  ],
+  "Wildcard DNS verified for team #{team}.": [
+    "Enregistrement DNS générique vérifié pour l’équipe nº {team}.",
+    "Wildcard-DNS-Eintrag für Team Nr. {team} bestätigt.",
+    "Registro DNS comodín verificado para el equipo n.º {team}.",
+    "Record DNS jolly verificato per il team n. {team}.",
   ],
   "Documentation": [
     "Documentation",

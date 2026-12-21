@@ -20,7 +20,7 @@ try {
   const page = await browser.newPage({ baseURL, locale: "en-US" });
   page.setDefaultTimeout(10000);
   const errors: string[] = [];
-  const lookups: { domain: string; team: string }[] = [];
+  const lookups: Record<string, string>[] = [];
   const connections: unknown[] = [];
   const providerURL = "https://dash.cloudflare.com/domainconnect/xmit-test";
   const teams = [
@@ -29,6 +29,8 @@ try {
   ];
   const existing = { name: "mine.example.com", team: "7", site: "1" };
   let verified = false;
+  let wildcardVerified = false;
+  let failLookup = true;
   page.on("pageerror", (e) => errors.push(e.message));
   await page.context().route("**/*", async (route) => {
     const request = route.request();
@@ -41,7 +43,6 @@ try {
     if (url.origin === new URL(baseURL).origin) {
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const domain = url.searchParams.get("domain") ?? "";
-      const team = url.searchParams.get("team") ?? "";
       switch (request.method() + " " + url.pathname) {
         case "GET /api/web/account":
           return route.fulfill({
@@ -61,13 +62,15 @@ try {
                   : "Available",
           });
         case "GET /api/web/domain-setup": {
-          lookups.push({ domain, team });
+          lookups.push(Object.fromEntries(url.searchParams));
           if (domain === "slow.example.com") await slow.promise;
-          if (domain === "error.example.com")
+          if (domain === "error.example.com" && failLookup) {
+            failLookup = false;
             return route.fulfill({
               status: 503,
               json: { error: "Unavailable" },
             });
+          }
           const root = domain.endsWith(".example.com")
             ? "example.com"
             : domain.endsWith(".example.co.uk")
@@ -79,6 +82,7 @@ try {
           const provider = [
             "blog.example.com",
             "slow.example.com",
+            "error.example.com",
             "example.com",
             "example.net",
           ].includes(domain)
@@ -96,7 +100,10 @@ try {
                     : "registered",
               provider,
               canConnect: !!provider && domain !== "example.net",
-              verified,
+              verified:
+                url.searchParams.get("wildcard") === "true"
+                  ? wildcardVerified
+                  : verified,
             },
           });
         }
@@ -222,7 +229,7 @@ try {
     if (domain === "example.net")
       assert.match(
         await setup.innerText(),
-        /Cloudflare supports Domain Connect/,
+        /Automatic DNS setup with Cloudflare is unavailable for example\.net/,
       );
     if (domain === "example.org")
       assert.match(await setup.innerText(), /ALIAS/);
@@ -233,6 +240,28 @@ try {
     assert.equal(url.searchParams.get("team"), "42");
     assert.equal(await page.locator(".domain-available").count(), 0);
   }
+
+  // Retry the failed lookup by keyboard. Only keyboard focus adds an outline.
+  const retry = setup.getByRole("button", { name: "Check again" });
+  assert.equal(
+    await retry.evaluate((e) => getComputedStyle(e).outlineStyle),
+    "none",
+  );
+  await manual.focus();
+  await page.keyboard.press("Tab");
+  assert(
+    await retry.evaluate((e) => {
+      const style = getComputedStyle(e);
+      return (
+        e.matches(":focus-visible") &&
+        style.outlineStyle !== "none" &&
+        parseFloat(style.outlineWidth) > 0
+      );
+    }),
+  );
+  await page.keyboard.press("Enter");
+  await connect.waitFor();
+  assert.deepEqual(lookups.at(-1), { domain: "error.example.com", team: "42" });
 
   await open("blog.example.com", "7");
   await connect.waitFor();
@@ -317,6 +346,63 @@ try {
   assert.deepEqual(lookups.at(-1), { domain: "example.com", team: "42" });
   assert.equal(await connect.count(), 0);
   assert(await create.isEnabled());
+
+  // Ordinary setup never requests a wildcard. Opening the disclosure opts in
+  // only for names below the chosen host, even when the host is a subdomain.
+  const wildcardLookups = () => lookups.filter((q) => "wildcard" in q);
+  assert.deepEqual(wildcardLookups(), []);
+  const wildcard = page.locator("#dns details.publish-tip");
+  const wildcardConnect = wildcard.locator(".domain-wildcard-connect");
+  for (const [domain, owner] of [
+    ["example.com", "*"],
+    ["blog.example.com", "*.blog"],
+  ]) {
+    const before = wildcardLookups().length;
+    await visit(`/docs?deploy=browser&domain=${domain}&team=42#dns`);
+    await records.first().waitFor();
+    assert.equal(await wildcard.getAttribute("open"), null);
+    assert.equal(wildcardLookups().length, before);
+    const normal = await records.allTextContents();
+    assert(normal.every((record) => !record.includes("*")));
+    await wildcard.locator("summary").click();
+    await wildcardConnect.waitFor();
+    assert.equal(
+      await wildcard.locator("pre").innerText(),
+      `${owner} CNAME 42.xmit.co.`,
+    );
+    assert.deepEqual(await records.allTextContents(), normal);
+    assert.deepEqual(wildcardLookups().slice(before), [
+      { domain, team: "42", wildcard: "true" },
+    ]);
+    assert.equal(
+      await wildcardConnect.innerText(),
+      `Configure *.${domain} with Cloudflare`,
+    );
+  }
+
+  await wildcardConnect.click();
+  await page.waitForURL(providerURL);
+  assert.deepEqual(connections.at(-1), {
+    domain: "blog.example.com",
+    team: "42",
+    deploy: "browser",
+    wildcard: true,
+  });
+  const beforeReturn = wildcardLookups().length;
+  await page.goto(
+    "/docs?dns=wildcard&domain=blog.example.com&team=42&deploy=browser#dns",
+  );
+  await wildcardConnect.waitFor();
+  assert.deepEqual(wildcardLookups().slice(beforeReturn), [
+    { domain: "blog.example.com", team: "42", wildcard: "true" },
+  ]);
+  // The ordinary records already verify. Wildcard ownership must be rechecked.
+  assert.equal(await wildcard.locator(".domain-verified").count(), 0);
+  wildcardVerified = true;
+  await wildcard.locator(".domain-retry").click();
+  await wildcard.locator(".domain-verified").waitFor();
+  assert.equal(await wildcardConnect.count(), 0);
+  assert.equal(wildcardLookups().length, beforeReturn + 2);
   assert.deepEqual(errors, []);
   console.log("Domain setup browser checks passed");
 } finally {

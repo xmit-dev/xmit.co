@@ -2,6 +2,7 @@ import { Link } from "preact-router/match";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { getDomain } from "tldts";
 import { useDomainSetup } from "./domainSetup";
+import { WildcardSetup } from "./wildcardSetup";
 import { logError } from "./app";
 import { teamApiKeysUrl, useAccount } from "./nativeAdmin";
 import { resourceResult } from "./siteFiles";
@@ -45,6 +46,8 @@ function getInitialParams(url: string) {
   return {
     domain: params.get("domain") || "",
     team: params.get("team") || undefined,
+    wildcard: params.get("dns") === "wildcard",
+    error: params.get("error"),
     deploy: getDeployMethod(
       params.get("deploy") ?? guideSections[location.hash],
     ),
@@ -82,6 +85,12 @@ function DocsPage({
   );
   const usesSiteForm = deployMethod === "zip" || deployMethod === "browser";
   const domainState = useDomainChecker(initial.domain, !!account.data);
+  const siteTeam = selectedTeamID ?? requestedTeam;
+  const wildcardReturn =
+    initial.wildcard &&
+    !!initial.team &&
+    initial.team === siteTeam &&
+    initial.domain === domainState.trimmedDomain;
   const pendingFragment = useRef(window.location.hash);
   const isLoading = account.data === undefined && !account.error;
 
@@ -91,8 +100,12 @@ function DocsPage({
     if (domainState.trimmedDomain) {
       params.set("domain", domainState.trimmedDomain);
     }
-    if (requestedTeam) {
-      params.set("team", selectedTeamID ?? requestedTeam);
+    if (requestedTeam && siteTeam) {
+      params.set("team", siteTeam);
+    }
+    if (wildcardReturn) {
+      params.set("dns", "wildcard");
+      if (initial.error !== null) params.set("error", initial.error);
     }
     if (deployMethod !== "zip") {
       params.set("deploy", deployMethod);
@@ -116,8 +129,10 @@ function DocsPage({
     }
   }, [
     domainState.trimmedDomain,
-    selectedTeamID,
+    siteTeam,
     requestedTeam,
+    wildcardReturn,
+    initial.error,
     deployMethod,
     installTab,
     configTab,
@@ -183,7 +198,6 @@ function DocsPage({
     : "";
   const siteParams = new URLSearchParams({ deploy: deployMethod });
   if (trimmedDomain) siteParams.set("domain", trimmedDomain);
-  const siteTeam = selectedTeamID ?? requestedTeam;
   if (siteTeam) siteParams.set("team", siteTeam);
 
   return (
@@ -610,16 +624,16 @@ function DocsPage({
                         {t("Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.")}
                       </p>
                     )}
-                    <details class="publish-tip">
-                      <summary>
-                        {t("Use a wildcard for multiple sites on the same team")}
-                      </summary>
-                      <p>{t("These records point every subdomain without its own DNS records to xmit.")}</p>
-                      <pre>
-                        {isZoneApex && `@ ALIAS ${teamNumber}.xmit.co.\n@ TXT "xmit=${teamNumber}"\n`}
-                        {`* CNAME ${teamNumber}.xmit.co.`}
-                      </pre>
-                    </details>
+                    <WildcardSetup
+                      key={`${trimmedDomain}/${selectedTeamID}`}
+                      host={trimmedDomain}
+                      subdomain={subdomainName}
+                      team={selectedTeamID}
+                      canWrite={account.data.canWrite}
+                      deploy={deployMethod}
+                      returning={wildcardReturn}
+                      cancelled={wildcardReturn && initial.error !== null}
+                    />
                   </>
                 )}
               </>

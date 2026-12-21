@@ -32,13 +32,18 @@ export const { t, rich } = defineMessages({
     "No hemos podido confirmar si {domain} está registrado.",
     "Non è stato possibile verificare se {domain} è registrato.",
   ],
-  "{provider} supports Domain Connect. Automatic setup for xmit isn’t enabled here yet.":
-    [
-      "{provider} prend en charge Domain Connect. La configuration DNS automatique pour xmit n’est pas disponible pour ce domaine.",
-      "{provider} unterstützt Domain Connect. Die automatische Einrichtung für xmit ist hier noch nicht aktiviert.",
-      "{provider} admite Domain Connect, pero aquí todavía no se ha habilitado la configuración automática para xmit.",
-      "{provider} supporta Domain Connect. La configurazione automatica di xmit non è ancora attiva qui.",
-    ],
+  "Automatic DNS setup with {provider} is unavailable for {host}.": [
+    "La configuration DNS automatique avec {provider} est indisponible pour {host}.",
+    "Die automatische DNS-Einrichtung bei {provider} ist für {host} nicht verfügbar.",
+    "La configuración automática del DNS con {provider} no está disponible para {host}.",
+    "La configurazione automatica del DNS con {provider} non è disponibile per {host}.",
+  ],
+  "Configure *.{host} with {provider}": [
+    "Configurer *.{host} avec {provider}",
+    "*.{host} bei {provider} einrichten",
+    "Configurar *.{host} con {provider}",
+    "Configura *.{host} con {provider}",
+  ],
   "Automatic setup isn’t available for this domain. You can still configure DNS manually.":
     [
       "La configuration automatique n’est pas disponible pour ce domaine. Vous pouvez configurer le DNS manuellement.",

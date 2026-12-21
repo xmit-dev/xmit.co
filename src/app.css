@@ -1898,8 +1898,10 @@ header nav { flex-wrap: wrap; }
   list-style: none;
 }
 .domain-retry {
-  padding: 0;
+  margin: 0;
+  padding: 0.35rem 0;
   border: 0;
+  outline: none;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1907,6 +1909,12 @@ header nav { flex-wrap: wrap; }
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
+.domain-retry:hover { color: #ff0; background: transparent; }
+.domain-retry:focus-visible, .domain-wildcard-connect:focus-visible {
+  outline: 2px solid #ff0;
+  outline-offset: 3px;
+}
+.domain-wildcard-connect { max-width: 100%; overflow-wrap: anywhere; }
 
 .publish-guide > h2 { margin: 0 0 0.75rem; }
 .publish-methods {

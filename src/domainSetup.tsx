@@ -18,16 +18,18 @@ export function useDomainSetup(
   host: string,
   team: string | undefined,
   returning: boolean,
+  wildcard = false,
 ) {
   const [revision, refresh] = useState(0);
   const [result, setResult] = useState<{ key: string; data: Setup }>();
-  const key = host && JSON.stringify([host, team, revision]);
+  const key = host && JSON.stringify([host, team, revision, wildcard]);
   const data = key && result?.key === key ? result.data : undefined;
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ domain: host });
     if (team) params.set("team", team);
+    if (wildcard) params.set("wildcard", "true");
     let timer: number;
     let attempts = 0;
     async function check() {
@@ -96,6 +98,96 @@ function Registrars({ domain }: { domain: string }) {
   );
 }
 
+interface ConnectProps {
+  host: string;
+  team: string;
+  deploy: DeployMethod;
+  provider: string;
+  wildcard?: boolean;
+  disabled?: boolean;
+}
+
+export function ConnectButton(props: ConnectProps) {
+  // Changing the selected scope or team must cancel any pending redirect.
+  return (
+    <ConnectAction
+      key={JSON.stringify([props.host, props.team, props.wildcard])}
+      {...props}
+    />
+  );
+}
+
+function ConnectAction({
+  host,
+  team,
+  deploy,
+  provider,
+  wildcard,
+  disabled,
+}: ConnectProps) {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<AbortController>();
+  useEffect(() => () => pending.current?.abort(), []);
+  async function connect() {
+    if (disabled || opening) return;
+    setOpening(true);
+    setFailed(false);
+    const controller = (pending.current = new AbortController());
+    try {
+      const response = await request("/api/web/domain-connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          domain: host,
+          team,
+          deploy,
+          wildcard: wildcard || undefined,
+        }),
+      });
+      const { url } = await response.json();
+      if (controller.signal.aborted) return;
+      const destination = new URL(url);
+      if (destination.protocol !== "https:") throw new Error();
+      location.assign(destination.href);
+    } catch {
+      if (!controller.signal.aborted) {
+        setOpening(false);
+        setFailed(true);
+      }
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        class={
+          wildcard
+            ? "domain-wildcard-connect launch-outlined"
+            : "domain-connect launch-outlined"
+        }
+        disabled={disabled || opening}
+        onClick={connect}
+      >
+        {opening
+          ? t("Opening {provider}…", { provider })
+          : wildcard
+            ? t("Configure *.{host} with {provider}", { host, provider })
+            : t("Configure DNS with {provider}", { provider })}
+      </button>
+      {failed && (
+        <p role="alert" class="files-error">
+          {t(
+            "Couldn’t open the DNS provider. Try again or set up DNS manually.",
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
 interface Props {
   host: string;
   team?: string;
@@ -116,35 +208,6 @@ export function DomainSetup({
   lookup,
 }: Props) {
   const { data, checkAgain } = lookup;
-  const [opening, setOpening] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const pending = useRef<AbortController>();
-  useEffect(() => () => pending.current?.abort(), []);
-  async function connect() {
-    if (!data?.canConnect || !team || !canWrite || opening) return;
-    setOpening(true);
-    setFailed(false);
-    const controller = (pending.current = new AbortController());
-    try {
-      const response = await request("/api/web/domain-connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({ domain: host, team, deploy }),
-      });
-      const { url } = await response.json();
-      if (controller.signal.aborted) return;
-      const destination = new URL(url);
-      if (destination.protocol !== "https:") throw new Error();
-      location.assign(destination.href);
-    } catch {
-      if (!controller.signal.aborted) {
-        setOpening(false);
-        setFailed(true);
-      }
-    }
-  }
-
   if (!data)
     return (
       <p role="status" class="domain-pending">
@@ -169,8 +232,8 @@ export function DomainSetup({
           });
     if (provider)
       return t(
-        "{provider} supports Domain Connect. Automatic setup for xmit isn’t enabled here yet.",
-        { provider },
+        "Automatic DNS setup with {provider} is unavailable for {host}.",
+        { provider, host },
       );
     if (host === zone)
       return t(
@@ -217,25 +280,14 @@ export function DomainSetup({
           <Registrars domain={domain} />
         </>
       )}
-      {failed && (
-        <p role="alert" class="files-error">
-          {t(
-            "Couldn’t open the DNS provider. Try again or set up DNS manually.",
-          )}
-        </p>
-      )}
       <div class="domain-actions">
         {canWrite && team && !verified && canConnect && provider && (
-          <button
-            type="button"
-            class="domain-connect launch-outlined"
-            disabled={opening}
-            onClick={connect}
-          >
-            {opening
-              ? t("Opening {provider}…", { provider })
-              : t("Configure DNS with {provider}", { provider })}
-          </button>
+          <ConnectButton
+            host={host}
+            team={team}
+            deploy={deploy}
+            provider={provider}
+          />
         )}
         {!available && (
           <Link
@@ -246,15 +298,7 @@ export function DomainSetup({
           </Link>
         )}
         {!verified && (
-          <button
-            type="button"
-            class="domain-retry"
-            disabled={opening}
-            onClick={() => {
-              setFailed(false);
-              checkAgain();
-            }}
-          >
+          <button type="button" class="domain-retry" onClick={checkAgain}>
             {t("Check again")}
           </button>
         )}
