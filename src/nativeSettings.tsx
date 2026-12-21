@@ -429,7 +429,7 @@ function DomainSettings({
               {domain.name}
               {" · "}
               {domain.paused
-                ? t("Certificate paused")
+                ? t("Certificate issuance paused")
                 : domain.certificateRecorded
                   ? t("Certificate recorded")
                   : t("No certificate recorded")}{" "}
@@ -438,7 +438,7 @@ function DomainSettings({
                   disabled={busy}
                   onClick={() => update(domain.name, true)}
                 >
-                  {t("Clear certificate pause")}
+                  {t("Resume certificate issuance")}
                 </button>
               )}
               {canWrite && (
@@ -481,7 +481,7 @@ function DomainSettings({
         <>
           <p>
             {rich(
-              "For a subdomain, point a DNS-only CNAME to {target}. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
+              "For a subdomain, create a CNAME pointing to {target} with the proxy disabled. For a root domain, point an ALIAS or ANAME to the same target and add {record}.",
               {
                 target: <code>{team}.xmit.co.</code>,
                 record: <code>@ TXT "xmit={team}"</code>,

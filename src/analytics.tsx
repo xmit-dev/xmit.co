@@ -612,10 +612,11 @@ function generateTimeBuckets(
 function formatMetricValue(value: number, metric: string): string {
   const fmt = formats.value;
   if (metric !== "bytes") return fmt.number.format(value);
-  if (value < 1024) return fmt.bytes.format(value);
-  if (value < 1024 ** 2) return fmt.kb.format(value / 1024);
-  if (value < 1024 ** 3) return fmt.mb.format(value / 1024 ** 2);
-  return fmt.gb.format(value / 1024 ** 3);
+  // Intl's kilobytes, megabytes and gigabytes are decimal units.
+  if (value < 1_000) return fmt.bytes.format(value);
+  if (value < 1_000_000) return fmt.kb.format(value / 1_000);
+  if (value < 1_000_000_000) return fmt.mb.format(value / 1_000_000);
+  return fmt.gb.format(value / 1_000_000_000);
 }
 
 interface AnalyticsChartProps {
@@ -1140,8 +1141,8 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
     let end: Date;
     if (timeRange === "custom" && customStart && customEnd) {
       start = new Date(customStart);
-      end = new Date(customEnd);
-      end.setHours(23, 59, 59, 999);
+      // The API uses an exclusive end and groups by UTC days.
+      end = new Date(Date.parse(customEnd) + MS_PER_DAY);
     } else {
       const range =
         TIME_RANGES.find((r) => r.value === timeRange) || TIME_RANGES[1];
@@ -1615,16 +1616,9 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
       </section>
 
       {result && (
-        <section>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "1em",
-            }}
-          >
-            <div class="tabs" style={{ margin: 0 }}>
+        <section class="analytics-results">
+          <div class="analytics-results-actions">
+            <div class="tabs">
               <button
                 type="button"
                 class={viewMode === "chart" ? "active" : ""}

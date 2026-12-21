@@ -262,7 +262,9 @@ export function IndieAuthConsent() {
                   identity: (
                     <>
                       <strong>{identity}</strong>
-                      {site.name ? ` (${site.name})` : ""}
+                      {site.name && site.name !== identity
+                        ? ` (${site.name})`
+                        : ""}
                     </>
                   ),
                 })}

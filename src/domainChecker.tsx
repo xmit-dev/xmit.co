@@ -54,14 +54,14 @@ export function validatePresetSubdomain(subdomain: string): {
   if (!subdomain) return { valid: true };
   const subdomainOnly = presetLabel(subdomain);
   if (!subdomainOnly) return { valid: true };
-  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(subdomainOnly)) {
-    return { valid: false, error: t("Invalid subdomain format") };
-  }
   if (subdomainOnly.includes(".")) {
     return {
       valid: false,
       error: t("Subdomain must be a single part (e.g., mysite)"),
     };
+  }
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(subdomainOnly)) {
+    return { valid: false, error: t("Invalid subdomain format") };
   }
   if (subdomainOnly.length > 63) {
     return { valid: false, error: t("Subdomain too long (max 63 characters)") };

@@ -90,7 +90,7 @@ export function TeamLinks({ id, name, site }: Item & { site?: boolean }) {
         aria-label={t("Team dashboard for {team}", { team: label })}
       >
         <span aria-hidden="true">🏭</span>{" "}
-        {site ? (name ? t("Team {name}", { name }) : label) : t("Team dashboard")}
+        {site ? (name ? t("Team: {name}", { name }) : label) : t("Team dashboard")}
       </Link>
       <Link href={teamApiKeysUrl(id)} aria-label={t("Team API keys for {team}", { team: label })}>
         <span aria-hidden="true">🔑</span> {t("Team API keys")}

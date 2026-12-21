@@ -51,7 +51,7 @@ function editorMessages(path: string) {
       "Go to line": t("Go to line"),
       go: t("go"),
       "replaced match on line $": t("replaced match on line $"),
-      "replaced $ matches": t("replaced $ matches"),
+      "replaced $ matches": t("Matches replaced: $"),
       "Selection deleted": t("Selection deleted"),
       Completions: t("Completions"),
       "Folded lines": t("Folded lines"),

@@ -41,7 +41,7 @@ const unchanged: Record<string, Set<string>> = {
     "Diagnostics",
   ]),
   de: new Set([
-    "Team {name}",
+    "Team: {name}",
     "Teams",
     "Name",
     "Passkeys",
@@ -67,6 +67,7 @@ const unchanged: Record<string, Set<string>> = {
     "Subdomain",
   ]),
   es: new Set([
+    "Bot",
     "Total",
     "Bytes",
     "Blog",
@@ -75,7 +76,7 @@ const unchanged: Record<string, Set<string>> = {
     "{size} MiB",
   ]),
   it: new Set([
-    "Team {name}",
+    "Team: {name}",
     "Email",
     "Team",
     "Query",
@@ -90,8 +91,13 @@ const unchanged: Record<string, Set<string>> = {
 };
 
 function slots(message: string) {
-  return (message.match(/{\w+}|\$/g) ?? []).sort();
+  // Keep CodeMirror's $ marker and numbered redirect captures distinct.
+  return (message.match(/{\w+}|\$\d*/g) ?? []).sort();
 }
+
+// These are literal commands, filenames and identifiers users must enter as-is.
+const literals =
+  /xmit set-key|XMIT_KEY|index\.html|xmit\.toml|xmit\.json|\.env\b|\.git\b|node_modules|redirect_uri|client_id|authorization_code/g;
 
 // Read every catalog, including entries only reached by specific server errors.
 // Calling the actual translator also checks the mapping between tuple positions
@@ -128,6 +134,8 @@ for (const file of files.filter((file) => file.startsWith("locales/"))) {
               const context = code + " • " + key;
               expect(value.trim().length, context).toBeGreaterThan(0);
               expect(slots(value), context).toEqual(slots(key));
+              for (const literal of key.match(literals) ?? [])
+                expect(value, context).toContain(literal);
               if (index === 0) expect(value).toBe(key);
               else {
                 const entry = values[index - 1];

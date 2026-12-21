@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { encode } from "cbor2";
+import { decode, encode } from "cbor2";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { locale, locales } from "../src/i18n";
@@ -79,7 +79,9 @@ const api: Record<string, unknown> = {
   "/files/1/history/launches": { entries: [] },
   "/key-requests/1": { name: "Test", approved: false },
   "/tickets/counts": { customer: 0, staff: 0 },
-  "/teams/1/tickets": { tickets: [ticket] },
+  "/teams/1/tickets": {
+    tickets: [ticket, { ...ticket, id: "2", status: 2, messageCount: 1 }],
+  },
   "/helpdesk": { tickets: [ticket] },
   "/tickets/1": ticket,
   "/tickets/1/messages": [],
@@ -121,7 +123,11 @@ const browser = await chromium.launch({ executablePath });
 try {
   await server.listen();
   const baseURL = server.resolvedUrls!.local[0];
-  const page = await browser.newPage({ baseURL, locale: "fr-CA" });
+  const page = await browser.newPage({
+    baseURL,
+    locale: "fr-CA",
+    timezoneId: "America/Los_Angeles",
+  });
   page.setDefaultTimeout(10000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -194,11 +200,59 @@ try {
             dispatchEvent(new PopStateEvent("popstate"));
           }, path);
         await main.getByText(text()).first().waitFor();
-        if (path === testURLs["/analytics"])
+        if (path === testURLs["/analytics"]) {
           assert.equal(
             await main.locator("td.count").innerText(),
             (12345).toLocaleString(language),
           );
+          await page.setViewportSize({ width: 320, height: 800 });
+          assert(
+            await main
+              .locator("th")
+              .evaluateAll((cells) =>
+                cells.every((cell) => cell.scrollWidth <= cell.clientWidth + 1),
+              ),
+            "Localized table headings must fit without truncation",
+          );
+          await page.setViewportSize({ width: 1280, height: 720 });
+        }
+        if (path === "/support") {
+          await main
+            .getByRole("heading", { name: admin("Closed conversations") })
+            .waitFor();
+          const counts = await main.locator(".ticket-info").allInnerTexts();
+          const zero =
+            language === "fr" ? "{count} message" : "{count} messages";
+          assert(counts[0].endsWith(admin(zero, { count: 0 })));
+          assert(counts[1].endsWith(admin("{count} message", { count: 1 })));
+        }
+        if (path === "/admin/new") {
+          await main
+            .getByLabel(publish("Subdomain"), { exact: true })
+            .fill("my.site");
+          await main
+            .getByText(
+              publish("Subdomain must be a single part (e.g., mysite)"),
+            )
+            .waitFor();
+        }
+        if (path === "/admin/site/1") {
+          const target = main.getByText("1.xmit.co.", { exact: true });
+          await target.waitFor();
+          assert(!(await main.innerText()).includes("1.xmit.co.."));
+        }
+        if (path === "/admin/site/1/publish") {
+          const details = main.locator(".publish-zip details");
+          await details.locator("summary").click();
+          const instructions = await details.innerText();
+          for (const label of [
+            publish("Launch site"),
+            files("Publishing history"),
+            files("Uploads"),
+            files("Launch"),
+          ])
+            assert(instructions.includes(label), label);
+        }
         if (language !== "en")
           assert(
             !(await main.innerText()).includes(english),
@@ -264,6 +318,31 @@ try {
     }
     console.log(`${language}: ${paths.length} routes passed`);
   }
+  // A custom date covers the whole UTC day, even west of UTC on a DST change.
+  const query = page.waitForRequest("**/api/web/analytics");
+  await page.goto(
+    "/analytics?view=table&metric=bytes&range=custom&start=2024-03-10&end=2024-03-10",
+  );
+  const request = decode((await query).postDataBuffer()!, {
+    preferMap: true,
+  }) as Map<number, Date>;
+  assert.equal(request.get(2)?.toISOString(), "2024-03-10T00:00:00.000Z");
+  assert.equal(request.get(3)?.toISOString(), "2024-03-11T00:00:00.000Z");
+  for (const language of locales) {
+    await picker.selectOption(language);
+    const bytes = await page.evaluate(
+      (lang) =>
+        new Intl.NumberFormat(lang, {
+          style: "unit",
+          unit: "kilobyte",
+          unitDisplay: "narrow",
+          maximumFractionDigits: 1,
+        }).format(12.345),
+      language,
+    );
+    await main.getByText(bytes, { exact: true }).waitFor();
+  }
+
   // Guests see sign-up and sign-in actions instead of the staff menu.
   await page.route("**/api/web/account", (route) =>
     route.fulfill({ status: 401 }),

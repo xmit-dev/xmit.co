@@ -195,7 +195,7 @@ function DocsPage({
           {t("Documentation")}
         </h1>
         <div class="publish-guide" id="publish">
-          <h2>{t("Choose how to publish")}</h2>
+          <h2>{publish("Choose how to publish")}</h2>
           <PublishMethods selected={deployMethod} onSelect={setDeployMethod} />
           {siteURL && (
             <p class="publish-address">
@@ -235,7 +235,7 @@ function DocsPage({
                     {rich(
                       "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.",
                       {
-                        preview: <strong>{publish("Open preview")}</strong>,
+                        preview: <strong>{files("Open preview")}</strong>,
                         launch: <strong>{publish("Launch site")}</strong>,
                       },
                     )}

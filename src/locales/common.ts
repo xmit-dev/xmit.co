@@ -17,10 +17,10 @@ export const { t, rich } = defineMessages({
   "Running in the European Union on renewable energy.": [
     "Nos serveurs sont situés dans l’Union européenne et fonctionnent à l’énergie renouvelable.",
     "Wir betreiben xmit in der EU mit Strom aus erneuerbaren Quellen.",
-    "Alojado en la Unión Europea con energía renovable.",
-    "Ospitato nell’Unione europea con energia rinnovabile."
+    "Nuestros servidores están en la Unión Europea y funcionan con energía renovable.",
+    "I server di xmit si trovano nell’Unione europea e utilizzano energia da fonti rinnovabili."
   ],
-  "Sponsored by {sponsor}.": ["Avec le soutien de {sponsor}.", "Unterstützt von {sponsor}.", "Con el patrocinio de {sponsor}.", "Con il sostegno di {sponsor}."],
+  "Sponsored by {sponsor}.": ["Avec le soutien d’{sponsor}.", "Unterstützt von {sponsor}.", "Con el patrocinio de {sponsor}.", "Con il sostegno di {sponsor}."],
   "Status": ["État du service", "Systemstatus", "Estado del servicio", "Stato del servizio"],
   "Blog": ["Blog", "Blog", "Blog", "Blog"],
   "xmit — launch fast": ["xmit — publiez en un instant", "xmit — schnell online", "xmit — publica al instante", "xmit — pubblica in un attimo"],
@@ -39,7 +39,7 @@ export const { t, rich } = defineMessages({
   "From folder to live site.": ["D’un dossier à un site en ligne.", "Vom Ordner zur Website.", "De una carpeta a la web.", "Da una cartella a un sito online."],
   "Free static hosting for your projects. Publish in {browser}, with the {desktop}, or from {terminal}. Start with a free subdomain or bring your own.": [
     "Hébergez gratuitement vos sites statiques. Publiez depuis {browser}, avec {desktop} ou depuis {terminal}. Utilisez un sous-domaine gratuit ou votre propre domaine.",
-    "Kostenloses Hosting für deine statischen Websites. Veröffentliche deine Website direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
+    "Kostenloses Hosting für statische Websites. Veröffentliche dein Projekt direkt {browser}, mit {desktop} oder über {terminal}. Nutze eine kostenlose Subdomain oder deine eigene Domain.",
     "Alojamiento estático gratuito para tus proyectos. Publica desde {browser}, con {desktop} o desde {terminal}. Usa un subdominio gratuito o tu propio dominio.",
     "Hosting statico gratuito per i tuoi progetti. Pubblica dal {browser}, con {desktop} o dal {terminal}. Usa un sottodominio gratuito o il tuo dominio."
   ],
@@ -48,25 +48,25 @@ export const { t, rich } = defineMessages({
   "your terminal": ["votre terminal", "dein Terminal", "tu terminal", "terminale"],
   "{count} domain on xmit": ["{count} domaine sur xmit", "{count} Domain bei xmit", "{count} dominio en xmit", "{count} dominio su xmit"],
   "{count} domains on xmit": ["{count} domaines sur xmit", "{count} Domains bei xmit", "{count} dominios en xmit", "{count} domini su xmit"],
-  "Upload what changed": ["Envoyez uniquement les modifications", "Nur Änderungen hochladen", "Sube solo los cambios", "Carica solo le modifiche"],
+  "Upload what changed": ["N’envoyez que les modifications", "Nur Änderungen hochladen", "Sube solo los cambios", "Carica solo le modifiche"],
   "The browser editor, Oncle Bob, and the xmit CLI skip files xmit already has.": [
-    "Dans le navigateur, avec Oncle Bob ou en ligne de commande, seuls les fichiers manquants sont envoyés à xmit.",
-    "Der Browser-Editor, Oncle Bob und die xmit-CLI überspringen Dateien, die bereits bei xmit vorliegen.",
-    "El editor web, Oncle Bob y la CLI de xmit omiten los archivos que xmit ya tiene.",
+    "L’éditeur en ligne, Oncle Bob et l’outil en ligne de commande xmit ignorent les fichiers déjà présents sur xmit.",
+    "Der Browser-Editor, Oncle Bob und die xmit-CLI überspringen Dateien, die schon bei xmit gespeichert sind.",
+    "El editor web, Oncle Bob y la CLI de xmit omiten los archivos que ya están en xmit.",
     "L’editor nel browser, Oncle Bob e la CLI di xmit saltano i file già presenti su xmit."
   ],
-  "Preview before you publish": ["Aperçu privé", "Vorschau vor der Veröffentlichung", "Revisa antes de publicar", "Controlla il sito prima di pubblicarlo"],
+  "Preview before you publish": ["Vérifiez votre site avant de le publier", "Vorschau vor der Veröffentlichung", "Revisa tu sitio antes de publicarlo", "Anteprima privata"],
   "Check an upload privately, then put it live when it’s ready.": [
-    "Vérifiez la nouvelle version de votre site avant de la mettre en ligne.",
+    "Consultez l’aperçu privé de la nouvelle version, puis mettez-la en ligne quand elle est prête.",
     "Prüfe deinen Upload in einer privaten Vorschau und veröffentliche ihn, wenn alles passt.",
     "Revisa la nueva versión en privado y publícala cuando esté lista.",
-    "Controlla in privato ciò che hai caricato e pubblicalo quando è pronto."
+    "Controlla la nuova versione del sito in anteprima e pubblicala quando è pronta."
   ],
   "Built-in analytics": ["Statistiques intégrées", "Integrierte Statistiken", "Estadísticas integradas", "Statistiche integrate"],
   "See request counts and data transfer without a tracking script.": [
     "Consultez le nombre de requêtes et le volume de données transférées sans script de suivi.",
-    "Sieh dir die Anzahl der Anfragen und das übertragene Datenvolumen ohne Tracking-Skript an.",
-    "Consulta el número de solicitudes y los datos transferidos sin scripts de seguimiento.",
+    "Du siehst, wie viele Anfragen eingehen und wie viele Daten übertragen werden – ganz ohne Tracking-Skript.",
+    "Consulta el número de solicitudes y el volumen de datos transferidos sin usar scripts de seguimiento.",
     "Consulta il numero di richieste e il volume di dati trasferiti senza script di tracciamento."
   ],
   "Need redirects, custom headers, or an SPA fallback?": [
@@ -79,22 +79,22 @@ export const { t, rich } = defineMessages({
   "Install xmit": ["Installer xmit", "xmit installieren", "Instalar xmit", "Installa xmit"],
   "Install app": ["Installer l’application", "App installieren", "Instalar aplicación", "Installa l’app"],
   "Dismiss install suggestion": ["Masquer la suggestion d’installation", "Installationshinweis schließen", "Ocultar sugerencia de instalación", "Chiudi il suggerimento di installazione"],
-  "In Safari, tap {share}, then {home}. Keep {webApp} on if it appears, then tap {add}.": [
-    "Dans Safari, touchez {share}, puis {home}. Si l’option {webApp} apparaît, laissez-la activée et touchez {add}.",
-    "Tippe in Safari auf {share} und dann auf {home}. Lass {webApp} aktiviert, falls die Option erscheint, und tippe auf {add}.",
-    "En Safari, toca {share} y luego {home}. Si aparece la opción {webApp}, déjala activada y toca {add}.",
-    "In Safari, tocca {share} e poi {home}. Se vedi l’opzione {webApp}, lasciala attiva e tocca {add}."
+  "In Safari, tap {share}, then {home}. If you see {webApp}, make sure it’s on. Then tap {add}.": [
+    "Dans Safari, touchez {share}, puis {home}. Si l’option {webApp} apparaît, vérifiez qu’elle est activée. Touchez ensuite {add}.",
+    "Tippe in Safari auf „{share}“ und dann auf „{home}“. Falls die Option „{webApp}“ angezeigt wird, stelle sicher, dass sie aktiviert ist. Tippe dann auf „{add}“.",
+    "En Safari, toca {share} y luego {home}. Si aparece la opción {webApp}, comprueba que esté activada. Después, toca {add}.",
+    "In Safari, tocca {share} e poi {home}. Se vedi l’opzione {webApp}, assicurati che sia attiva. Infine, tocca {add}."
   ],
   "Share": ["Partager", "Teilen", "Compartir", "Condividi"],
-  "Add to Home Screen": ["Sur l’écran d’accueil", "Zum Home-Bildschirm", "Añadir a pantalla de inicio", "Aggiungi alla schermata Home"],
+  "Add to Home Screen": ["Sur l’écran d’accueil", "Zu Home-Bildschirm hinzufügen", "Añadir a pantalla de inicio", "Aggiungi alla schermata Home"],
   "Open as Web App": ["Ouvrir comme app web", "Als Web-App öffnen", "Abrir como app web", "Apri come app web"],
   "Add": ["Ajouter", "Hinzufügen", "Añadir", "Aggiungi"],
   "In Chrome, open the menu and choose {shortcut}, then {install}.": [
     "Dans Chrome, ouvrez le menu et sélectionnez {shortcut}, puis {install}.",
-    "Öffne in Chrome das Menü und wähle {shortcut} und dann {install}.",
+    "Öffne in Chrome das Menü und wähle zuerst „{shortcut}“ und dann „{install}“.",
     "En Chrome, abre el menú y selecciona {shortcut} y luego {install}.",
     "In Chrome, apri il menu e scegli {shortcut}, poi {install}."
   ],
-  "Install and create shortcut": ["Installer et créer un raccourci", "Installieren und Verknüpfung erstellen", "Instalar y crear acceso directo", "Installa e crea una scorciatoia"],
+  "Install and create shortcut": ["Installer et créer un raccourci", "Installieren und Verknüpfung erstellen", "Instalar y crear acceso directo", "Installa e crea scorciatoia"],
   "Install": ["Installer", "Installieren", "Instalar", "Installa"]
 });

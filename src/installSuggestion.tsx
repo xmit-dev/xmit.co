@@ -76,7 +76,7 @@ export function InstallSuggestion() {
         ) : appleMobile ? (
           <p>
             {rich(
-              "In Safari, tap {share}, then {home}. Keep {webApp} on if it appears, then tap {add}.",
+              "In Safari, tap {share}, then {home}. If you see {webApp}, make sure it’s on. Then tap {add}.",
               {
                 share: <strong>{t("Share")}</strong>,
                 home: <strong>{t("Add to Home Screen")}</strong>,

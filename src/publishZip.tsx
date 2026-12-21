@@ -29,8 +29,8 @@ interface PublishZipProps {
 export function PublishZip(props: PublishZipProps) {
   const steps = [
     ["upload", t("Upload ZIP")],
-    ["preview", t("Preview")],
-    ["launch", t("Launch")],
+    ["preview", fileText("Preview")],
+    ["launch", fileText("Launch")],
   ] as const;
 
   const { id, draft } = props;
@@ -58,7 +58,8 @@ export function PublishZip(props: PublishZipProps) {
         <summary>{t("How do updates and rollbacks work?")}</summary>
         <p>
           {t(
-            "Upload the complete ZIP each time. Your browser checks each file and sends only new content, even if you rename or move files. Your live site stays the same until you click Launch site.",
+            "Upload the complete ZIP each time. Your browser checks each file and sends only new content, even if you rename or move files. Your live site stays the same until you click {launch}.",
+            { launch: t("Launch site") },
           )}
         </p>
         <p>
@@ -68,15 +69,16 @@ export function PublishZip(props: PublishZipProps) {
         </p>
         <p>
           {rich(
-            "To roll back, open {settings}, choose {uploads} under Publishing history, then click {launch} on the version you want.",
+            "To roll back, open {settings}, choose {uploads} under {history}, then click {launch} on the version you want.",
             {
               settings: (
                 <Link href={`/admin/site/${encodeURIComponent(id)}`}>
                   {t("Site settings")}
                 </Link>
               ),
-              uploads: <strong>{t("Uploads")}</strong>,
-              launch: <strong>{t("Launch")}</strong>,
+              history: fileText("Publishing history"),
+              uploads: <strong>{fileText("Uploads")}</strong>,
+              launch: <strong>{fileText("Launch")}</strong>,
             },
           )}
         </p>
@@ -97,7 +99,7 @@ function activityText(activity: UploadProgress | "unpacking") {
   if (activity === "checking") return fileText("Checking for changes…");
   return fileText(
     activity.phase === "uploading"
-      ? "Uploading changes ({checked} of {total} files checked)…"
+      ? "Uploading changes (files checked: {checked} of {total})…"
       : "Checking files ({checked} of {total})…",
     {
       checked: activity.checked.toLocaleString(locale.value),
@@ -292,7 +294,7 @@ function ZipReview({
     <div ref={panel} tabIndex={-1} class="zip-review">
       <p class="zip-summary">
         <strong>{name}</strong> · {fileCount(count)} ·{" "}
-        {t("Upload #{upload}", { upload })}
+        {fileText("Upload #{upload}", { upload })}
       </p>
       {step !== "done" && !draft.homepage && (
         <p class="zip-warning">
@@ -323,7 +325,7 @@ function ZipReview({
           >
             {liveHost
               ? t("Open {host}", { host: liveHost })
-              : t("Open preview")}{" "}
+              : fileText("Open preview")}{" "}
             ↗
           </a>
         </>
@@ -353,7 +355,7 @@ function ZipReview({
                   changeDraft({ ...draft, step: "launch" });
               }}
             >
-              {t("Open preview")} ↗
+              {fileText("Open preview")} ↗
             </a>
             {step === "preview" ? (
               <button

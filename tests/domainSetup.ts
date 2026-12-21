@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { locale, locales } from "../src/i18n";
+import { t } from "../src/locales/domainSetup";
 
 const executablePath = process.env.CHROMIUM_PATH || Bun.which("chromium");
 assert(executablePath, "Install Chromium or set CHROMIUM_PATH");
@@ -239,6 +241,27 @@ try {
   await connect.click();
   await setup.getByRole("alert").waitFor();
   assert(await manual.isVisible());
+
+  // Switching languages should preserve the error and both recovery options.
+  const picker = page.locator(".language-picker");
+  const lookupCount = lookups.length;
+  for (const language of locales.toReversed()) {
+    locale.value = language;
+    await picker.selectOption(language);
+    await setup
+      .getByText(
+        t("Couldn’t open the DNS provider. Try again or set up DNS manually."),
+        { exact: true },
+      )
+      .waitFor();
+    assert.equal(
+      await connect.innerText(),
+      t("Configure DNS with {provider}", { provider: "Cloudflare" }),
+    );
+    assert.equal(await manual.innerText(), t("Set up DNS manually"));
+  }
+  assert.equal(lookups.length, lookupCount);
+
   const changedTeam = page.waitForResponse(
     (response) =>
       response.url().includes("/domain-setup?") &&

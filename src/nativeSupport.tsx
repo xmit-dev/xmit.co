@@ -53,7 +53,7 @@ function TicketList({
       color: "needs-reply",
     },
     { status: desk ? 0 : 1, label: desk ? states[0] : states[1], color: "" },
-    { status: 2, label: states[2], color: "closed" },
+    { status: 2, label: t("Closed conversations"), color: "closed" },
   ];
   return (
     <>
@@ -199,7 +199,7 @@ function Conversation({
         <>
           <h2>{current.title}</h2>
           <p class="ticket-meta">
-            #{id} · {t("Team {name}", { name: current.team })} ·{" "}
+            #{id} · {t("Team #{id}", { id: current.team })} ·{" "}
             {states[current.status]}
           </p>
           <div class="messages">
@@ -408,7 +408,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
               ) : teams.length === 1 ? (
                 <p>
                   {teams[0].name ? (
-                    rich("Team {name}", {
+                    rich("Team: {name}", {
                       name: <strong>{teams[0].name}</strong>,
                     })
                   ) : (

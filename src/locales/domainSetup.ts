@@ -4,14 +4,14 @@ export const { t, rich } = defineMessages({
   "Already in use on xmit": [
     "Déjà utilisé sur xmit",
     "Auf xmit bereits vergeben",
-    "Ya está en uso en xmit",
+    "Ya se usa en xmit",
     "Già in uso su xmit",
   ],
   "Checking registration and DNS…": [
-    "Vérification de l’enregistrement du domaine et du DNS…",
+    "Vérification de l’enregistrement du domaine et de la configuration DNS…",
     "Domainregistrierung und DNS werden geprüft…",
     "Comprobando el registro del dominio y el DNS…",
-    "Verifica della registrazione del dominio e del DNS…",
+    "Verifica della registrazione del dominio e dei record DNS…",
   ],
   "{domain} appears to be available. Confirm availability and pricing with a registrar.":
     [
@@ -34,9 +34,9 @@ export const { t, rich } = defineMessages({
   ],
   "{provider} supports Domain Connect. Automatic setup for xmit isn’t enabled here yet.":
     [
-      "{provider} prend en charge Domain Connect. La configuration automatique de xmit n’est pas encore activée ici.",
+      "{provider} prend en charge Domain Connect. La configuration DNS automatique pour xmit n’est pas disponible pour ce domaine.",
       "{provider} unterstützt Domain Connect. Die automatische Einrichtung für xmit ist hier noch nicht aktiviert.",
-      "{provider} admite Domain Connect. La configuración automática de xmit aún no está activada aquí.",
+      "{provider} admite Domain Connect, pero aquí todavía no se ha habilitado la configuración automática para xmit.",
       "{provider} supporta Domain Connect. La configurazione automatica di xmit non è ancora attiva qui.",
     ],
   "Automatic setup isn’t available for this domain. You can still configure DNS manually.":
@@ -48,19 +48,19 @@ export const { t, rich } = defineMessages({
     ],
   "Set up the root domain manually with an ALIAS or a flattened CNAME.": [
     "Configurez la racine du domaine manuellement avec un ALIAS ou un CNAME aplati.",
-    "Richte die Stammdomain manuell mit einem ALIAS oder einem CNAME mit Flattening ein.",
-    "Configura el dominio raíz manualmente con un ALIAS o un CNAME aplanado.",
-    "Configura manualmente il dominio radice con un ALIAS o un CNAME con flattening.",
+    "Richte die Stammdomain manuell ein. Verwende dafür einen ALIAS-Eintrag oder einen CNAME-Eintrag mit aktiviertem Flattening.",
+    "Configura el dominio raíz manualmente con un registro ALIAS o un registro CNAME con aplanamiento.",
+    "Per configurare manualmente il dominio radice, usa un record ALIAS oppure un record CNAME con il flattening attivo.",
   ],
   "Configure DNS with {provider}": [
     "Configurer le DNS avec {provider}",
-    "DNS mit {provider} einrichten",
+    "DNS bei {provider} einrichten",
     "Configurar el DNS con {provider}",
     "Configura il DNS con {provider}",
   ],
   "Sign in and select a team to configure DNS with {provider}.": [
     "Connectez-vous et choisissez une équipe pour configurer le DNS avec {provider}.",
-    "Melde dich an und wähle ein Team aus, um DNS mit {provider} einzurichten.",
+    "Melde dich an und wähle ein Team aus, um DNS bei {provider} einzurichten.",
     "Inicia sesión y elige un equipo para configurar el DNS con {provider}.",
     "Accedi e seleziona un team per configurare il DNS con {provider}.",
   ],
@@ -89,19 +89,19 @@ export const { t, rich } = defineMessages({
     "Verifica presso un registrar",
   ],
   "Looking for another domain?": [
-    "Vous cherchez un autre domaine ?",
+    "Vous cherchez un autre domaine ?",
     "Suchst du eine andere Domain?",
     "¿Buscas otro dominio?",
     "Cerchi un altro dominio?",
   ],
   "Ownership verified for team #{team}.": [
-    "La propriété du domaine a été vérifiée pour l’équipe nº {team}.",
-    "Die Inhaberschaft wurde für Team Nr. {team} bestätigt.",
+    "La propriété du domaine a été vérifiée pour l’équipe nº {team}.",
+    "Die Domaininhaberschaft wurde für Team Nr. {team} bestätigt.",
     "Se ha verificado la propiedad del dominio para el equipo n.º {team}.",
     "Proprietà del dominio verificata per il team n. {team}.",
   ],
   "We’re waiting for the DNS records for team #{team}.": [
-    "En attente des enregistrements DNS de l’équipe nº {team}.",
+    "En attente des enregistrements DNS de l’équipe nº {team}.",
     "Wir warten auf die DNS-Einträge für Team Nr. {team}.",
     "Estamos esperando los registros DNS del equipo n.º {team}.",
     "In attesa dei record DNS del team n. {team}.",
@@ -129,6 +129,6 @@ export const { t, rich } = defineMessages({
     "Vérifiez les enregistrements chez votre fournisseur DNS avant d’approuver les modifications.",
     "Prüfe die Einträge bei deinem DNS-Anbieter, bevor du die Änderungen bestätigst.",
     "Revisa los registros en la página de tu proveedor de DNS antes de aprobar los cambios.",
-    "Controlla i record presso il tuo provider DNS prima di approvare le modifiche.",
+    "Controlla i record nel pannello del tuo provider DNS prima di approvare le modifiche.",
   ],
 });

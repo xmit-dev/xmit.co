@@ -10,26 +10,20 @@ export const { t, rich } = defineMessages({
   "Use a wildcard for multiple sites on the same team": [
     "Utiliser un enregistrement générique pour plusieurs sites de la même équipe",
     "Einen Wildcard-Eintrag für mehrere Websites desselben Teams verwenden",
-    "Usar un comodín para varios sitios del mismo equipo",
-    "Usare un carattere jolly per più siti dello stesso team",
+    "Usar un registro comodín para varios sitios del mismo equipo",
+    "Usa un record DNS con carattere jolly per più siti dello stesso team",
   ],
   "These records point every subdomain without its own DNS records to xmit.": [
-    "Ces enregistrements font pointer vers xmit tous les sous-domaines sans enregistrements DNS propres.",
+    "Grâce à ces enregistrements, tous les sous-domaines sans enregistrement DNS spécifique pointent vers xmit.",
     "Mit diesen Einträgen verweisen alle Subdomains ohne eigene DNS-Einträge auf xmit.",
-    "Estos registros apuntan a xmit todos los subdominios que no tienen registros DNS propios.",
-    "Questi record fanno puntare a xmit tutti i sottodomini privi di record DNS propri.",
+    "Con estos registros, todos los subdominios sin registros DNS propios apuntan a xmit.",
+    "Con questi record, tutti i sottodomini senza record DNS propri puntano a xmit.",
   ],
   "Documentation": [
     "Documentation",
     "Dokumentation",
     "Documentación",
     "Documentazione",
-  ],
-  "Choose how to publish": [
-    "Choisir un mode de publication",
-    "Veröffentlichungsmethode wählen",
-    "Elige cómo publicar tu sitio",
-    "Scegli come pubblicare il sito",
   ],
   "Site address {address}": [
     "Adresse du site : {address}",
@@ -40,13 +34,13 @@ export const { t, rich } = defineMessages({
   "Upload a ZIP": [
     "Envoyer un fichier ZIP",
     "ZIP-Datei hochladen",
-    "Subir un archivo ZIP",
+    "Sube un archivo ZIP",
     "Carica un file ZIP",
   ],
   "Zip the folder containing {index} or its contents. Include the whole site, even when updating it. The ZIP can be up to 100 MB.":
     [
       "Compressez au format ZIP le dossier contenant {index} ou son contenu. Incluez tout le site, même pour une mise à jour. La taille du fichier ZIP est limitée à 100 Mo.",
-      "Erstelle eine ZIP-Datei aus dem Ordner mit {index} oder aus dessen Inhalt. Schließe auch bei Aktualisierungen die gesamte Website ein. Die ZIP-Datei darf bis zu 100 MB groß sein.",
+      "Packe den Ordner mit {index} oder nur seinen Inhalt in eine ZIP-Datei. Sie muss auch bei Updates die gesamte Website enthalten und darf höchstens 100 MB groß sein.",
       "Comprime en un ZIP la carpeta que contiene {index} o su contenido. Incluye todo el sitio, incluso si solo lo estás actualizando. El ZIP puede ocupar hasta 100 MB.",
       "Comprimi in formato ZIP la cartella che contiene {index} o il suo contenuto. Includi l’intero sito anche per gli aggiornamenti. Il file ZIP può avere una dimensione massima di 100 MB.",
     ],
@@ -54,8 +48,8 @@ export const { t, rich } = defineMessages({
     [
       "Choisissez une adresse pour le site, puis déposez votre fichier ZIP dans la zone « {upload} ». Un brouillon privé sera enregistré.",
       "Wähle eine Website-Adresse und ziehe deine ZIP-Datei in den Bereich {upload}. Dadurch wird ein privater Entwurf gespeichert.",
-      "Elige una dirección para el sitio y suelta el archivo ZIP en la sección {upload}. Se guardará un borrador privado.",
-      "Scegli un indirizzo per il sito, poi trascina il file ZIP in {upload}. Verrà salvata una bozza privata.",
+      "Elige una dirección para el sitio y suelta el archivo ZIP en la sección «{upload}». Se guardará un borrador privado.",
+      "Scegli un indirizzo per il sito e trascina il file ZIP nell’area {upload}. xmit salverà una bozza privata.",
     ],
   "Click {preview} to check your pages and links. Return to xmit and click {launch} to replace the live site.":
     [
@@ -67,7 +61,7 @@ export const { t, rich } = defineMessages({
   "Edit in the browser": [
     "Modifier dans le navigateur",
     "Im Browser bearbeiten",
-    "Editar en el navegador",
+    "Edita el sitio en el navegador",
     "Modifica nel browser",
   ],
   "Choose a site address, then click {editor}.": [
@@ -85,14 +79,14 @@ export const { t, rich } = defineMessages({
   "Save your changes, click {preview} to check them and choose {launch} when you’re ready.":
     [
       "Enregistrez vos modifications, cliquez sur {preview} pour les vérifier, puis choisissez {launch} quand tout est prêt.",
-      "Speichere deine Änderungen und überprüfe sie mit {preview}. Wähle {launch}, sobald alles bereit ist.",
+      "Speichere deine Änderungen und klicke auf „{preview}“, um sie zu prüfen. Wähle „{launch}“, wenn alles passt.",
       "Guarda los cambios, haz clic en {preview} para revisarlos y elige {launch} cuando todo esté listo.",
       "Salva le modifiche, fai clic su {preview} per verificarle e scegli {launch} quando è tutto pronto.",
     ],
   "Set up Oncle Bob": [
     "Configurer Oncle Bob",
     "Oncle Bob einrichten",
-    "Configurar Oncle Bob",
+    "Configura Oncle Bob",
     "Configura Oncle Bob",
   ],
   "Download Oncle Bob": [
@@ -104,7 +98,7 @@ export const { t, rich } = defineMessages({
   "{download}, then create a project or import your site folder.": [
     "{download}, puis créez un projet ou importez le dossier de votre site.",
     "{download} und erstelle dann ein Projekt oder importiere den Ordner deiner Website.",
-    "{download} y crea un proyecto o importa la carpeta de tu sitio.",
+    "{download}. Después, crea un proyecto o importa la carpeta de tu sitio.",
     "{download}, poi crea un progetto o importa la cartella del tuo sito.",
   ],
   "your site’s hostname": [
@@ -115,42 +109,42 @@ export const { t, rich } = defineMessages({
   ],
   "Under {launch}, add a target. Use {provider} as the hosting provider and {host} as the domain.":
     [
-      "Dans {launch}, ajoutez une destination. Indiquez {provider} comme hébergeur et {host} comme domaine.",
+      "Dans l’onglet {launch}, ajoutez une cible. Indiquez {provider} comme hébergeur et {host} comme domaine.",
       "Füge unter {launch} ein Ziel hinzu. Gib {provider} als Hostinganbieter und {host} als Domain an.",
       "En {launch}, añade un destino. Usa {provider} como proveedor de alojamiento y {host} como dominio.",
-      "In {launch} aggiungi una destinazione. Usa {provider} come fornitore di hosting e {host} come dominio.",
+      "Nella scheda {launch}, aggiungi una destinazione. Scegli {provider} per l’hosting e inserisci {host} come dominio.",
     ],
   "a team": ["une équipe", "ein Team", "un equipo", "un team"],
   "Choose {launch}. If Bob asks for an API key, open the request in your browser and choose {personal} or {team} under {issue}. Approve the request, then return to Bob.":
     [
       "Cliquez sur {launch}. Si Oncle Bob demande une clé d’API, ouvrez la demande dans votre navigateur. Sous « {issue} », sélectionnez {personal} ou {team}. Approuvez la demande, puis revenez dans Oncle Bob.",
-      "Wähle {launch}. Falls Bob einen API-Schlüssel anfordert, öffne die Anfrage im Browser und wähle unter {issue} entweder {personal} oder {team}. Bestätige die Anfrage und kehre zu Bob zurück.",
+      "Wähle „{launch}“. Falls Bob einen API-Schlüssel anfordert, öffne die Anfrage im Browser. Wähle unter „{issue}“ entweder „{personal}“ oder {team}. Genehmige die Anfrage und kehre zu Bob zurück.",
       "Elige {launch}. Si Bob te pide una clave de API, abre la solicitud en el navegador y elige {personal} o {team} en {issue}. Aprueba la solicitud y vuelve a Bob.",
-      "Scegli {launch}. Se Bob richiede una chiave API, apri la richiesta nel browser e scegli {personal} o {team} in {issue}. Approva la richiesta e torna a Bob.",
+      "Seleziona {launch}. Se Bob richiede una chiave API, apri la richiesta nel browser e seleziona {personal} o {team} nel campo {issue}. Approva la richiesta e torna a Bob.",
     ],
   "Install {cli}": [
     "Installer {cli}",
     "{cli} installieren",
-    "Instalar {cli}",
+    "Instala {cli}",
     "Installa {cli}",
   ],
   "Set an API key": [
     "Configurer une clé d’API",
     "API-Schlüssel einrichten",
-    "Configurar una clave de API",
+    "Configura una clave de API",
     "Configura una chiave API",
   ],
   "skip to the upload command": [
     "passer à la commande d’envoi",
     "direkt zum Upload-Befehl springen",
-    "ir directamente al comando de subida",
+    "ve directamente al comando de subida",
     "passa al comando di caricamento",
   ],
   "Already installed? {key} or {skip}.": [
     "xmit est déjà installé ? {key} ou {skip}.",
     "Schon installiert? {key} oder {skip}.",
-    "¿Ya lo has instalado? {key} o {skip}.",
-    "Lo hai già installato? {key} o {skip}.",
+    "¿Ya has instalado xmit? {key} o {skip}.",
+    "Hai già installato xmit? {key} o {skip}.",
   ],
   "npm (in your project)": [
     "npm (dans votre projet)",
@@ -184,8 +178,8 @@ export const { t, rich } = defineMessages({
     "Installa xmit con {command}.",
   ],
   "Make sure your {path} includes {bin}.": [
-    "Vérifiez que votre variable {path} contient {bin}.",
-    "Vergewissere dich, dass {bin} in deinem {path} enthalten ist.",
+    "Vérifiez que le répertoire {bin} figure dans la variable {path}.",
+    "Prüfe, ob die Umgebungsvariable {path} den Ordner {bin} enthält.",
     "Asegúrate de que {path} incluya {bin}.",
     "Assicurati che {path} includa {bin}.",
   ],
@@ -209,7 +203,7 @@ export const { t, rich } = defineMessages({
   ],
   "Add a dependency with {command}.": [
     "Ajoutez une dépendance avec {command}.",
-    "Füge mit {command} eine Abhängigkeit hinzu.",
+    "Füge mit {command} die xmit-CLI als Entwicklungsabhängigkeit hinzu.",
     "Añade una dependencia con {command}.",
     "Aggiungi una dipendenza con {command}.",
   ],
@@ -230,13 +224,13 @@ export const { t, rich } = defineMessages({
   "Choose a domain": [
     "Choisir un domaine",
     "Domain auswählen",
-    "Elegir un dominio",
+    "Elige un dominio",
     "Scegli un dominio",
   ],
   "Choose a team": [
     "Choisir une équipe",
     "Team auswählen",
-    "Elegir un equipo",
+    "Elige un equipo",
     "Scegli un team",
   ],
   "Manage teams": [
@@ -254,7 +248,7 @@ export const { t, rich } = defineMessages({
   "Configure DNS": [
     "Configurer le DNS",
     "DNS konfigurieren",
-    "Configurar el DNS",
+    "Configura el DNS",
     "Configura il DNS",
   ],
   "Sign in to get the DNS records for your team.": [
@@ -271,15 +265,15 @@ export const { t, rich } = defineMessages({
   ],
   "For the zone apex, create an {alias} or {aname} record.": [
     "À la racine de la zone, créez un enregistrement {alias} ou {aname}.",
-    "Erstelle für den Zonenursprung einen {alias}- oder {aname}-Eintrag.",
+    "Erstelle für die Stammdomain der DNS-Zone einen {alias}- oder {aname}-Eintrag.",
     "En la raíz de la zona, crea un registro {alias} o {aname}.",
     "Per la radice della zona, crea un record {alias} o {aname}.",
   ],
   "On Cloudflare, use a DNS-only {cname} at {root} in place of {alias}. Cloudflare flattens it automatically.": [
     "Sur Cloudflare, utilisez un {cname} en mode DNS uniquement à la racine ({root}) à la place de l’{alias}. Cloudflare l’aplatit automatiquement.",
-    "Verwende bei Cloudflare für {root} einen {cname}-Eintrag im Modus „Nur DNS“ anstelle von {alias}. Cloudflare führt das Flattening automatisch durch.",
-    "En Cloudflare, usa un {cname} en modo «Solo DNS» en {root} en lugar de {alias}. Cloudflare aplica el aplanamiento automáticamente.",
-    "Su Cloudflare, usa un {cname} in modalità «Solo DNS» su {root} al posto di {alias}. Cloudflare applica il flattening automaticamente.",
+    "Verwende bei Cloudflare für {root} statt eines {alias}-Eintrags einen {cname}-Eintrag im Modus „Nur DNS“. Cloudflare übernimmt das CNAME-Flattening automatisch.",
+    "En Cloudflare, sustituye el registro {alias} de la raíz ({root}) por un {cname} en modo «Solo DNS». Cloudflare aplica el aplanamiento automáticamente.",
+    "Su Cloudflare, per la radice ({root}) usa un record {cname} in modalità «Solo DNS» al posto di un record {alias}. Cloudflare applica il flattening automaticamente.",
   ],
   "For its {www} subdomain, create a {cname} record.": [
     "Pour son sous-domaine {www}, créez un enregistrement {cname}.",
@@ -289,12 +283,12 @@ export const { t, rich } = defineMessages({
   ],
   "Create a {txt} record to establish ownership.": [
     "Créez un enregistrement {txt} pour prouver que le domaine vous appartient.",
-    "Erstelle einen {txt}-Eintrag, um die Inhaberschaft zu bestätigen.",
+    "Erstelle einen {txt}-Eintrag, um zu bestätigen, dass dir die Domain gehört.",
     "Crea un registro {txt} para demostrar que el dominio te pertenece.",
     "Crea un record {txt} per dimostrare la proprietà del dominio.",
   ],
   "Choose DNS only (no proxy) and disable CNAME flattening so xmit can verify your subdomain.": [
-    "Choisissez DNS uniquement (sans proxy) et désactivez l’aplatissement CNAME pour que xmit puisse vérifier votre sous-domaine.",
+    "Sélectionnez « DNS uniquement » (sans proxy) et désactivez l’aplatissement des enregistrements CNAME pour que xmit puisse vérifier votre sous-domaine.",
     "Wähle „Nur DNS“ (ohne Proxy) und deaktiviere CNAME-Flattening, damit xmit deine Subdomain überprüfen kann.",
     "Elige «Solo DNS» (sin proxy) y desactiva el aplanamiento de CNAME para que xmit pueda verificar tu subdominio.",
     "Scegli «Solo DNS» (senza proxy) e disattiva il flattening CNAME per consentire a xmit di verificare il sottodominio.",
@@ -319,15 +313,15 @@ export const { t, rich } = defineMessages({
       "Sul tuo computer, crea una {key} ed esegui {command}. Inserisci la chiave quando richiesto per evitare che compaia nella cronologia della shell o nell’output del terminale. Una chiave personale funziona per tutti i tuoi team.",
     ],
   "For CI and shared deployments, open {keys}.": [
-    "Pour l’intégration continue et les déploiements partagés, ouvrez {keys}.",
+    "Pour l’intégration continue et les déploiements en équipe, cliquez sur {keys}.",
     "Öffne für CI und gemeinsame Deployments die Seite „{keys}“.",
     "Para la integración continua y los despliegues compartidos, abre {keys}.",
     "Per l’integrazione continua e per pubblicare in team, apri {keys}.",
   ],
   "For CI and shared deployments, go to {admin} and choose {keys} under your team.":
     [
-      "Pour l’intégration continue et les déploiements partagés, ouvrez {admin}, puis sélectionnez {keys} sous le nom de votre équipe.",
-      "Öffne für CI und gemeinsame Deployments die „{admin}“ und wähle bei deinem Team „{keys}“.",
+      "Pour l’intégration continue et les déploiements en équipe, ouvrez {admin}, puis sélectionnez {keys} sous le nom de votre équipe.",
+      "Öffne für CI und gemeinsame Deployments den Bereich „{admin}“ und wähle bei deinem Team „{keys}“.",
       "Para la integración continua y los despliegues compartidos, ve a {admin} y elige {keys} en tu equipo.",
       "Per l’integrazione continua e per pubblicare in team, vai su {admin} e scegli {keys} nella sezione del tuo team.",
     ],
@@ -340,7 +334,7 @@ export const { t, rich } = defineMessages({
   "Upload your site": [
     "Envoyer votre site",
     "Website hochladen",
-    "Subir tu sitio",
+    "Sube tu sitio",
     "Carica il sito",
   ],
   "provisioned an API key": [
@@ -370,15 +364,15 @@ export const { t, rich } = defineMessages({
   "Upload your project with {command} in the root of your site hierarchy (or, if it’s called {dist}, its parent directory). To specify a directory, pass a second argument, like {example}.":
     [
       "Envoyez votre projet en exécutant {command} à la racine de votre site ou, si celle-ci s’appelle {dist}, dans le dossier parent. Pour préciser le dossier, passez un second argument, par exemple {example}.",
-      "Lade dein Projekt mit {command} im Stammverzeichnis deiner Website hoch. Wenn dieses {dist} heißt, kannst du den Befehl auch im übergeordneten Verzeichnis ausführen. Um ein Verzeichnis anzugeben, übergib ein zweites Argument wie {example}.",
-      "Sube el proyecto con {command} desde el directorio raíz de tu sitio o, si se llama {dist}, desde el directorio superior. Para especificar un directorio, pasa un segundo argumento, como {example}.",
-      "Carica il progetto con {command} dalla directory principale del sito o, se si chiama {dist}, dalla directory superiore. Per specificare una directory, passa un secondo argomento, ad esempio {example}.",
+      "Führe zum Hochladen deines Projekts den Befehl {command} im Stammverzeichnis deiner Website aus. Heißt dieses Verzeichnis {dist}, kannst du den Befehl auch im übergeordneten Verzeichnis ausführen. Alternativ kannst du den Ordner als zweites Argument angeben, zum Beispiel {example}.",
+      "Para subir el proyecto, ejecuta {command} desde el directorio raíz de tu sitio o, si este se llama {dist}, desde el directorio superior. Para indicar qué directorio quieres subir, añade su ruta como segundo argumento, por ejemplo, {example}.",
+      "Per caricare il progetto, esegui {command} nella cartella principale del sito. Se la cartella si chiama {dist}, esegui il comando nella cartella che la contiene. Per specificare una cartella, passane il percorso come secondo argomento, ad esempio {example}.",
     ],
   "By default, uploads are launched automatically. If you’ve turned that off, visit your site’s admin page to launch the upload.":
     [
       "Par défaut, chaque envoi est automatiquement mis en ligne. Si vous avez désactivé cette option, publiez la version envoyée depuis la page d’administration du site.",
       "Standardmäßig werden Uploads automatisch veröffentlicht. Wenn du das deaktiviert hast, veröffentliche den Upload auf der Verwaltungsseite deiner Website.",
-      "De forma predeterminada, los archivos que subes se publican automáticamente. Si has desactivado esta opción, publica la versión que has subido desde la página de administración del sitio.",
+      "De forma predeterminada, cada versión se publica automáticamente al subirla. Si has desactivado esta opción, puedes publicar la versión desde la página de administración del sitio.",
       "Per impostazione predefinita, ogni versione caricata viene pubblicata automaticamente. Se hai disattivato questa opzione, pubblicala dalla pagina di amministrazione del sito.",
     ],
   "Optional configuration": [
@@ -396,8 +390,8 @@ export const { t, rich } = defineMessages({
   "To configure your site, create a file called {file} in the uploaded directory (in {public} for Vite).":
     [
       "Pour configurer votre site, créez un fichier nommé {file} dans le dossier à envoyer (dans {public} pour Vite).",
-      "Um deine Website zu konfigurieren, erstelle eine Datei namens {file} im hochgeladenen Verzeichnis (bei Vite in {public}).",
-      "Para configurar el sitio, crea un archivo llamado {file} en el directorio que subes (en {public} si usas Vite).",
+      "Lege zur Konfiguration deiner Website im Ordner, den du hochlädst, eine Datei namens {file} an. Bei Vite gehört sie in den Ordner {public}.",
+      "Para configurar el sitio, crea un archivo llamado {file} en el directorio que vas a subir (en {public} si usas Vite).",
       "Per configurare il sito, crea un file chiamato {file} nella directory da caricare (in {public} per Vite).",
     ],
   "The {format} format supports comments, trailing commas, single-quoted strings, and unquoted keys.":
@@ -433,7 +427,7 @@ export const { t, rich } = defineMessages({
   ],
   "Use this setting for single-page applications (SPAs) where every path without a matching file should serve the same page. A regular one-page website doesn’t need it.":
     [
-      "Pour une application monopage (SPA), indiquez la page à renvoyer par défaut quand aucun fichier ne correspond au chemin demandé. L’application peut alors gérer le routage dans le navigateur. Un site classique d’une seule page n’a pas besoin de ce réglage.",
+      "Pour une application monopage (SPA), utilisez ce réglage si tous les chemins sans fichier correspondant doivent renvoyer la même page. Un site classique d’une seule page n’en a pas besoin.",
       "Nutze diese Einstellung für eine Single-Page-App (SPA), wenn xmit für alle Pfade ohne passende Datei dieselbe Seite ausliefern soll. Für eine einfache Website mit nur einer Seite brauchst du keinen solchen Fallback.",
       "Usa esta opción si tu aplicación de una sola página (SPA) debe mostrar la misma página en todas las rutas que no correspondan a un archivo. Un sitio web convencional de una sola página no necesita esta opción.",
       "Usa questa impostazione se la tua applicazione a pagina singola (SPA) deve mostrare la stessa pagina per tutti i percorsi che non corrispondono a un file. Un normale sito di una sola pagina non ne ha bisogno.",
@@ -457,17 +451,17 @@ export const { t, rich } = defineMessages({
     "attiva CORS",
   ],
   "unset referrer-policy": [
-    "supprimer referrer-policy",
+    "supprimer l’en-tête referrer-policy",
     "referrer-policy entfernen",
     "eliminar referrer-policy",
     "rimuovi referrer-policy",
   ],
   "Redirects match only the path and pass the query string through. For example, {from} redirects to {to}. If the destination already has query parameters, xmit appends the incoming ones.":
     [
-      "Les redirections s’appliquent uniquement au chemin et conservent les paramètres de la requête. Par exemple, {from} redirige vers {to}. Si la destination contient déjà des paramètres, xmit y ajoute ceux de la requête initiale.",
-      "Weiterleitungen prüfen nur den Pfad und übernehmen die Abfrageparameter. So leitet etwa {from} auf {to} weiter. Hat das Ziel bereits Abfrageparameter, hängt xmit die eingehenden Parameter an.",
+      "Les redirections s’appliquent uniquement au chemin et conservent les paramètres de l’URL. Par exemple, {from} redirige vers {to}. Si la destination contient déjà des paramètres, xmit y ajoute ceux de l’URL d’origine.",
+      "Bei Weiterleitungen prüft xmit nur den Pfad und übernimmt die URL-Parameter. So wird etwa {from} auf {to} weitergeleitet. Enthält das Ziel bereits URL-Parameter, hängt xmit die Parameter der ursprünglichen Anfrage an.",
       "Las redirecciones solo tienen en cuenta la ruta y conservan la cadena de consulta. Por ejemplo, {from} redirige a {to}. Si el destino ya tiene parámetros de consulta, xmit añade los de la solicitud original.",
-      "I reindirizzamenti verificano solo il percorso e mantengono la stringa di query. Ad esempio, {from} reindirizza a {to}. Se la destinazione ha già parametri di query, xmit aggiunge quelli della richiesta originale.",
+      "Le regole di reindirizzamento si applicano solo al percorso e conservano i parametri della query. Ad esempio, {from} reindirizza a {to}. Se la destinazione ha già parametri di query, xmit aggiunge quelli della richiesta originale.",
     ],
   "Receive form submissions by email without backend code.": [
     "Recevez les réponses aux formulaires par e-mail sans écrire de code côté serveur.",
@@ -485,7 +479,7 @@ export const { t, rich } = defineMessages({
     [
       "Par défaut, votre site fait office d’identité {indieAuth}. Les membres de son équipe peuvent se connecter aux clients IndieAuth avec l’URL du site et confirmer la connexion avec leur clé d’accès xmit. Cette section fournit les données correspondant aux autorisations {profile} et {email}. Tous les champs sont facultatifs.",
       "Deine Website dient standardmäßig als {indieAuth}-Identität. Teammitglieder können sich mit der URL der Website bei IndieAuth-Clients anmelden und die Anmeldung mit ihrem xmit-Passkey bestätigen. Dieser Abschnitt liefert die Daten für die Berechtigungen {profile} und {email}. Alle Felder sind optional.",
-      "Por defecto, tu sitio funciona como identidad de {indieAuth}. Los miembros del equipo pueden iniciar sesión en clientes de IndieAuth con la URL del sitio y confirmar su identidad con su llave de acceso de xmit. Esta sección proporciona los datos para los permisos {profile} y {email}. Todos los campos son opcionales.",
+      "De forma predeterminada, tu sitio funciona como identidad de {indieAuth}. Los miembros del equipo pueden iniciar sesión en clientes de IndieAuth con la URL del sitio y autorizar el inicio de sesión con su llave de acceso de xmit. Esta sección proporciona los datos correspondientes a los permisos {profile} y {email}. Todos los campos son opcionales.",
       "Per impostazione predefinita, il tuo sito funge da identità {indieAuth}. I membri del team possono accedere ai client IndieAuth con l’URL del sito e confermare l’accesso con la passkey di xmit. Questa sezione fornisce i dati per le autorizzazioni {profile} ed {email}. Tutti i campi sono facoltativi.",
     ],
   "To disable IndieAuth for the site, including discovery headers and sign-ins, use this setting.":

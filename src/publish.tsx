@@ -1,4 +1,5 @@
 import { t, rich } from "./locales/publish";
+import { t as fileText } from "./locales/files";
 import { Link } from "preact-router/match";
 import { useState } from "preact/hooks";
 import { useAccount } from "./account";
@@ -209,7 +210,7 @@ export function PublishSite({
               {rich(
                 "Open a file to edit it, drop in a folder, or start with a sample page on an empty site. Save your changes, check the preview, then click {launch} when you’re ready.",
                 {
-                  launch: <strong>{t("Launch")}</strong>,
+                  launch: <strong>{fileText("Launch")}</strong>,
                 },
               )}
             </p>
@@ -297,7 +298,11 @@ export function PublishSite({
                         "This site goes live as soon as the CLI upload finishes.",
                       )
                     : t(
-                        "Open Site settings and choose Uploads to preview and launch this version.",
+                        "Open {settings} and choose {uploads} to preview and launch this version.",
+                        {
+                          settings: t("Site settings"),
+                          uploads: fileText("Uploads"),
+                        },
                       )}
                 </p>
               </>

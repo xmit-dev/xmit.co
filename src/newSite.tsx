@@ -1,5 +1,6 @@
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t } from "./locales/publish";
+import { rich } from "./locales/admin";
 import { route } from "preact-router";
 import { DomainSetup, useDomainSetup } from "./domainSetup";
 import { useLayoutEffect, useState } from "preact/hooks";
@@ -230,8 +231,13 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
             ) : (
               selected && (
                 <p class="new-site-team">
-                  {t("Team")}{" "}
-                  <strong>{selected.name || `#${selected.id}`}</strong>
+                  {selected.name ? (
+                    rich("Team: {name}", {
+                      name: <strong>{selected.name}</strong>,
+                    })
+                  ) : (
+                    <strong>{t("Team #{id}", { id: selected.id })}</strong>
+                  )}
                 </p>
               )
             )}

@@ -36,6 +36,11 @@ pre {
 }
 
 /* Typography */
+main :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
 h1 {
   color: #fff;
   margin: 0;
@@ -655,6 +660,10 @@ span.icon {
   color: #888;
   flex-shrink: 0;
 }
+.query-row > select {
+  width: auto;
+  max-width: calc(100% - 4pt);
+}
 .filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -857,15 +866,30 @@ span.icon {
   transform: rotate(180deg);
   margin-top: 0.5em;
 }
+.analytics-results-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin-bottom: 1em;
+}
+.analytics-results-actions .tabs {
+  margin: 0;
+}
+.analytics-table {
+  overflow-x: auto;
+}
 .analytics-table table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
 }
 .analytics-table th,
 .analytics-table td {
   padding: 0.5em;
   border-bottom: 1px solid #333;
+}
+.analytics-table td {
+  max-width: 24em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -874,6 +898,7 @@ span.icon {
   background: #111;
   text-transform: uppercase;
   font-size: 0.85em;
+  text-wrap: balance;
 }
 .analytics-table td.count {
   text-align: right;
@@ -889,6 +914,15 @@ span.icon {
 }
 .filters-container {
   flex: 1;
+}
+@media (max-width: 30rem) {
+  .query-label { width: 100%; }
+  .analytics-results { padding-inline: 0.5rem; }
+  .analytics-table :is(th, td) { padding-inline: 0.25em; }
+  .analytics-results-actions .tabs button {
+    margin-inline: 0;
+    padding-inline: 0.6em;
+  }
 }
 .run-query-row {
   margin-top: 1em;
@@ -1037,13 +1071,15 @@ span.icon {
   gap: 1rem;
   border-top: 1px solid #353535;
 }
-.support-composer label { display: grid; gap: 0.4rem; }
-.support-composer :is(input, textarea) { width: 100%; }
+.support-composer label { display: grid; gap: 0.4rem; min-width: 0; }
+.support-composer :is(input, select, textarea) { width: 100%; min-width: 0; }
 .support-composer textarea { resize: vertical; }
 .support-composer > button { justify-self: start; }
 .ticket-view .support-composer { margin-top: 1.25rem; padding-top: 1.25rem; }
 .ticket-view h2 { overflow-wrap: anywhere; margin: 1rem 0 0.25rem; }
 @media (max-width: 32rem) {
+  .ticket-view { padding-inline: 1rem; }
+  .ticket-view select { padding-inline: 0.35rem; }
   .ticket-subject { grid-column: 1 / -1; }
   .ticket-row time { grid-row: 2; }
 }
@@ -1660,7 +1696,7 @@ a.button:hover {
   .files-page-heading, .files-version, .files-editor-heading { padding-inline: 0.6rem; }
   .files-version { gap: 0.3rem; }
   .files-page-heading { flex-wrap: wrap; row-gap: 0.25rem; padding-block: 0.3rem; }
-  .files-page-heading > h1 { flex-basis: 7rem; }
+  .files-page-heading > h1 { flex-basis: 12rem; }
   .files-page-heading > .language-picker { margin-inline-start: auto; }
   .version-actions { justify-content: center; gap: 0.3rem; }
   .files-workspace .files-version :is(.workspace-panel-toggle, .version-actions > button) {
