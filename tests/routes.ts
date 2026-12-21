@@ -201,6 +201,13 @@ try {
           }, path);
         await main.getByText(text()).first().waitFor();
         if (path === "/docs") {
+          const guides = main.getByRole("link", {
+            name: docs("Read the guides"),
+          });
+          assert.equal(
+            await guides.getAttribute("href"),
+            "https://xmit.dev/#guides",
+          );
           const tabs = main.getByRole("tab");
           assert.deepEqual(await tabs.allTextContents(), [
             docs("Setup DNS"),
@@ -208,6 +215,11 @@ try {
             docs("Optional configuration"),
           ]);
           await page.setViewportSize({ width: 320, height: 800 });
+          assert(
+            (await guides.boundingBox())!.y <
+              (await tabs.first().boundingBox())!.y,
+            "The guides link must appear above the tabs",
+          );
           assert(
             await tabs.evaluateAll((items) =>
               items.every(

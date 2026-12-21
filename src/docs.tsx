@@ -100,7 +100,11 @@ export function Docs({ url }: { url: string }) {
           <span className="icon">📚</span>
           {t("Documentation")}
         </h1>
-
+        <p class="docs-guides">
+          <a href="https://xmit.dev/#guides" target="_blank" rel="noopener">
+            {t("Read the guides")} <span aria-hidden="true">↗</span>
+          </a>
+        </p>
         <div class="tabs" role="tablist" aria-label={t("Documentation")}>
           {tabIDs.map((id, index) => (
             <button
@@ -135,15 +139,6 @@ export function Docs({ url }: { url: string }) {
           initial={initial}
           active={active}
         />
-        <p>
-          {rich("We also publish guides on {blog}.", {
-            blog: (
-              <a href="https://xmit.dev/" target="_blank" rel="noopener">
-                {t("our blog")}
-              </a>
-            ),
-          })}
-        </p>
       </main>
       <Footer />
     </div>

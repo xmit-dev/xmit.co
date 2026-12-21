@@ -521,11 +521,10 @@ export const { t, rich } = defineMessages({
       "Después puedes indicar otro proveedor de IndieAuth con una cabecera {header} personalizada o un elemento {element} en el HTML. Más información en el {announcement}.",
       "Puoi quindi indicare un altro provider IndieAuth con un’intestazione {header} personalizzata o un elemento {element} nel codice HTML. Per saperne di più, leggi l’{announcement}.",
     ],
-  "our blog": ["notre blog", "unserem Blog", "nuestro blog", "nostro blog"],
-  "We also publish guides on {blog}.": [
-    "Nous publions aussi des guides sur {blog}.",
-    "Wir veröffentlichen auch Anleitungen auf {blog}.",
-    "También publicamos guías en {blog}.",
-    "Pubblichiamo anche guide sul {blog}.",
+  "Read the guides": [
+    "Lire les guides",
+    "Anleitungen lesen",
+    "Leer las guías",
+    "Leggi le guide",
   ],
 });
