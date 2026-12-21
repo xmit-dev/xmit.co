@@ -181,6 +181,10 @@ try {
   // A label alone is incomplete. Mapping a domain never adds a free suffix.
   await page.goto("/admin/new?team=7&deploy=browser");
   await create.waitFor();
+  assert.equal(
+    await page.getByRole("heading", { name: "Site address" }).count(),
+    0,
+  );
   assert.equal(await page.locator("main input[type=radio]").count(), 0);
   await address.pressSequentially("demo");
   for (const host of ["demo.xmit.dev", "demo.madethis.site"]) {
@@ -305,6 +309,11 @@ try {
     await page.locator(method === "cli" ? "#install" : "#" + method).waitFor();
   }
 
+  await visit(`/docs?domain=${existing.name}#publish`);
+  const siteLink = page.locator("#publish .publish-address a");
+  await siteLink.waitFor();
+  assert.equal(await siteLink.getAttribute("href"), `https://${existing.name}`);
+
   // An explicit section wins over the saved method.
   await visit("/docs?deploy=cli&team=42#dns");
   await checkSection("dns", "#dns");
@@ -316,6 +325,7 @@ try {
   await page.getByText("Free subdomains don’t need any DNS changes.").waitFor();
   await page.locator("#dns .docs-next").click();
   await checkSection("publish", "#publish");
+  assert.equal(await page.locator("#publish .publish-address").count(), 0);
   assert.match(
     await page.locator("#upload").innerText(),
     /xmit demo\.xmit\.dev@42/,

@@ -146,8 +146,7 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
           )}
         </p>
 
-        <section aria-labelledby="site-address">
-          <h2 id="site-address">{t("Site address")}</h2>
+        <section>
           <form onSubmit={submitSite}>
             <DomainChecker state={address} />
             {setupHost && (

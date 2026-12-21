@@ -50,12 +50,6 @@ export const { t, rich } = defineMessages({
     "Los subdominios gratuitos no requieren cambios en el DNS.",
     "I sottodomini gratuiti non richiedono modifiche al DNS.",
   ],
-  "Site address {address}": [
-    "Adresse du site : {address}",
-    "Website-Adresse: {address}",
-    "Dirección del sitio: {address}",
-    "Indirizzo del sito: {address}",
-  ],
   "Upload a ZIP": [
     "Envoyer un fichier ZIP",
     "ZIP-Datei hochladen",

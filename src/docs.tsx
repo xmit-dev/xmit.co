@@ -230,8 +230,8 @@ function DocsContent({
   // Parse domain to determine DNS instructions
   const { trimmedDomain, free: canSkipDNS } = domainState;
   const validDomain = domainState.domainStatus !== "Taken" && domainState.host;
-  const siteURL =
-    validDomain &&
+  const existingSiteURL =
+    domainState.match &&
     (trimmedDomain.endsWith(".localhost") &&
     location.hostname.endsWith(".localhost")
       ? `${location.protocol}//${trimmedDomain}${location.port ? `:${location.port}` : ""}`
@@ -448,19 +448,11 @@ function DocsContent({
               setDeployMethod(method);
             }}
           />
-          {siteURL && (
+          {existingSiteURL && (
             <p class="publish-address">
-              {rich("Site address {address}", {
-                address:
-                  domainState.domainStatus === "AlreadyPresent" &&
-                  !domainState.checkingDomain ? (
-                    <a href={siteURL} target="_blank" rel="noopener">
-                      {siteURL}
-                    </a>
-                  ) : (
-                    <code>{siteURL}</code>
-                  ),
-              })}
+              <a href={existingSiteURL} target="_blank" rel="noopener">
+                {existingSiteURL}
+              </a>
             </p>
           )}
         </DocsSection>
