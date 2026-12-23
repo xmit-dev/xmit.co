@@ -2,7 +2,7 @@ import { LocalizedError, useErrorMessage } from "./serverError";
 import { t } from "./locales/admin";
 import { createContext, type ComponentChildren } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
-import { useResource } from "./siteFiles";
+import { sessionChanged, useResource } from "./resource";
 import { FilesError, request } from "./siteFilesApi";
 import { accountChanges, enroll, signin } from "./webauthn";
 
@@ -19,12 +19,11 @@ function useAccountState() {
   const [message, setMessage] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    const refresh = () => setRevision(n => n + 1);
-    accountChanges.addEventListener("message", refresh);
-    window.addEventListener("xmit-account-change", refresh);
+    accountChanges.addEventListener("message", sessionChanged);
+    window.addEventListener("xmit-account-change", sessionChanged);
     return () => {
-      accountChanges.removeEventListener("message", refresh);
-      window.removeEventListener("xmit-account-change", refresh);
+      accountChanges.removeEventListener("message", sessionChanged);
+      window.removeEventListener("xmit-account-change", sessionChanged);
     };
   }, []);
   const account = useResource(

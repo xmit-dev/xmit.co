@@ -1,9 +1,10 @@
-import { LocalizedError, serverError, useErrorMessage } from "./serverError";
+import { errorMessage, LocalizedError, serverError, useErrorMessage } from "./serverError";
 import { t, rich } from "./locales/admin";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { logError } from "./app.tsx";
 import { Footer } from "./footer.tsx";
 import { Header } from "./header.tsx";
+import { fetchResource, resourceResult, useResource } from "./resource";
 import { signin } from "./webauthn.tsx";
 import { decoder, encoder } from "./utils.ts";
 
@@ -55,9 +56,10 @@ interface ResolvedSite {
   signedIn?: boolean;
 }
 
-async function resolveMe(me: string): Promise<ResolvedSite> {
-  const resp = await fetch(
+async function resolveMe(me: string, signal: AbortSignal): Promise<ResolvedSite> {
+  const resp = await fetchResource(
     `/api/web/indieauth/resolve?me=${encodeURIComponent(me)}`,
+    { signal },
   );
   if (!resp.ok) {
     const body = await resp.text();
@@ -105,32 +107,15 @@ async function mintCode(site: ResolvedSite, req: AuthRequest): Promise<string> {
   return m.get(1);
 }
 
-type Phase = "loading" | "ready" | "submitting" | "error";
-
 export function IndieAuthConsent() {
   const [req] = useState(parseRequest);
-  const [phase, setPhase] = useState<Phase>("loading");
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useErrorMessage();
-  const [site, setSite] = useState<ResolvedSite | null>(null);
-
-  useEffect(() => {
-    if (!req || req.responseType !== "code") return;
-    let cancelled = false;
-    resolveMe(req.me)
-      .then((r) => {
-        if (cancelled) return;
-        setSite(r);
-        setPhase("ready");
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setError(e);
-        setPhase("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: site, error: resolveError } = resourceResult(
+    useResource(req?.responseType === "code" ? req.me : undefined, (signal) =>
+      resolveMe(req!.me, signal),
+    ),
+  );
 
   const redirectBack = (params: Record<string, string>) => {
     const url = new URL(req!.redirectUri);
@@ -140,26 +125,19 @@ export function IndieAuthConsent() {
     location.assign(url.toString());
   };
 
-  // After sign-in the cookie changes, so re-resolve to learn whether the new
-  // account owns the site.
-  const signInAndResolve = () => {
-    signin()
-      .then(() => resolveMe(req!.me))
-      .then(setSite)
-      .catch(logError);
-  };
+  const signIn = () => signin().catch(logError);
 
   const approve = async (e: Event) => {
     e.preventDefault();
     if (!req || !site) return;
     setError("");
-    setPhase("submitting");
+    setSubmitting(true);
     try {
       const code = await mintCode(site, req);
       redirectBack({ code, iss: ISSUER });
     } catch (err) {
       setError(err);
-      setPhase("ready");
+      setSubmitting(false);
     }
   };
 
@@ -167,7 +145,7 @@ export function IndieAuthConsent() {
     if (req) redirectBack({ error: "access_denied" });
   };
 
-  if (!req || req.responseType !== "code" || phase === "error") {
+  if (!req || req.responseType !== "code" || resolveError) {
     return (
       <div class="with-header">
         <Header />
@@ -179,7 +157,7 @@ export function IndieAuthConsent() {
                 ? t("This sign-in request is missing required details.")
                 : req.responseType !== "code"
                   ? t("This sign-in request isn't supported.")
-                  : error}
+                  : errorMessage(resolveError)}
             </p>
           </section>
         </main>
@@ -188,7 +166,7 @@ export function IndieAuthConsent() {
     );
   }
 
-  if (phase === "loading" || !site) {
+  if (!site) {
     return (
       <div class="with-header">
         <Header />
@@ -242,7 +220,7 @@ export function IndieAuthConsent() {
           )}
           {!signedIn ? (
             <p>
-              <button type="button" onClick={signInAndResolve}>
+              <button type="button" onClick={signIn}>
                 🚪 {t("Sign in to continue")}
               </button>
             </p>
@@ -251,7 +229,7 @@ export function IndieAuthConsent() {
               {rich("This account doesn't own {identity}.", {
                 identity: <strong>{identity}</strong>,
               })}{" "}
-              <button type="button" onClick={signInAndResolve}>
+              <button type="button" onClick={signIn}>
                 🚪 {t("Sign in with another passkey")}
               </button>
             </p>
@@ -271,8 +249,8 @@ export function IndieAuthConsent() {
               </p>
               {error && <p class="red">{error}</p>}
               <p>
-                <button type="submit" disabled={phase === "submitting"}>
-                  {phase === "submitting"
+                <button type="submit" disabled={submitting}>
+                  {submitting
                     ? t("Signing in…")
                     : scopes.length
                       ? t("Allow access")
@@ -281,7 +259,7 @@ export function IndieAuthConsent() {
                 <button
                   type="button"
                   onClick={deny}
-                  disabled={phase === "submitting"}
+                  disabled={submitting}
                 >
                   {t("Cancel")}
                 </button>

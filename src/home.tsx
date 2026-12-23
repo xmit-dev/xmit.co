@@ -1,3 +1,4 @@
+import { useEffect, useState } from "preact/hooks";
 import { isOne, locale } from "./i18n";
 import { t, rich } from "./locales/common";
 import { t as publish } from "./locales/publish";
@@ -5,7 +6,7 @@ import { Link } from "preact-router/match";
 import { publishGuide } from "./publish";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { resourceResult, useResource } from "./siteFiles";
+import { listen, resourceResult, useResource } from "./resource";
 import { request } from "./siteFilesApi";
 
 const domainCountUrl = "/api/web/domain-count";
@@ -20,7 +21,13 @@ export function Home() {
       return response.json();
     }),
   );
-  const count = data?.count;
+  const [liveCount, setLiveCount] = useState<number>();
+  useEffect(
+    () =>
+      listen(domainCountUrl + "/events", (data) => setLiveCount(Number(data))),
+    [],
+  );
+  const count = liveCount ?? data?.count;
 
   return (
     <div class="with-header">

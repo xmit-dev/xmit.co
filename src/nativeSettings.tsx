@@ -4,8 +4,14 @@ import { t, rich } from "./locales/admin";
 import { locale } from "./i18n";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
-import { useRef, useState } from "preact/hooks";
-import { Sites, ApiKeys, Layout, TeamLinks } from "./nativeAdmin.tsx";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import {
+  Sites,
+  ApiKeys,
+  Layout,
+  TeamLinks,
+  useAccount,
+} from "./nativeAdmin.tsx";
 import { publishGuide } from "./publish";
 import { useResource } from "./siteFiles.tsx";
 import { FilesError, getSiteDomains, request } from "./siteFilesApi.ts";
@@ -167,6 +173,11 @@ function SiteHeading({
   const [busy, setBusy] = useState(false);
   const renameButton = useRef<HTMLButtonElement>(null);
 
+  useLayoutEffect(() => {
+    setDraft((value) => (value === name ? initial.name : value));
+    setName(initial.name);
+  }, [initial.name]);
+
   function close() {
     setDraft(null);
     setError("");
@@ -264,6 +275,15 @@ function SettingsForm({
   const disabled = busy || !current.canWrite;
   const teamNameChanged = kind === "Team" && name !== current.name;
 
+  // Follow the server independently for every field that is still unedited.
+  useLayoutEffect(() => {
+    setName((value) => (value === current.name ? initial.name : value));
+    setPublish((value) =>
+      value === current.publishInstantly ? initial.publishInstantly : value,
+    );
+    setCurrent(initial);
+  }, [initial]);
+
   function save(
     patch: Partial<Pick<Settings, "name" | "publishInstantly">> & {
       password?: string;
@@ -275,8 +295,9 @@ function SettingsForm({
         await send(endpoint, "PATCH", patch)
       ).json();
       setCurrent(updated);
-      if ("name" in patch) setName(updated.name);
-      if ("publishInstantly" in patch) setPublish(updated.publishInstantly);
+      if ("name" in patch || !teamNameChanged) setName(updated.name);
+      if ("publishInstantly" in patch || publish === current.publishInstantly)
+        setPublish(updated.publishInstantly);
       if ("password" in patch) setPassword("");
       setSaved(true);
     });
@@ -390,11 +411,8 @@ function DomainSettings({
   const host = name.trim().toLowerCase();
   const { run, busy, error } = useAction();
   const endpoint = `/api/web/sites/${encodeURIComponent(id)}/domains`;
-  const list = useResource(
-    JSON.stringify([id, revision]),
-    (signal) => getSiteDomains(id, signal),
-    (domains) =>
-      domains.some((domain) => !domain.paused && !domain.certificateRecorded),
+  const list = useResource(JSON.stringify([id, revision]), (signal) =>
+    getSiteDomains(id, signal),
   );
 
   function map(event: SubmitEvent) {
@@ -545,15 +563,12 @@ function TransferSite({
 }) {
   const [selected, setSelected] = useState("");
   const { run, busy, error } = useAction();
-  const account = useResource(
-    "team transfer",
-    async (signal): Promise<{ teams: { id: string; name: string }[] }> =>
-      (await request("/api/web/account", { signal })).json(),
-  );
+  const { account } = useAccount();
   const choices =
-    account && "data" in account
+    account && "data" in account && account.data
       ? account.data.teams.filter((entry) => entry.id !== team)
       : [];
+  const destination = choices.find((entry) => entry.id === selected)?.id;
   if (!choices.length) return null;
   return (
     <section class="files-actions">
@@ -562,7 +577,8 @@ function TransferSite({
         onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            await send(`${endpoint}/transfer`, "POST", { team: selected });
+            if (!destination) return;
+            await send(`${endpoint}/transfer`, "POST", { team: destination });
             setSelected("");
             reload();
           });
@@ -572,7 +588,7 @@ function TransferSite({
           {t("Destination team")}{" "}
           <select
             required
-            value={selected}
+            value={destination ?? ""}
             disabled={busy}
             onChange={(event) => setSelected(event.currentTarget.value)}
           >
@@ -586,7 +602,7 @@ function TransferSite({
             ))}
           </select>
         </label>
-        <button type="submit" disabled={busy || !selected}>
+        <button type="submit" disabled={busy || !destination}>
           {t("Transfer")}
         </button>
       </form>

@@ -162,7 +162,8 @@ function FileWorkspace({
     string | typeof configuration
   >();
   const [latestUpload, setLatestUpload] = useState(latest);
-  const current = upload ?? latestUpload;
+  const [openedUpload, setOpenedUpload] = useState(latest);
+  const current = upload ?? openedUpload;
   const previousUpload = useRef(upload);
   const [compact, setCompact] = useState(
     () => window.matchMedia(compactWorkspace).matches,
@@ -185,6 +186,7 @@ function FileWorkspace({
   const [fileRetry, setFileRetry] = useState(0);
   const [configRetry, setConfigRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const hasDraft = dirty || pendingFiles.size > 0 || (showNewFile && !!newName);
   // A language change may refresh the initial example, never a user's edits.
   const starter = useRef("");
   if (!dirty && current === "0") starter.current = starterPage();
@@ -203,6 +205,20 @@ function FileWorkspace({
   const inFlight = useRef(false);
   const operations = useRef<Partial<Record<EditKind, string>>>({});
 
+  // Keep the draft based on its original upload. While pinned or editing,
+  // only the Latest button follows changes from other publishers.
+  useLayoutEffect(() => setLatestUpload(latest), [latest]);
+  useLayoutEffect(() => {
+    if (upload !== undefined || busy || hasDraft || current === latestUpload)
+      return;
+    setOpenedUpload(latestUpload);
+    operations.current = {};
+    if (latestUpload === "0") {
+      setDirectory("");
+      setSelection(undefined);
+    }
+  }, [upload, busy, hasDraft, current, latestUpload]);
+
   useEffect(() => {
     const media = window.matchMedia(compactWorkspace);
     const update = () => setCompact(media.matches);
@@ -214,6 +230,10 @@ function FileWorkspace({
   useLayoutEffect(() => {
     if (previousUpload.current === upload) return;
     previousUpload.current = upload;
+    resetWorkspace();
+  }, [upload, compact, historyOpen]);
+
+  function resetWorkspace() {
     setDirectory("");
     setSelection(undefined);
     setMobileFilesOpen(undefined);
@@ -224,7 +244,7 @@ function FileWorkspace({
     setError("");
     setDirty(false);
     operations.current = {};
-  }, [upload, compact, historyOpen]);
+  }
 
   const folder = useResource(
     JSON.stringify([current, directory, folderRetry]),
@@ -274,7 +294,7 @@ function FileWorkspace({
   );
 
   useEffect(() => {
-    if (!dirty && !busy) return;
+    if (!hasDraft && !busy) return;
     const protect = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = true;
@@ -291,7 +311,7 @@ function FileWorkspace({
       )
         return;
       if (new URL(link.href).origin !== window.location.origin) return;
-      if (!mayNavigate()) {
+      if (!mayNavigate(hasDraft)) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -302,12 +322,12 @@ function FileWorkspace({
       window.removeEventListener("beforeunload", protect);
       document.removeEventListener("click", guardNavigation, true);
     };
-  }, [dirty, busy]);
+  }, [hasDraft, busy]);
 
-  function mayNavigate() {
+  function mayNavigate(discard = dirty) {
     return (
       !inFlight.current &&
-      (!dirty || window.confirm(t("Discard your file changes?")))
+      (!discard || window.confirm(t("Discard your file changes?")))
     );
   }
 
@@ -352,13 +372,15 @@ function FileWorkspace({
   }
 
   async function openLatest() {
-    if (!mayNavigate()) return;
+    if (!mayNavigate(hasDraft)) return;
     inFlight.current = true;
     setActivity("latest");
     setError("");
     try {
       const site = await getFileSite(id);
       setLatestUpload(site.latest);
+      setOpenedUpload(site.latest);
+      if (upload === undefined && current !== site.latest) resetWorkspace();
       route(`/admin/site/${id}/files`);
     } catch (error) {
       setError(error);
@@ -418,7 +440,8 @@ function FileWorkspace({
       const operation = (operations.current[kind] ??= crypto.randomUUID());
       const next = await saveFiles(id, current, operation, files, createOnly);
       setSaved(next);
-      setLatestUpload(next);
+      setOpenedUpload(next);
+      setLatestUpload((value) => (BigInt(value) > BigInt(next) ? value : next));
       if (upload !== undefined) {
         previousUpload.current = undefined;
         route(`/admin/site/${id}/files`, true);

@@ -1,3 +1,4 @@
+import { fetchResource } from "./resource";
 import { t } from "./locales/files";
 import { LocalizedError, serverError } from "./serverError";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -43,7 +44,7 @@ function endpoint(site: string, action = "", query?: Record<string, string>) {
 }
 
 export async function request(url: string, options?: RequestInit) {
-  const response = await fetch(url, options);
+  const response = await fetchResource(url, options);
   if (response.ok) return response;
 
   const body = await response.json().catch(() => null);

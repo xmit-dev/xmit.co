@@ -158,6 +158,7 @@ try {
       /^\/api\/web/,
       "",
     );
+    if (path === "/domain-count/events") return route.fulfill({ status: 204 });
     if (path === "/files/1/file")
       return route.fulfill({ body: "<title>Test</title>" });
     const data = api[path];
@@ -447,8 +448,60 @@ try {
     await main.getByText(bytes, { exact: true }).waitFor();
   }
 
-  // Keep the list visible while checking pending certificates. A paused
-  // domain alone must not keep the checks running.
+  // The initial snapshot covers writes between loading and subscribing.
+  // An unchanged account version must not remount the admin form.
+  let accountLoads = 0;
+  let siteLoads = 0;
+  await page.route("**/api/web/account", (route) => {
+    accountLoads++;
+    return route.fulfill({
+      headers: { "x-xmit-version": "account" },
+      json: api["/account"],
+    });
+  });
+  const renamed = "Other tab";
+  await page.route("**/api/web/account/teams/1/sites", (route) => {
+    const initial = ++siteLoads === 1;
+    return route.fulfill({
+      headers: { "x-xmit-version": initial ? "before" : "after" },
+      json: [initial ? site : { ...site, name: renamed }],
+    });
+  });
+  const rename = Promise.withResolvers<void>();
+  const issued = Promise.withResolvers<void>();
+  await page.route("**/api/web/events?*", async (route) => {
+    const paths = new URL(route.request().url()).searchParams.getAll("path");
+    const sites = paths.indexOf("/api/web/account/teams/1/sites");
+    const domains = paths.indexOf("/api/web/sites/1/domains");
+    const account = paths.indexOf("/api/web/account");
+    if (sites < 0 && domains < 0) return route.fulfill({ status: 204 });
+    assert(account >= 0);
+    const changes = [[account, "account"]];
+    if (sites >= 0) {
+      await rename.promise;
+      changes.push([sites, "after"]);
+    } else {
+      await issued.promise;
+      changes.push([domains, "recorded"]);
+    }
+    const event = `data: ${JSON.stringify(changes)}\n\n`;
+    // A duplicate arriving during a slow request must not start another read.
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: "retry: 60000\n" + event + event,
+    });
+  });
+  await page.goto("/admin");
+  await main.getByText(site.name, { exact: true }).waitFor();
+  const teamName = main.locator("#new-team-name");
+  await teamName.fill("In progress");
+  rename.resolve();
+  await main.getByText(renamed, { exact: true }).waitFor();
+  assert.equal(await teamName.inputValue(), "In progress");
+  assert.equal(accountLoads, 1);
+  assert.equal(siteLoads, 2);
+
+  // Keep the pending certificate visible while fetching the changed version.
   await page.clock.install();
   const domains = "**/api/web/sites/1/domains";
   const certificate = Promise.withResolvers<void>();
@@ -457,6 +510,7 @@ try {
     const recorded = ++checksForCertificate > 1;
     if (recorded) await certificate.promise;
     return route.fulfill({
+      headers: { "x-xmit-version": recorded ? "recorded" : "pending" },
       json: [
         {
           name: site.name,
@@ -490,9 +544,11 @@ try {
   const advice = main.locator(".files-error");
   await advice.getByText("www.alias.example", { exact: true }).waitFor();
   await advice.getByText("paused.example", { exact: true }).waitFor();
-  const poll = page.waitForRequest(domains);
   await page.clock.fastForward(10_000);
-  await poll;
+  assert.equal(checksForCertificate, 1);
+  const refresh = page.waitForRequest(domains);
+  issued.resolve();
+  await refresh;
   await page.clock.fastForward(120_000);
   assert(await pending.isVisible());
   assert.equal(checksForCertificate, 2);

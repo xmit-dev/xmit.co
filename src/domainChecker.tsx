@@ -56,40 +56,31 @@ type DomainStatus = "Taken" | "Available" | "AlreadyPresent";
 function useStatus(host: string, account: string | undefined, delay: number) {
   const [revision, retry] = useState(0);
   const key = host && JSON.stringify([host, account, revision]);
-  const [result, setResult] = useState<{
-    key: string;
-    status: DomainStatus | null;
-  }>();
+  const [ready, setReady] = useState<string>();
   useEffect(() => {
     if (!key) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      let status: DomainStatus | null = null;
-      try {
-        const response = await request(
-          `/api/web/status?domain=${encodeURIComponent(host)}`,
-          { signal: controller.signal },
-        );
-        const value = await response.text();
-        if (
-          value === "Available" ||
-          value === "AlreadyPresent" ||
-          value === "Taken"
-        )
-          status = value;
-      } catch {
-        // A failed check is never proof that an address is available.
-      }
-      if (!controller.signal.aborted) setResult({ key, status });
-    }, delay);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
+    const timer = window.setTimeout(() => setReady(key), delay);
+    return () => window.clearTimeout(timer);
   }, [key, delay]);
+  const result = useResource(
+    key && key === ready ? key : undefined,
+    async (signal): Promise<DomainStatus | null> => {
+      const response = await request(
+        `/api/web/status?domain=${encodeURIComponent(host)}`,
+        { signal },
+      );
+      const value = await response.text();
+      return value === "Available" ||
+        value === "AlreadyPresent" ||
+        value === "Taken"
+        ? value
+        : null;
+    },
+  );
   return {
-    status: key && key === result?.key ? result.status : undefined,
-    checking: !!key && result?.key !== key,
+    // A failed check is never proof that an address is available.
+    status: result && ("data" in result ? result.data : null),
+    checking: !!key && !result,
     checkAgain: () => retry((n) => n + 1),
   };
 }

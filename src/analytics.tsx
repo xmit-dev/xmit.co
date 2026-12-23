@@ -1,6 +1,7 @@
 import { JSX, memo } from "preact/compat";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -75,6 +76,7 @@ interface AnalyticsResponse {
 }
 
 interface AnalyticsResult {
+  siteIDs: number[];
   data: AnalyticsResponse;
   granularity: string;
   metric: string;
@@ -252,21 +254,21 @@ const FilterRow = memo(function FilterRow({
   const [inputValue, setInputValue] = useState("");
   const [excludeMode, setExcludeMode] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestionRequest = useRef<AbortController | null>(null);
   const listId = `filter-${filter.column}-suggestions`;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setSuggestions([]);
-  }, [siteIDs]);
+    return () => suggestionRequest.current?.abort();
+  }, [siteIDs, filter.column]);
 
-  const onChange = (f: AnalyticsFilter) => {
-    if (f.column !== filter.column) {
-      setSuggestions([]);
-    }
-    onUpdate(idx, f);
-  };
+  const onChange = (f: AnalyticsFilter) => onUpdate(idx, f);
 
   const fetchSuggestions = async () => {
-    if (suggestions.length > 0) return;
+    if (suggestions.length > 0 || !siteIDs.length) return;
+    suggestionRequest.current?.abort();
+    const controller = new AbortController();
+    suggestionRequest.current = controller;
     try {
       const otherFilters = filters.filter((_, i) => i !== idx);
       const validFilters = otherFilters.filter(
@@ -284,7 +286,8 @@ const FilterRow = memo(function FilterRow({
         limit: 100,
         minCount: 1,
         metric: "hits",
-      });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
       setSuggestions(
         result.buckets.map((b) => b.groups[0] || "").filter((v) => v !== ""),
       );
@@ -1066,13 +1069,11 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
   const initialViewMode = params.get("view") === "table" ? "table" : "chart";
   const initialMetric = params.get("metric") === "bytes" ? "bytes" : "hits";
 
-  // Parse sites from URL or default to all
-  const sitesParam = params.get("sites");
-  const parsedSiteIDs = sitesParam && sitesParam.length > 0
-    ? sitesParam.split(",").map(Number).filter((n) => !isNaN(n))
-    : allSites.map((s) => s.id ?? 0);
-
-  const [selectedSiteIDs, setSelectedSiteIDs] = useState<number[]>(parsedSiteIDs);
+  // An unrestricted selection follows new sites. A subset stays explicit.
+  const [siteFilter, setSiteFilter] = useState<number[] | null>(() => {
+    const ids = params.get("sites");
+    return ids ? ids.split(",").map(Number) : null;
+  });
   const [timeRange, setTimeRange] = useState(initialTimeRange);
   const [granularity, setGranularity] = useState(initialGranularity);
   const [groupBy, setGroupBy] = useState<string[]>(initialGroupBy);
@@ -1086,19 +1087,33 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
   const [metric, setMetric] = useState(initialMetric);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalyticsResult | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const queryRef = useRef<{
+    controller: AbortController;
+    siteIDs: number[];
+  } | null>(null);
   const [saveViewName, setSaveViewName] = useState("");
   const [showSaveDialog, setShowSaveDialog] = useState(false);
 
-  const allSiteIDs = useMemo(() =>
-    allSites.map((s) => s.id ?? 0),
-    [allSites]
-  );
+  const selectedSiteIDs = useMemo(() => {
+    const ids = allSites.map((s) => s.id ?? 0);
+    if (!siteFilter) return ids;
+    const selected = new Set(siteFilter);
+    return ids.filter((id) => selected.has(id));
+  }, [allSites, siteFilter]);
+
+  // Results may cover a different selection than the form currently shows.
+  useLayoutEffect(() => {
+    const inaccessible = (id: number) => !siteNames.has(String(id));
+    const query = queryRef.current;
+    if (query?.siteIDs.some(inaccessible)) query.controller.abort();
+    setResult((previous) =>
+      previous?.siteIDs.some(inaccessible) ? null : previous,
+    );
+  }, [siteNames]);
 
   const updateUrl = () => {
     // Only include sites param if not all sites are selected
-    const sitesParam = selectedSiteIDs.length === allSiteIDs.length &&
-      selectedSiteIDs.every((id) => allSiteIDs.includes(id))
+    const sitesParam = selectedSiteIDs.length === allSites.length
       ? null
       : selectedSiteIDs.join(",");
 
@@ -1158,11 +1173,9 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
       return;
     }
 
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
+    queryRef.current?.controller.abort();
     const controller = new AbortController();
-    abortRef.current = controller;
+    queryRef.current = { controller, siteIDs: selectedSiteIDs };
 
     setLoading(true);
 
@@ -1189,21 +1202,24 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
         },
         controller.signal,
       );
-      setResult({ data, granularity, metric });
+      if (!controller.signal.aborted)
+        setResult({ data, granularity, metric, siteIDs: selectedSiteIDs });
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         return; // Cancelled, don't update state
       }
       logError(err instanceof Error ? err : String(err));
     } finally {
-      if (abortRef.current === controller) {
+      if (queryRef.current?.controller === controller) {
+        queryRef.current = null;
         setLoading(false);
       }
     }
   };
 
   useEffect(() => {
-    runQuery();
+    if (selectedSiteIDs.length) void runQuery();
+    return () => queryRef.current?.controller.abort();
   }, []);
 
   const addFilter = useCallback(() => {
@@ -1284,11 +1300,7 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
       setFilters([]);
     }
     // Restore site selection, defaulting to all sites for old bookmarks
-    if (view.siteIDs && view.siteIDs.length > 0) {
-      setSelectedSiteIDs(view.siteIDs);
-    } else {
-      setSelectedSiteIDs(allSiteIDs);
-    }
+    setSiteFilter(view.siteIDs?.length ? view.siteIDs : null);
   };
 
   const deleteView = (name: string) => {
@@ -1296,15 +1308,14 @@ function AnalyticsBody({ allSites, views }: { allSites: Pick<Site, "id" | "name"
   };
 
   const toggleSite = (siteId: number) => {
-    setSelectedSiteIDs((prev) =>
-      prev.includes(siteId)
-        ? prev.filter((id) => id !== siteId)
-        : [...prev, siteId]
-    );
+    const ids = selectedSiteIDs.includes(siteId)
+      ? selectedSiteIDs.filter((id) => id !== siteId)
+      : [...selectedSiteIDs, siteId];
+    setSiteFilter(ids.length === allSites.length ? null : ids);
   };
 
-  const selectAllSites = () => setSelectedSiteIDs(allSiteIDs);
-  const selectNoSites = () => setSelectedSiteIDs([]);
+  const selectAllSites = () => setSiteFilter(null);
+  const selectNoSites = () => setSiteFilter([]);
 
   return (
     <>
@@ -1679,6 +1690,7 @@ export function Analytics() {
   // Keep the chart mounted while a saved-view change reloads its menu.
   const entries = useRef(new Map<string, AnalyticsView>());
   if (saved.data) entries.current = saved.data;
+  else if (!account.data || saved.error) entries.current = new Map();
   const change = async (name: string, view?: Map<number, unknown>) => {
     await request(endpoint + "/" + encodeURIComponent(name), {method: view ? "PUT" : "DELETE",
       body: view ? encoder.encode(view) as BodyInit : undefined});

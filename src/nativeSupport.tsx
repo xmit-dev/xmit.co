@@ -137,8 +137,8 @@ function Conversation({
   const states = ticketStates();
   const [revision, reload] = useState(0);
   const [message, setMessage] = useState("");
-  const [title, setTitle] = useState("");
-  const [status, setStatus] = useState("");
+  const [title, setTitle] = useState<string>();
+  const [status, setStatus] = useState<number>();
   const [error, setError] = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const [after, setAfter] = useState("0");
@@ -151,13 +151,13 @@ function Conversation({
       read<Message[]>(api + "/messages?after=" + after, signal),
     ),
   );
-  const current = ticket?.data;
+  const current = ticket.data;
+  // Only submit local edits. Replies must not revert another agent's changes.
   useEffect(() => {
-    if (current) {
-      setTitle(current.title);
-      setStatus(String(current.status));
-    }
-  }, [current?.id, current?.title, current?.status]);
+    if (title !== undefined && title === current?.title) setTitle(undefined);
+    if (status !== undefined && status === current?.status)
+      setStatus(undefined);
+  }, [title, status, current?.title, current?.status]);
   const base = desk ? "/helpdesk" : "/support";
   async function save(method: string) {
     if (
@@ -176,16 +176,17 @@ function Conversation({
             ? undefined
             : JSON.stringify({
                 title,
-                status: Number(status),
+                status,
                 message: message.trim() || undefined,
               }),
       });
-      window.dispatchEvent(new Event("xmit-tickets-changed"));
       if (method === "DELETE") {
         route(base);
         return;
       }
       setMessage("");
+      setTitle(undefined);
+      setStatus(undefined);
       reload((n) => n + 1);
     } catch (e) {
       setError(e);
@@ -257,7 +258,8 @@ function Conversation({
                 <input
                   required
                   maxLength={1024}
-                  value={title}
+                  value={title ?? current.title}
+                  disabled={busy}
                   onInput={(e) => setTitle(e.currentTarget.value)}
                 />
               </label>
@@ -266,14 +268,16 @@ function Conversation({
                 <textarea
                   class="full-width"
                   value={message}
+                  disabled={busy}
                   onInput={(e) => setMessage(e.currentTarget.value)}
                 />
               </label>
               <label>
                 {t("Status")}
                 <select
-                  value={status}
-                  onChange={(e) => setStatus(e.currentTarget.value)}
+                  value={status ?? current.status}
+                  disabled={busy}
+                  onChange={(e) => setStatus(Number(e.currentTarget.value))}
                 >
                   {states.map((s, i) => (
                     <option key={i} value={i}>
@@ -310,12 +314,15 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
   const base = desk ? "/helpdesk" : "/support";
   const account = resourceResult(useAccount().account);
   const [selection, select] = useState("");
+  const [creating, setCreating] = useState(false);
   const teams = account.data?.teams ?? [];
-  const team = (teams.find((t) => t.id === selection) ?? teams[0])?.id;
-  const canCreate = !desk && !!team && account.data?.canWrite;
+  // Never send a draft to a different team if membership changes.
+  const team = (
+    teams.find((t) => t.id === selection) ?? (creating ? undefined : teams[0])
+  )?.id;
+  const canCreate = !desk && !!teams.length && account.data?.canWrite;
   const [before, setBefore] = useState("");
   const [history, setHistory] = useState(false);
-  const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useErrorMessage();
@@ -337,6 +344,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
     ),
   );
   async function create() {
+    if (!team) return;
     setBusy(true);
     setError("");
     try {
@@ -350,7 +358,6 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
       setCreating(false);
       setTitle("");
       setMessage("");
-      window.dispatchEvent(new Event("xmit-tickets-changed"));
       route(base + "/" + result.id);
     } catch (e) {
       setError(e);
@@ -372,6 +379,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
               aria-expanded={creating}
               disabled={busy}
               onClick={() => {
+                if (!creating && team) select(team);
                 setCreating(!creating);
                 setError("");
               }}
@@ -397,7 +405,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
             desk={desk}
             writable={account.data.canWrite}
           />
-        ) : !desk && !team ? (
+        ) : !desk && !teams.length ? (
           <p>
             {rich("{join} to start a conversation.", {
               join: <a href="/admin">{t("Create or join a team")}</a>,
@@ -418,7 +426,7 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                   />
                   {t("Include closed conversations")}
                 </label>
-              ) : teams.length === 1 ? (
+              ) : teams.length === 1 && team ? (
                 <p>
                   {teams[0].name ? (
                     rich("Team: {name}", {
@@ -432,12 +440,17 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                 <label>
                   {t("Team")}
                   <select
-                    value={team}
+                    value={team ?? ""}
                     onChange={(e) => {
                       select(e.currentTarget.value);
                       setBefore("");
                     }}
                   >
+                    {!team && (
+                      <option value="" disabled>
+                        {t("Select a team")}
+                      </option>
+                    )}
                     {teams.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name || t("Team #{id}", { id: item.id })}
@@ -473,13 +486,13 @@ export function NativeSupport({ id, url }: { id?: string; url?: string }) {
                     onInput={(e) => setMessage(e.currentTarget.value)}
                   />
                 </label>
-                <button class="support-primary" disabled={busy}>
+                <button class="support-primary" disabled={busy || !team}>
                   {t("Create conversation")}
                 </button>
                 {error && <p role="alert">{error}</p>}
               </form>
             )}
-            {list.error ? (
+            {!api ? null : list.error ? (
               <p class="inbox-notice" role="alert">
                 {errorMessage(list.error)}
               </p>

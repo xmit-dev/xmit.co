@@ -1,6 +1,6 @@
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t } from "./locales/publish";
-import { rich } from "./locales/admin";
+import { rich, t as admin } from "./locales/admin";
 import { route } from "preact-router";
 import { DomainSetup, useDomainSetup } from "./domainSetup";
 import { useLayoutEffect, useState } from "preact/hooks";
@@ -32,8 +32,8 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
   const teams = user?.teams ?? [];
   const existing = address.domainStatus === "AlreadyPresent";
   const { match } = address;
-  const selected =
-    teams.find(({ id }) => id === (match?.team ?? requestedTeam)) ?? teams[0];
+  const target = match?.team ?? requestedTeam;
+  const selected = target ? teams.find(({ id }) => id === target) : teams[0];
   const showTeamForm = addingTeam || !teams.length;
   const setupHost =
     !address.free && address.domainStatus === "Available" ? address.host : "";
@@ -183,14 +183,19 @@ function SiteForm({ initial }: { initial: URLSearchParams }) {
               />
             )}
 
-            {teams.length > 1 ? (
+            {teams.length > 1 || (teams.length === 1 && !selected) ? (
               <label class="new-site-team">
                 {t("Team")}
                 <select
-                  value={selected?.id}
+                  value={selected?.id ?? ""}
                   disabled={opening || !!match}
                   onChange={(event) => chooseTeam(event.currentTarget.value)}
                 >
+                  {!selected && (
+                    <option value="" disabled>
+                      {admin("Select a team")}
+                    </option>
+                  )}
                   {teams.map(({ id, name }) => (
                     <option key={id} value={id}>
                       {name || t("Team #{id}", { id })}

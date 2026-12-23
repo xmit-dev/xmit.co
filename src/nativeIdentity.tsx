@@ -86,6 +86,13 @@ export function NativeProfile() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
+                // defaultValue follows live data until an input is edited.
+                // Leave untouched contact fields out of the update as well.
+                for (const field of ["name", "email", "phone"] as const) {
+                  if (data.get(field) === profile.data![field])
+                    data.delete(field);
+                }
+                if (data.keys().next().done) return;
                 void update(() =>
                   request(
                     "/api/web/account/profile",
@@ -213,11 +220,14 @@ interface KeyRequest {
 
 export function NativeProvideKey({ id }: { id: string }) {
   const { account, busy, message, authorize } = useAccount();
-  const [approved, setApproved] = useState(false);
-  const signedIn = account && "data" in account && account.data !== null;
+  const [approved, setApproved] = useState<string>();
+  const [scope, setScope] = useState<{ id: string; team: string }>();
+  const user = account && "data" in account ? account.data : null;
+  const team = scope?.id === id ? scope.team : "";
+  const valid = !team || user?.teams.some((item) => item.id === team);
   const endpoint = `/api/web/key-requests/${encodeURIComponent(id)}`;
   const details = useResource(
-    signedIn ? endpoint : undefined,
+    user ? endpoint : undefined,
     async (signal): Promise<KeyRequest> =>
       (await request(endpoint, { signal })).json(),
   );
@@ -246,7 +256,7 @@ export function NativeProvideKey({ id }: { id: string }) {
             ? t("This key request expired or is unavailable.")
             : errorMessage(details.error)}
         </p>
-      ) : approved || details.data.approved ? (
+      ) : approved === id || details.data.approved ? (
         <p role="status">
           {t("Key approved. You can close this tab and return to your app.")}
         </p>
@@ -263,17 +273,28 @@ export function NativeProvideKey({ id }: { id: string }) {
             class="files-actions"
             onSubmit={(event) => {
               event.preventDefault();
-              const value = new FormData(event.currentTarget).get("team");
-              const team = typeof value === "string" && value ? value : null;
+              if (!valid) return;
               void authorize(async () => {
-                await request(endpoint, json("POST", { team }));
-                setApproved(true);
+                await request(endpoint, json("POST", { team: team || null }));
+                setApproved(id);
               });
             }}
           >
             <label>
               {t("Issue key for")}{" "}
-              <select name="team" disabled={busy || !account.data.canWrite}>
+              <select
+                name="team"
+                value={team}
+                onChange={(event) =>
+                  setScope({ id, team: event.currentTarget.value })
+                }
+                disabled={busy || !account.data.canWrite}
+              >
+                {!valid && (
+                  <option value={team} disabled>
+                    {t("Select a team")}
+                  </option>
+                )}
                 <option value="">{t("Personal account")}</option>
                 {account.data.teams.map((team) => (
                   <option key={team.id} value={team.id}>
@@ -282,7 +303,10 @@ export function NativeProvideKey({ id }: { id: string }) {
                 ))}
               </select>
             </label>
-            <button type="submit" disabled={busy || !account.data.canWrite}>
+            <button
+              type="submit"
+              disabled={busy || !account.data.canWrite || !valid}
+            >
               {t("Approve key")}
             </button>
           </form>

@@ -122,9 +122,7 @@ export function PublishSite({
 }) {
   const { data: user } = resourceResult(useAccount().account);
   const site = `/admin/site/${encodeURIComponent(id)}`;
-  const accessKey = user
-    ? JSON.stringify([id, user.name, user.teams])
-    : undefined;
+  const accessKey = user ? id : undefined;
   const [method, select] = useState(() => getDeployMethod(deploy));
   function chooseMethod(next: DeployMethod) {
     select(next);
