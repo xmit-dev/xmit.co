@@ -13,11 +13,11 @@ export const { t, rich } = defineMessages({
   "Sign in": ["Se connecter", "Anmelden", "Iniciar sesión", "Accedi"],
   "Dismiss error": ["Fermer le message d’erreur", "Fehlermeldung schließen", "Cerrar el mensaje de error", "Chiudi il messaggio di errore"],
   "Terms of service": ["Conditions d’utilisation", "Nutzungsbedingungen", "Condiciones de uso", "Condizioni d’uso"],
-  "10 GB of storage and 1 TB of monthly traffic leave a wide safety margin. Neither figure is a limit.": [
-    "Avec 10 Go de stockage et 1 To de trafic par mois, il reste une large marge de sécurité. Aucun de ces chiffres ne constitue une limite.",
-    "Bei 10 GB Speicherplatz und 1 TB Datenverkehr pro Monat bleibt viel Spielraum. Keiner der beiden Werte ist eine Obergrenze.",
-    "Con 10 GB de almacenamiento y 1 TB de tráfico mensual queda un amplio margen de seguridad. Ninguna de las dos cifras es un límite.",
-    "Con 10 GB di spazio e 1 TB di traffico mensile resta un ampio margine di sicurezza. Nessuno dei due valori costituisce un limite."
+  "We can comfortably handle 10 GB of storage and 1 TB of monthly traffic. Neither figure is a limit.": [
+    "Nous pouvons facilement gérer 10 Go de stockage et 1 To de trafic par mois. Aucun de ces chiffres ne constitue une limite.",
+    "Wir können problemlos 10 GB Daten speichern und 1 TB Datenverkehr pro Monat bewältigen. Keiner der beiden Werte ist eine Obergrenze.",
+    "Podemos gestionar sin problema 10 GB de almacenamiento y 1 TB de tráfico mensual. Ninguna de las dos cifras es un límite.",
+    "Possiamo gestire senza problemi 10 GB di spazio e 1 TB di traffico mensile. Nessuno dei due valori costituisce un limite."
   ],
   "Publish only what you have the right to share. We may suspend sites that expose us to legal risk.": [
     "Ne publiez que ce que vous avez le droit de partager. Nous pouvons suspendre les sites qui nous exposent à un risque juridique.",
