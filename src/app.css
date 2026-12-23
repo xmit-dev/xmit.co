@@ -339,13 +339,12 @@ footer p {
 }
 
 .launch-intro p, .new-site > p {
-  max-width: 45ch;
   margin-block: 1.25rem 1.5rem;
   color: #cecec4;
   line-height: 1.6;
 }
 
-.launch-intro p { max-width: 62ch; font-size: clamp(1rem, 1.7vw, 1.15rem); }
+.launch-intro p { font-size: clamp(1rem, 1.7vw, 1.15rem); }
 
 .launch-actions {
   display: flex;
@@ -407,7 +406,6 @@ footer p {
 .launch-docs a { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .new-site {
-  max-width: 37rem;
   padding-block-start: clamp(2rem, 6vw, 4rem);
   color-scheme: dark;
 }
@@ -2026,8 +2024,6 @@ header nav { flex-wrap: wrap; }
 .publish-methods strong { font-size: 1.05rem; }
 .publish-methods span { color: #c8c8bb; font-size: 0.9rem; line-height: 1.45; }
 .publish-methods button:hover { background: #23231e; }
-.new-site.publish-site { max-width: 56rem; }
-.publish-site > p { max-width: none; }
 .publish-site .launch-docs a { white-space: nowrap; }
 .publish-site h2 { font-size: 1.25rem; }
 .publish-site .publish-methods { margin-bottom: 1.75rem; }
@@ -2127,7 +2123,7 @@ header nav { flex-wrap: wrap; }
   outline: none;
   font-size: 1rem;
 }
-.zip-review p { margin: 0 0 1rem; max-width: 72ch; }
+.zip-review p { margin: 0 0 1rem; }
 .zip-review .zip-summary { color: #f7f7f0; }
 .zip-review .launch-actions button.launch-primary { margin-inline-start: auto; }
 .zip-review a.launch-primary { max-width: 100%; }
