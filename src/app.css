@@ -288,6 +288,11 @@ footer p {
   margin: 0;
 }
 
+.terms {
+  max-width: 64ch;
+  line-height: 1.5;
+}
+
 .launch-home {
   max-width: 68rem;
   padding-inline: clamp(1rem, 4vw, 2.5rem);

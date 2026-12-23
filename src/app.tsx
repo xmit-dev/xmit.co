@@ -6,6 +6,7 @@ import { NewSite } from "./newSite";
 import { PublishSite } from "./publish";
 import { Home } from "./home";
 import { Docs } from "./docs";
+import { Terms } from "./terms";
 import { Analytics } from "./analytics";
 import { IndieAuthConsent } from "./indieauth";
 import { NativeAdmin, NativePreview } from "./nativeAdmin";
@@ -40,6 +41,7 @@ export function App() {
         <Route path="/" component={Home} />
         <Route path="/signin/:url" component={NativePreview} />
         <Route path="/docs" component={Docs} />
+        <Route path="/terms" component={Terms} />
         <Route path="/admin" component={NativeAdmin} />
         <Route path="/admin/new" component={NewSite} />
         <Route path="/admin/user" component={NativeProfile} />

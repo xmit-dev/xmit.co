@@ -1,8 +1,10 @@
+import { Link } from "preact-router/match";
 import { t, rich } from "./locales/common";
 export function Footer() {
   return (
     <footer>
       <p>
+        <Link href="/terms">{t("Terms of service")}</Link> ·{" "}
         <a href="mailto:help@xmit.dev">{t("GDPR requests")}</a> ·{" "}
         <a href="https://xmit.dev/abuse/">{t("Report abuse")}</a>
       </p>

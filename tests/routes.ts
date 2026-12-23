@@ -16,6 +16,7 @@ const screens = {
   "/": () => common("Put it on the web."),
   "/signin/:url": () => admin("Invalid preview URL."),
   "/docs": () => docs("Optional configuration"),
+  "/terms": () => common("Terms of service"),
   "/admin": () => admin("Profile, personal API keys and passkeys"),
   "/admin/new": () => publish("Create site"),
   "/admin/user": () => admin("Personal API keys"),
