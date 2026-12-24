@@ -312,6 +312,23 @@ try {
             [`${admin("Team member")} #5 · Alex`, `${admin("Support")} #6`],
           );
         }
+        if (path === "/admin") {
+          const actions = main.locator(".team-actions button");
+          for (const width of [320, 1280]) {
+            await page.setViewportSize({ width, height: 720 });
+            assert.deepEqual(
+              await actions.evaluateAll((buttons) =>
+                buttons.map((button) => {
+                  const label = document.createRange();
+                  label.selectNodeContents(button);
+                  return label.getClientRects().length;
+                }),
+              ),
+              [1, 1],
+              `Both team button labels should fit on one line at ${width}px`,
+            );
+          }
+        }
         if (path === "/admin/new") {
           await main
             .getByRole("textbox", {

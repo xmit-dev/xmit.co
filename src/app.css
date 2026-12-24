@@ -1813,8 +1813,12 @@ a.button:hover {
 
 .team-actions form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, max-content);
   gap: 0.45rem 0.5rem;
+}
+
+@media (max-width: 27rem) {
+  .team-actions form { grid-template-columns: minmax(0, 1fr); }
 }
 
 .team-actions label {
