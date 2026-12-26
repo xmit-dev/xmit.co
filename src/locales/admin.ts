@@ -105,6 +105,35 @@ export const { t, rich } = defineMessages({
   "Remove password": ["Supprimer le mot de passe", "Passwort entfernen", "Quitar contraseña", "Rimuovi password"],
   "Domains": ["Domaines", "Domains", "Dominios", "Domini"],
   "Loading domains…": ["Chargement des domaines…", "Domains werden geladen…", "Cargando dominios…", "Caricamento dei domini…"],
+  "Choose up to 24 domains for the home page. Only public sites hosted on xmit appear there.": [
+    "Choisissez jusqu’à 24 domaines pour la page d’accueil. Seuls les sites publics hébergés sur xmit y apparaissent.",
+    "Wähle bis zu 24 Domains für die Startseite aus. Dort erscheinen nur öffentliche Websites, die auf xmit gehostet werden.",
+    "Elige hasta 24 dominios para la página de inicio. Solo se mostrarán los sitios públicos alojados en xmit.",
+    "Scegli fino a 24 domini per la pagina iniziale. Verranno mostrati solo i siti pubblici ospitati su xmit."
+  ],
+  "No featured domains.": ["Aucun domaine à la une.", "Keine Domains ausgewählt.", "No hay dominios destacados.", "Nessun dominio in evidenza."],
+  "Domain {number}": ["Domaine {number}", "Domain Nr. {number}", "Dominio {number}", "Dominio {number}"],
+  "Hidden. Check that the original site is public and still uses this domain.": [
+    "Masqué. Vérifiez que le site d’origine est public et utilise toujours ce domaine.",
+    "Ausgeblendet. Prüfe, ob die ursprüngliche Website öffentlich ist und diese Domain noch verwendet.",
+    "Oculto. Comprueba que el sitio original sea público y siga usando este dominio.",
+    "Nascosto. Verifica che il sito originale sia pubblico e utilizzi ancora questo dominio."
+  ],
+  "Site URL": ["URL du site", "Website-URL", "URL del sitio", "URL del sito"],
+  "Short description": ["Courte description", "Kurzbeschreibung", "Descripción breve", "Breve descrizione"],
+  "Add domain": ["Ajouter un domaine", "Domain hinzufügen", "Añadir dominio", "Aggiungi dominio"],
+  "Someone else changed the list. Cancel your edits to load the latest version.": [
+    "Quelqu’un d’autre a modifié la liste. Annulez vos modifications pour charger la dernière version.",
+    "Jemand hat die Liste geändert. Verwirf deine Änderungen, um die aktuelle Version zu laden.",
+    "Otra persona ha cambiado la lista. Cancela tus cambios para cargar la última versión.",
+    "Qualcun altro ha modificato l’elenco. Annulla le modifiche per caricare la versione più recente."
+  ],
+  "Only support team members can manage featured domains.": [
+    "Seuls les membres de l’équipe d’assistance peuvent gérer les domaines à la une.",
+    "Nur Mitglieder des Supportteams können die ausgewählten Domains verwalten.",
+    "Solo los miembros del equipo de soporte pueden gestionar los dominios destacados.",
+    "Solo i membri del team di assistenza possono gestire i domini in evidenza."
+  ],
   "Retry": ["Réessayer", "Erneut versuchen", "Reintentar", "Riprova"],
   "No domains mapped.": ["Aucun domaine associé.", "Keine Domains zugeordnet.", "No hay dominios vinculados.", "Nessun dominio associato."],
   "Certificate issuance paused": ["Émission du certificat suspendue", "Zertifikatsausstellung pausiert", "Emisión del certificado en pausa", "Emissione del certificato sospesa"],

@@ -67,6 +67,8 @@ export const { t, rich } = defineMessages({
   "your terminal": ["votre terminal", "dein Terminal", "tu terminal", "terminale"],
   "{count} domain on xmit": ["{count} domaine sur xmit", "{count} Domain bei xmit", "{count} dominio en xmit", "{count} dominio su xmit"],
   "{count} domains on xmit": ["{count} domaines sur xmit", "{count} Domains bei xmit", "{count} dominios en xmit", "{count} domini su xmit"],
+  "Featured domains": ["Domaines à la une", "Ausgewählte Domains", "Dominios destacados", "Domini in evidenza"],
+  "Get featured": ["Proposer mon site", "Website vorschlagen", "Proponer mi sitio", "Proponi il tuo sito"],
   "Upload what changed": ["N’envoyez que les modifications", "Nur Änderungen hochladen", "Sube solo los cambios", "Carica solo le modifiche"],
   "The browser editor, Oncle Bob, and the xmit CLI skip files xmit already has.": [
     "L’éditeur en ligne, Oncle Bob et l’outil en ligne de commande xmit ignorent les fichiers déjà présents sur xmit.",

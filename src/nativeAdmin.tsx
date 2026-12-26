@@ -1,6 +1,7 @@
 import { errorMessage, LocalizedError, useErrorMessage } from "./serverError";
 import { locale } from "./i18n";
 import { t, rich } from "./locales/admin";
+import { t as common } from "./locales/common";
 import { previewTarget } from "./preview.ts";
 import type { ComponentChildren } from "preact";
 import { Link } from "preact-router/match";
@@ -256,6 +257,9 @@ export function NativeAdmin() {
           <section>
             <h2><span class="icon">👤</span>{account.data.name || t("Your account")}</h2>
             <p><Link href="/admin/user">{t("Profile, personal API keys and passkeys")}</Link></p>
+            {account.data.support && (
+              <p><Link href="/admin/featured-domains">{common("Featured domains")}</Link></p>
+            )}
           </section>
           <section>
             <h2><span class="icon">🏭</span>{t("Teams")}</h2>

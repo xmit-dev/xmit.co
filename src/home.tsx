@@ -8,19 +8,22 @@ import { Footer } from "./footer";
 import { Header } from "./header";
 import { listen, resourceResult, useResource } from "./resource";
 import { request } from "./siteFilesApi";
+import type { FeaturedDomain } from "./models";
 
 const domainCountUrl = "/api/web/domain-count";
 
-export function Home() {
-  const { data } = resourceResult(
-    useResource(domainCountUrl, async (signal): Promise<{ count: number }> => {
-      const response = await request(domainCountUrl, {
-        signal,
-        credentials: "omit",
-      });
+function usePublicData<T>(url: string) {
+  return resourceResult(
+    useResource<T>(url, async (signal) => {
+      const response = await request(url, { signal, credentials: "omit" });
       return response.json();
     }),
-  );
+  ).data;
+}
+
+export function Home() {
+  const data = usePublicData<{ count: number }>(domainCountUrl);
+  const featured = usePublicData<FeaturedDomain[]>("/api/web/featured-domains");
   const [liveCount, setLiveCount] = useState<number>();
   useEffect(
     () =>
@@ -115,6 +118,25 @@ export function Home() {
             </dd>
           </div>
         </dl>
+
+        <div class="launch-featured">
+          {featured && featured.length > 0 && (
+            <>
+              <h2 id="featured-domains">{t("Featured domains")}</h2>
+              <ul aria-labelledby="featured-domains">
+                {featured.map(({ name, url, description }) => (
+                  <li key={name}>
+                    <a href={url} target="_blank" rel="noopener">
+                      {name} <span aria-hidden="true">↗</span>
+                    </a>
+                    <p>{description}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <a href="mailto:features@xmit.dev">{t("Get featured")}</a>
+        </div>
 
         <p class="launch-docs">
           {t("Need redirects, custom headers, or an SPA fallback?")}{" "}

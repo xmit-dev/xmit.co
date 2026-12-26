@@ -18,6 +18,7 @@ const screens = {
   "/docs": () => docs("Optional configuration"),
   "/terms": () => common("Terms of service"),
   "/admin": () => admin("Profile, personal API keys and passkeys"),
+  "/admin/featured-domains": () => admin("Short description"),
   "/admin/new": () => publish("Create site"),
   "/admin/user": () => admin("Personal API keys"),
   "/admin/team/:id": () => admin("Team API keys"),
@@ -55,6 +56,11 @@ const checks = Object.entries(screens).map(([pattern, text]) => ({
 
 const team = { id: "1", name: "Team A", canWrite: true };
 const site = { id: "1", name: "demo.example", canWrite: true, team: "1" };
+const featured = {
+  name: site.name,
+  url: "https://demo.example/gallery/?art=1#paintings",
+  description: "A collection of paintings",
+};
 const ticket = {
   id: "1",
   team: "1",
@@ -81,6 +87,11 @@ const reply = {
 };
 const api: Record<string, unknown> = {
   "/domain-count": { count: 12345 },
+  "/featured-domains": [featured],
+  "/admin/featured-domains": {
+    version: "original",
+    domains: [{ ...featured, visible: true }],
+  },
   "/account": { name: "Sam", teams: [team], canWrite: true, support: true },
   "/account/profile": { name: "Sam", canWrite: true, passkeys: [] },
   "/account/domains": [],
@@ -224,6 +235,24 @@ try {
             dispatchEvent(new PopStateEvent("popstate"));
           }, path);
         await main.getByText(text()).first().waitFor();
+        if (path === "/") {
+          const list = main.getByRole("list", {
+            name: common("Featured domains"),
+          });
+          await list.getByText(featured.description).waitFor();
+          assert.equal(
+            await list
+              .getByRole("link", { name: featured.name })
+              .getAttribute("href"),
+            featured.url,
+          );
+          assert.equal(
+            await main
+              .getByRole("link", { name: common("Get featured") })
+              .getAttribute("href"),
+            "mailto:features@xmit.dev",
+          );
+        }
         if (path === "/docs") {
           const guides = main.getByRole("link", {
             name: docs("Read the guides"),
@@ -313,6 +342,9 @@ try {
           );
         }
         if (path === "/admin") {
+          await main
+            .getByRole("link", { name: common("Featured domains") })
+            .waitFor();
           const actions = main.locator(".team-actions button");
           for (const width of [320, 1280]) {
             await page.setViewportSize({ width, height: 720 });
@@ -441,6 +473,55 @@ try {
     }
     console.log(`${language}: ${paths.length} routes passed`);
   }
+  // Save the ordered list, including full URLs and plain text descriptions.
+  await page.goto("/admin/featured-domains");
+  await main.getByRole("button", { name: admin("Add domain") }).click();
+  const added = { url: "https://new.example/path", description: "New site" };
+  await main.getByLabel(admin("Site URL")).last().fill(added.url);
+  await main
+    .getByLabel(admin("Short description"))
+    .last()
+    .fill(added.description);
+  await main
+    .getByRole("button", {
+      name: files("Move {item} down", { item: site.name }),
+    })
+    .click();
+  assert.equal(
+    await main.getByLabel(admin("Site URL")).first().inputValue(),
+    added.url,
+  );
+  await main
+    .getByRole("button", { name: files("Remove {item}", { item: site.name }) })
+    .click();
+  const saved = page.waitForRequest(
+    (req) =>
+      req.method() === "PUT" && req.url().endsWith("/admin/featured-domains"),
+  );
+  await main.getByRole("button", { name: admin("Save settings") }).click();
+  assert.deepEqual((await saved).postDataJSON(), {
+    version: "original",
+    domains: [added],
+  });
+  await main.getByText(admin("Settings saved.")).waitFor();
+
+  const account = api["/account"];
+  api["/account"] = { ...team, teams: [team], support: false };
+  await page.goto("/admin");
+  await main
+    .getByText(admin("Profile, personal API keys and passkeys"))
+    .waitFor();
+  assert.equal(
+    await main.locator('a[href="/admin/featured-domains"]').count(),
+    0,
+  );
+  await page.goto("/admin/featured-domains");
+  await main
+    .getByText(admin("Only support team members can manage featured domains."))
+    .waitFor();
+  assert.equal(await main.locator("form").count(), 0);
+  api["/account"] = account;
+
   // A custom date covers the whole UTC day, even west of UTC on a DST change.
   const query = page.waitForRequest("**/api/web/analytics");
   await page.goto(
@@ -579,10 +660,13 @@ try {
   assert.equal(checksForCertificate, 2);
 
   // Guests see sign-up and sign-in actions instead of the staff menu.
+  api["/featured-domains"] = [];
   await page.route("**/api/web/account", (route) =>
     route.fulfill({ status: 401 }),
   );
   await page.goto("/");
+  await main.getByRole("link", { name: common("Get featured") }).waitFor();
+  assert.equal(await main.getByText(common("Featured domains")).count(), 0);
   for (const language of locales) {
     locale.value = language;
     await picker.selectOption(language);

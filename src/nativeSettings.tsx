@@ -1,6 +1,9 @@
 import { errorMessage, serverError, useErrorMessage } from "./serverError";
 import { isFreeSubdomain } from "./domainChecker";
 import { t, rich } from "./locales/admin";
+import { t as common } from "./locales/common";
+import { t as files } from "./locales/files";
+import type { FeaturedDomain } from "./models";
 import { locale } from "./i18n";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
@@ -157,7 +160,7 @@ function useAction() {
       setBusy(false);
     }
   }
-  return { run, busy, error };
+  return { run, busy, error, setError };
 }
 
 function SiteHeading({
@@ -894,6 +897,242 @@ export function NativeSiteSettings({ id }: { id: string }) {
             </>
           )}
         </>
+      )}
+    </Layout>
+  );
+}
+
+interface FeaturedSettings {
+  version: string;
+  domains: (FeaturedDomain & { visible: boolean })[];
+}
+
+type Placement = Pick<FeaturedDomain, "url" | "description">;
+
+function FeaturedEditor({ canWrite }: { canWrite: boolean }) {
+  const endpoint = "/api/web/admin/featured-domains";
+  const { state, reload } = useSettings<FeaturedSettings>(endpoint);
+  const { run, busy, error, setError } = useAction();
+  const [saved, setSaved] = useState(false);
+  const [draft, setDraft] = useState<{
+    version: string;
+    domains: Placement[];
+  }>();
+  const focusNew = useRef(false);
+  const lastURL = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (focusNew.current) {
+      lastURL.current?.focus();
+      focusNew.current = false;
+    }
+  }, [draft]);
+
+  if (!state) return <p role="status">{t("Loading domains…")}</p>;
+  if ("error" in state)
+    return <Unavailable error={state.error} retry={reload} />;
+
+  // Keep the original version with the draft so live updates from another
+  // support member can neither replace edits nor be overwritten on save.
+  const { domains, version } = draft ?? state.data;
+  const stale = version !== state.data.version;
+  function change(domains: Placement[]) {
+    setError("");
+    setSaved(false);
+    setDraft({ version, domains });
+  }
+  function move(index: number, by: number) {
+    const next = [...domains];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    change(next);
+  }
+  function save() {
+    if (!draft || !canWrite || stale) return;
+    void run(async () => {
+      await send(endpoint, "PUT", {
+        version,
+        domains: domains.map(({ url, description }) => ({ url, description })),
+      });
+      setDraft(undefined);
+      setSaved(true);
+      reload();
+    });
+  }
+
+  return (
+    <form
+      class="featured-editor"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <p>
+        {t(
+          "Choose up to 24 domains for the home page. Only public sites hosted on xmit appear there.",
+        )}
+      </p>
+      {!domains.length && (
+        <p>
+          <em>{t("No featured domains.")}</em>
+        </p>
+      )}
+      {domains.map(({ url, description }, index) => {
+        const current = state.data.domains.find((domain) => domain.url === url);
+        const item =
+          current?.name ?? t("Domain {number}", { number: index + 1 });
+        function edit(value: Placement) {
+          const next = [...domains];
+          next[index] = value;
+          change(next);
+        }
+        return (
+          <fieldset key={index} disabled={!canWrite || busy}>
+            <legend>
+              {current?.visible ? (
+                <a href={current.url} target="_blank" rel="noopener">
+                  {item} ↗
+                </a>
+              ) : (
+                item
+              )}
+            </legend>
+            {current && !current.visible && (
+              <p class="cert-error">
+                {t(
+                  "Hidden. Check that the original site is public and still uses this domain.",
+                )}
+              </p>
+            )}
+            <label>
+              {t("Site URL")}
+              <input
+                ref={index === domains.length - 1 ? lastURL : undefined}
+                type="url"
+                required
+                maxLength={2048}
+                spellcheck={false}
+                autoCapitalize="none"
+                value={url}
+                onInput={(event) =>
+                  edit({ url: event.currentTarget.value, description })
+                }
+              />
+            </label>
+            <label>
+              <span>
+                {t("Short description")}
+                <small aria-hidden="true">{description.length}/160</small>
+              </span>
+              <textarea
+                rows={2}
+                required
+                maxLength={160}
+                value={description}
+                onInput={(event) =>
+                  edit({ url, description: event.currentTarget.value })
+                }
+              />
+            </label>
+            {canWrite && (
+              <div class="featured-actions">
+                <button
+                  type="button"
+                  aria-label={files("Move {item} up", { item })}
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  aria-label={files("Move {item} down", { item })}
+                  disabled={index === domains.length - 1}
+                  onClick={() => move(index, 1)}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  aria-label={files("Remove {item}", { item })}
+                  onClick={() => change(domains.filter((_, i) => i !== index))}
+                >
+                  {t("Remove")}
+                </button>
+              </div>
+            )}
+          </fieldset>
+        );
+      })}
+      {canWrite && (
+        <div class="featured-actions">
+          <button
+            type="button"
+            disabled={busy || domains.length >= 24}
+            onClick={() => {
+              focusNew.current = true;
+              change([...domains, { url: "", description: "" }]);
+            }}
+          >
+            {t("Add domain")}
+          </button>
+          <button
+            type="submit"
+            class="launch-primary"
+            disabled={busy || !draft || stale}
+          >
+            {t("Save settings")}
+          </button>
+          {draft && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setDraft(undefined);
+                reload();
+              }}
+            >
+              {t("Cancel")}
+            </button>
+          )}
+        </div>
+      )}
+      {saved && <p role="status">{t("Settings saved.")}</p>}
+      {stale && !busy ? (
+        <p class="files-error" role="alert">
+          {t(
+            "Someone else changed the list. Cancel your edits to load the latest version.",
+          )}
+        </p>
+      ) : (
+        draft &&
+        error && (
+          <p class="files-error" role="alert">
+            {error}
+          </p>
+        )
+      )}
+    </form>
+  );
+}
+
+export function FeaturedDomains() {
+  const { account } = useAccount();
+  return (
+    <Layout>
+      <p class="breadcrumb">
+        <Link href="/admin">← {t("Admin")}</Link>
+      </p>
+      <h1>{common("Featured domains")}</h1>
+      {!account ? (
+        <p role="status">{t("Loading account…")}</p>
+      ) : "error" in account ? (
+        <p role="alert">{errorMessage(account.error)}</p>
+      ) : !account.data ? (
+        <p>{t("Sign in to manage settings.")}</p>
+      ) : !account.data.support ? (
+        <p>{t("Only support team members can manage featured domains.")}</p>
+      ) : (
+        <FeaturedEditor canWrite={account.data.canWrite} />
       )}
     </Layout>
   );

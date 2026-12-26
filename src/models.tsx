@@ -1,5 +1,11 @@
 import { t, rich } from "./locales/admin";
 
+export interface FeaturedDomain {
+  name: string;
+  url: string;
+  description: string;
+}
+
 export interface SiteSettings {
   publishInstantly: boolean | undefined;
   password: string | undefined;

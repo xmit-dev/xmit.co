@@ -11,7 +11,11 @@ import { Analytics } from "./analytics";
 import { IndieAuthConsent } from "./indieauth";
 import { NativeAdmin, NativePreview } from "./nativeAdmin";
 import { NativeProfile, NativeProvideKey } from "./nativeIdentity";
-import { NativeSiteSettings, NativeTeamSettings } from "./nativeSettings";
+import {
+  FeaturedDomains,
+  NativeSiteSettings,
+  NativeTeamSettings,
+} from "./nativeSettings";
 import { NativeSupport } from "./nativeSupport";
 import { SiteFiles } from "./siteFiles";
 import "./app.css";
@@ -43,6 +47,7 @@ export function App() {
         <Route path="/docs" component={Docs} />
         <Route path="/terms" component={Terms} />
         <Route path="/admin" component={NativeAdmin} />
+        <Route path="/admin/featured-domains" component={FeaturedDomains} />
         <Route path="/admin/new" component={NewSite} />
         <Route path="/admin/user" component={NativeProfile} />
         <Route path="/admin/team/:id" component={NativeTeamSettings} />

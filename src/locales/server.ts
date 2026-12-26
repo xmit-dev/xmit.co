@@ -94,6 +94,26 @@ export const { t, has } = defineMessages({
   "Move or remove the team's sites first": ["Commencez par déplacer ou supprimer les sites de l’équipe", "Verschiebe oder lösche zuerst die Websites des Teams", "Primero mueve o elimina los sitios del equipo", "Prima sposta o elimina i siti del team"],
   "Expected a file field": ["Un fichier est requis", "Ein Dateifeld wird erwartet", "Se esperaba un campo de archivo", "È richiesto un campo per il file"],
   "Invalid domain": ["Domaine invalide", "Ungültige Domain", "Dominio no válido", "Dominio non valido"],
+  "Enter a valid HTTPS URL for a site on xmit": [
+    "Saisissez une URL HTTPS valide pour un site sur xmit",
+    "Gib eine gültige HTTPS-URL für eine Website auf xmit ein",
+    "Introduce una URL HTTPS válida de un sitio en xmit",
+    "Inserisci un URL HTTPS valido per un sito su xmit"
+  ],
+  "Feature up to 24 domains": ["Choisissez au plus 24 domaines", "Wähle höchstens 24 Domains aus", "Destaca hasta 24 dominios", "Metti in evidenza fino a 24 domini"],
+  "Feature each domain only once": ["Ne sélectionnez chaque domaine qu’une fois", "Wähle jede Domain nur einmal aus", "Destaca cada dominio una sola vez", "Metti in evidenza ogni dominio una sola volta"],
+  "Enter a description of up to 160 characters": [
+    "Saisissez une description de 160 caractères maximum",
+    "Gib eine Beschreibung mit höchstens 160 Zeichen ein",
+    "Introduce una descripción de hasta 160 caracteres",
+    "Inserisci una descrizione di massimo 160 caratteri"
+  ],
+  "Choose a domain mapped to a site on xmit": [
+    "Choisissez un domaine associé à un site sur xmit",
+    "Wähle eine Domain aus, die mit einer Website auf xmit verknüpft ist",
+    "Elige un dominio vinculado a un sitio en xmit",
+    "Scegli un dominio collegato a un sito su xmit"
+  ],
   "Invalid settings value": ["Valeur de paramètre invalide", "Ungültiger Einstellungswert", "Valor de configuración no válido", "Valore dell’impostazione non valido"],
   "Invalid passkey ID": ["Identifiant de clé d’accès invalide", "Ungültige Passkey-ID", "Identificador de llave de acceso no válido", "ID della passkey non valido"],
   "Keep at least one passkey on your account": ["Conservez au moins une clé d’accès sur votre compte", "Behalte mindestens einen Passkey für dein Konto", "Conserva al menos una llave de acceso en tu cuenta", "Mantieni almeno una passkey sul tuo account"],
