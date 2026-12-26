@@ -48,11 +48,6 @@ h1 {
   font-weight: normal;
 }
 
-h1 a {
-  color: #fff;
-  text-decoration: none;
-}
-
 h2 {
   color: #fff;
   font-size: 150%;
@@ -111,7 +106,8 @@ ul.emoji-list li::before {
 /* Links and interactive elements */
 a {
   color: #ff0;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
@@ -123,19 +119,21 @@ button,
 nav a,
 button,
 .live {
-  text-decoration: none;
   border: none;
   border-radius: 4px;
-  outline: 1px solid #555;
-  color: #fff;
-  background-color: #000;
   padding: 0.4em 0.8em;
   margin: 0 0.25em;
   display: inline-block;
   font-size: 0.9rem;
 }
 
-nav a,
+button,
+.live {
+  outline: 1px solid #555;
+  color: #fff;
+  background-color: #000;
+}
+
 header nav .nav-action {
   outline: none;
   background-color: transparent;
@@ -152,7 +150,6 @@ nav a.header-active {
 
 .badge {
   background-color: #c00;
-  color: #fff;
   font-size: 0.75em;
   padding: 0.1em 0.4em;
   border-radius: 0.5em;
@@ -369,11 +366,12 @@ footer p {
   cursor: pointer;
 }
 
-.launch-primary { background: #ff0; color: #141410; }
+.launch-primary:not(a) { background: #ff0; color: #141410; }
+.launch-primary:hover:enabled { background: #ffff80; }
+a.launch-primary, .site-edit-files { border: 1px solid currentColor; background: #2b2b19; }
+a.launch-primary:hover, .site-edit-files:hover { background: #414127; }
 .launch-outlined { border: 1px solid #555; }
-.launch-primary:hover:enabled, a.launch-primary:hover { background: #ffff80; }
 .launch-primary:disabled, .launch-outlined:disabled { opacity: 0.55; cursor: default; }
-.launch-secondary { color: #e2e2d7; text-decoration: underline; text-underline-offset: 0.2em; }
 @media (min-width: 27rem) {
   .launch-secondary { white-space: nowrap; }
 }
@@ -416,7 +414,6 @@ footer p {
   gap: 0.3em;
   font-weight: 650;
 }
-.launch-featured a:hover, .launch-featured > a, .launch-docs a { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .launch-docs { margin-block: 1.5rem 0; color: #bdbeb1; }
 
@@ -528,20 +525,10 @@ div.errors > div {
   color: #888;
 }
 
-.breadcrumb a {
-  color: #888;
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: #fff;
-}
-
 /* Tabs */
 .docs h1 { margin-bottom: 0; }
 .docs-guides { margin: 0; text-align: center; }
 .docs-guides a { display: inline-block; padding: 0.65rem; font-weight: 600; }
-.docs-guides a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .docs [role="tabpanel"] { scroll-margin-top: 15rem; overflow-wrap: anywhere; }
 .docs .section:first-child { margin-top: 0; }
 .docs .section > h2 {
@@ -1094,13 +1081,10 @@ span.icon {
   padding: 1rem var(--inbox-gutter);
 }
 .ticket-row:hover { background: #171717; }
-.ticket-row:hover .ticket-subject { text-decoration: underline; }
 .ticket-row:focus-visible { outline-offset: -3px; }
 .ticket-subject { font-weight: 600; overflow-wrap: anywhere; }
-.ticket-info, .ticket-row time, .ticket-meta {
-  color: #aaa;
-  font-size: 0.85rem;
-}
+.ticket-info, .ticket-row time, .ticket-meta { font-size: 0.85rem; }
+.ticket-meta { color: #aaa; }
 .ticket-info { grid-column: 1; }
 .ticket-info, .ticket-meta { overflow-wrap: anywhere; }
 .ticket-row time { grid-column: 2; grid-row: 1 / 3; }
@@ -1236,17 +1220,6 @@ span.icon {
   .ticket-actions-mobile {
     display: block;
   }
-}
-a.button {
-  display: inline-block;
-  padding: 0.5em 1em;
-  background-color: #007bff;
-  color: white;
-  text-decoration: none;
-  border-radius: 4px;
-}
-a.button:hover {
-  background-color: #0056b3;
 }
 
 /* Site files */
@@ -1652,7 +1625,6 @@ a.button:hover {
   line-height: 1.4;
 }
 .code-status kbd { padding-inline: 0.2rem; border: 1px solid #555865; border-radius: 0.2rem; }
-.code-status a { text-decoration: underline; text-underline-offset: 0.16em; }
 .emmet-controls { display: inline-flex; align-items: center; gap: 0.35rem; }
 @media (pointer: coarse) {
   .site-files, .site-files * { touch-action: pan-x pan-y; }
@@ -1781,7 +1753,6 @@ a.button:hover {
 
 .team-summary { margin-bottom: 1.5em; }
 .team-summary h3 { margin-bottom: 0.25rem; overflow-wrap: anywhere; }
-.team-summary h3 a { color: inherit; }
 .team-links {
   display: flex;
   flex-wrap: wrap;
@@ -1792,7 +1763,6 @@ a.button:hover {
 }
 .team-links a { padding-block: 0.2rem; }
 .team-links a:last-child { white-space: nowrap; }
-.team-summary h3 a:hover, .team-links a:hover { text-decoration: underline; }
 .team-links a:focus-visible, #api-keys:focus {
   outline: 2px solid #ff0;
   outline-offset: 3px;
@@ -2372,11 +2342,8 @@ header nav { flex-wrap: wrap; }
   box-sizing: border-box;
   padding: 0.5rem 0.8rem;
   border-radius: 0.35rem;
-  background: #ff0;
-  color: #101010;
   font-weight: 600;
 }
-.site-edit-files:hover { background: #ffff80; }
 .site-settings-header :is(a, input, button):focus-visible { outline: 2px solid #ff0; outline-offset: 2px; }
 
 @media (max-width: 40rem) {

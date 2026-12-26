@@ -428,6 +428,30 @@ try {
             "404.html",
           );
         }
+        const inconsistentLinks = await page
+          .locator("a[href]")
+          .evaluateAll((links) =>
+            links
+              .filter((link) => {
+                const style = getComputedStyle(link);
+                return (
+                  style.color !== "rgb(255, 255, 0)" ||
+                  !style.textDecorationLine.includes("underline") ||
+                  // Ticket subjects, counts and dates are nested inside links.
+                  [...link.querySelectorAll("*")].some(
+                    (child) =>
+                      child.textContent?.trim() &&
+                      getComputedStyle(child).color !== style.color,
+                  )
+                );
+              })
+              .map((link) => link.getAttribute("href")),
+          );
+        assert.deepEqual(
+          inconsistentLinks,
+          [],
+          "Links must be yellow and underlined",
+        );
         assert.equal(await picker.inputValue(), language);
         assert.equal(
           await picker.getAttribute("aria-label"),
