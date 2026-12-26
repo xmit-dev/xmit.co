@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { t, rich } from "./locales/publish";
 import { t as fileText } from "./locales/files";
 import { Link } from "preact-router/match";
@@ -213,7 +214,7 @@ export function PublishSite({
               )}
             </p>
             <Link class="launch-primary" href={`${site}/files`}>
-              {t("Open editor")} →
+              <LinkLabel after="→">{t("Open editor")}</LinkLabel>
             </Link>
           </section>
         )}
@@ -234,8 +235,10 @@ export function PublishSite({
                   download
                   aria-label={t("Download Oncle Bob for {os}", { os })}
                 >
-                  <span aria-hidden="true">↓</span> {os}
-                  {os === "Linux" && " (Flatpak)"}
+                  <LinkLabel before="↓">
+                    {os}
+                    {os === "Linux" && " (Flatpak)"}
+                  </LinkLabel>
                 </a>
               ))}
             </div>
@@ -259,7 +262,7 @@ export function PublishSite({
               class="launch-primary"
               href={publishGuide("cli", host || domain, teamId)}
             >
-              {t("Install and deploy")} →
+              <LinkLabel after="→">{t("Install and deploy")}</LinkLabel>
             </Link>
             {settings && (
               <p>

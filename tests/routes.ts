@@ -348,6 +348,15 @@ try {
           await main
             .getByRole("link", { name: common("Featured domains") })
             .waitFor();
+          assert.deepEqual(
+            await main.locator(".team-summary .link-label").allTextContents(),
+            [
+              admin("Team dashboard"),
+              admin("Team API keys"),
+              admin("New site"),
+            ],
+            "The underlined labels should contain only the link text",
+          );
           const actions = main.locator(".team-actions button");
           for (const width of [320, 1280]) {
             await page.setViewportSize({ width, height: 720 });
@@ -438,6 +447,10 @@ try {
               .filter((link) => {
                 const style = getComputedStyle(link);
                 const inHeader = link.matches("header a");
+                const label = link.querySelector(":scope > .link-label");
+                const icon = link.querySelector(
+                  ':scope > [aria-hidden="true"]',
+                );
                 const publishSite = link.matches(
                   'a.launch-primary[href^="/admin/new"]',
                 );
@@ -445,10 +458,15 @@ try {
                   ? "rgb(255, 255, 255)"
                   : "rgb(255, 255, 0)";
                 const decoration =
-                  inHeader || publishSite ? "none" : "underline";
+                  inHeader || publishSite || icon ? "none" : "underline";
                 return (
                   style.color !== color ||
                   style.textDecorationLine !== decoration ||
+                  (label &&
+                    getComputedStyle(label).textDecorationLine !==
+                      "underline") ||
+                  (icon &&
+                    getComputedStyle(icon).textDecorationLine !== "none") ||
                   // Ticket subjects, counts and dates are nested inside links.
                   [...link.querySelectorAll("*")].some(
                     (child) =>

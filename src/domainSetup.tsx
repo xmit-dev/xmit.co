@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Link } from "preact-router/match";
 import { getDomain } from "tldts";
@@ -94,7 +95,7 @@ function Registrars({ domain }: { domain: string }) {
               domain ? url + encodeURIComponent(domain) : new URL(url).origin
             }
           >
-            {name} ↗
+            <LinkLabel after="↗">{name}</LinkLabel>
           </a>
         </li>
       ))}

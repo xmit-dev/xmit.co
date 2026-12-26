@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { t } from "./locales/publish";
 import { previewURL } from "./preview";
 import { resourceResult, useResource } from "./resource";
@@ -35,10 +36,11 @@ export function LaunchConfirmation({
             target="_blank"
             rel="noopener"
           >
-            {domain
-              ? t("Open {host}", { host: domain.name })
-              : t("Open upload preview")}{" "}
-            ↗
+            <LinkLabel after="↗">
+              {domain
+                ? t("Open {host}", { host: domain.name })
+                : t("Open upload preview")}
+            </LinkLabel>
           </a>
         </>
       )}

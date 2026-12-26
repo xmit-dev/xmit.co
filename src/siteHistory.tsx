@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { useErrorMessage } from "./serverError";
 import { t } from "./locales/files";
 import { locale } from "./i18n";
@@ -263,7 +264,7 @@ export function SiteHistory({
                             : undefined
                         }
                       >
-                        {t("Preview")} ↗
+                        <LinkLabel after="↗">{t("Preview")}</LinkLabel>
                       </a>
                       {kind === "uploads" && canWrite && !entry.live && (
                         <>

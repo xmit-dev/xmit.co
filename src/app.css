@@ -111,6 +111,10 @@ a {
   cursor: pointer;
 }
 
+/* An underline on the whole link would also run under its icon. */
+a:has(> .link-label) { text-decoration: none; }
+.link-label { text-decoration: underline; }
+
 button,
 .clickable {
   cursor: pointer;
@@ -373,6 +377,7 @@ footer p {
 
 .launch-primary:not(a) { background: #ff0; color: #141410; }
 .launch-primary:hover:enabled { background: #ffff80; }
+a.launch-primary, a.launch-outlined { gap: 0.3em; }
 a.launch-primary, .site-edit-files { border: 1px solid currentColor; background: #2b2b19; }
 :is(.launch-home, .docs) a.launch-primary { text-decoration: none; }
 a.launch-primary:hover, .site-edit-files:hover { background: #414127; }

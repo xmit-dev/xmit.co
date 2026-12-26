@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { useEffect, useState } from "preact/hooks";
 import { isOne, locale } from "./i18n";
 import { t, rich } from "./locales/common";
@@ -127,7 +128,7 @@ export function Home() {
                 {featured.map(({ name, url, description }) => (
                   <li key={name}>
                     <a href={url} target="_blank" rel="noopener">
-                      {name} <span aria-hidden="true">↗</span>
+                      <LinkLabel after="↗">{name}</LinkLabel>
                     </a>
                     <p>{description}</p>
                   </li>

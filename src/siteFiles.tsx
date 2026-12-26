@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t } from "./locales/files";
 import { isOne } from "./i18n";
@@ -58,7 +59,9 @@ function FilesHeading({
 }) {
   return (
     <div class="files-page-heading">
-      <Link href={`/admin/site/${id}`}>← {t("Settings")}</Link>
+      <Link href={`/admin/site/${id}`}>
+        <LinkLabel before="←">{t("Settings")}</LinkLabel>
+      </Link>
       <h1 title={siteName}>
         {siteName ? t("{site} · Files", { site: siteName }) : t("Files")}
       </h1>

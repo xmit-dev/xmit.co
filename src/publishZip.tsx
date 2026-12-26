@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { useErrorMessage, errorMessage, LocalizedError } from "./serverError";
 import { t, rich } from "./locales/publish";
 import { isOne, locale } from "./i18n";
@@ -323,10 +324,11 @@ function ZipReview({
             target="_blank"
             rel="noopener"
           >
-            {liveHost
-              ? t("Open {host}", { host: liveHost })
-              : fileText("Open preview")}{" "}
-            ↗
+            <LinkLabel after="↗">
+              {liveHost
+                ? t("Open {host}", { host: liveHost })
+                : fileText("Open preview")}
+            </LinkLabel>
           </a>
         </>
       ) : (
@@ -355,7 +357,7 @@ function ZipReview({
                   changeDraft({ ...draft, step: "launch" });
               }}
             >
-              {fileText("Open preview")} ↗
+              <LinkLabel after="↗">{fileText("Open preview")}</LinkLabel>
             </a>
             {step === "preview" ? (
               <button

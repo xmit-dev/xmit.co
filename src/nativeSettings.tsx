@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { errorMessage, serverError, useErrorMessage } from "./serverError";
 import { isFreeSubdomain } from "./domainChecker";
 import { t, rich } from "./locales/admin";
@@ -770,7 +771,9 @@ export function NativeTeamSettings({ id }: { id: string }) {
   return (
     <Layout>
       <p class="breadcrumb">
-        <Link href="/admin">← {t("Admin")}</Link>
+        <Link href="/admin">
+          <LinkLabel before="←">{t("Admin")}</LinkLabel>
+        </Link>
       </p>
       <h1>
         <span class="icon">🏭</span>
@@ -790,7 +793,9 @@ export function NativeTeamSettings({ id }: { id: string }) {
             </h2>
             <Sites team={id} />
             {state.data.canWrite && (
-              <Link href={`/admin/new?team=${id}`}>➕ {t("New site")}</Link>
+              <Link href={`/admin/new?team=${id}`}>
+                <LinkLabel before="➕">{t("New site")}</LinkLabel>
+              </Link>
             )}
           </section>
           <SettingsForm
@@ -833,7 +838,9 @@ export function NativeSiteSettings({ id }: { id: string }) {
   return (
     <Layout>
       <p class="breadcrumb">
-        <Link href="/admin">← {t("Admin")}</Link>
+        <Link href="/admin">
+          <LinkLabel before="←">{t("Admin")}</LinkLabel>
+        </Link>
       </p>
       {!state ? (
         <p role="status">{t("Loading site…")}</p>
@@ -852,7 +859,7 @@ export function NativeSiteSettings({ id }: { id: string }) {
             </div>
             <div class="site-publish-actions">
               <Link class="site-edit-files" href={`/admin/site/${id}/files`}>
-                <span aria-hidden="true">📁</span> {t("Browse and edit files")}
+                <LinkLabel before="📁">{t("Browse and edit files")}</LinkLabel>
               </Link>
               {state.data.canWrite && (
                 <Link
@@ -990,7 +997,7 @@ function FeaturedEditor({ canWrite }: { canWrite: boolean }) {
             <legend>
               {current?.visible ? (
                 <a href={current.url} target="_blank" rel="noopener">
-                  {item} ↗
+                  <LinkLabel after="↗">{item}</LinkLabel>
                 </a>
               ) : (
                 item
@@ -1120,7 +1127,9 @@ export function FeaturedDomains() {
   return (
     <Layout>
       <p class="breadcrumb">
-        <Link href="/admin">← {t("Admin")}</Link>
+        <Link href="/admin">
+          <LinkLabel before="←">{t("Admin")}</LinkLabel>
+        </Link>
       </p>
       <h1>{common("Featured domains")}</h1>
       {!account ? (

@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import type { ComponentChildren } from "preact";
 import { route } from "preact-router";
 import { Link } from "preact-router/match";
@@ -103,7 +104,7 @@ export function Docs({ url }: { url: string }) {
         </h1>
         <p class="docs-guides">
           <a href="https://xmit.dev/#guides" target="_blank" rel="noopener">
-            {t("Read the guides")} <span aria-hidden="true">↗</span>
+            <LinkLabel after="↗">{t("Read the guides")}</LinkLabel>
           </a>
         </p>
         <div class="tabs" role="tablist" aria-label={t("Documentation")}>
@@ -438,7 +439,7 @@ function DocsContent({
         {validDomain && (
           <p>
             <Link class="docs-next" href={path + "#publish"}>
-              {t("Publish")} →
+              <LinkLabel after="→">{t("Publish")}</LinkLabel>
             </Link>
           </p>
         )}

@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import type { Setup } from "./domainSetup";
 import { rich, t } from "./locales/domainSetup";
 import { CopyText } from "./publishPrompt";
@@ -58,7 +59,9 @@ export function ManualDNS({
     <div class="manual-dns">
       <p>
         <a href={url} target="_blank" rel="noreferrer">
-          {t("Open DNS settings at {provider}", { provider })} ↗
+          <LinkLabel after="↗">
+            {t("Open DNS settings at {provider}", { provider })}
+          </LinkLabel>
         </a>
       </p>
       <p>

@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { errorMessage, LocalizedError, useErrorMessage } from "./serverError";
 import { locale } from "./i18n";
 import { t, rich } from "./locales/admin";
@@ -90,11 +91,12 @@ export function TeamLinks({ id, name, site }: Item & { site?: boolean }) {
         href={`/admin/team/${encodeURIComponent(id)}`}
         aria-label={t("Team dashboard for {team}", { team: label })}
       >
-        <span aria-hidden="true">🏭</span>{" "}
-        {site ? (name ? t("Team: {name}", { name }) : label) : t("Team dashboard")}
+        <LinkLabel before="🏭">
+          {site ? (name ? t("Team: {name}", { name }) : label) : t("Team dashboard")}
+        </LinkLabel>
       </Link>
       <Link href={teamApiKeysUrl(id)} aria-label={t("Team API keys for {team}", { team: label })}>
-        <span aria-hidden="true">🔑</span> {t("Team API keys")}
+        <LinkLabel before="🔑">{t("Team API keys")}</LinkLabel>
       </Link>
     </p>
   );
@@ -270,7 +272,11 @@ export function NativeAdmin() {
                 <TeamMembersSummary team={id} />
                 <strong>{t("Sites")}</strong>
                 <Sites team={id} />
-                {account.data?.canWrite && <Link href={`/admin/new?team=${id}`}>➕ {t("New site")}</Link>}
+                {account.data?.canWrite && (
+                  <Link href={`/admin/new?team=${id}`}>
+                    <LinkLabel before="➕">{t("New site")}</LinkLabel>
+                  </Link>
+                )}
               </div>
             ))}
             {!account.data.teams.length && <p>{t("Create or join a team to publish your first site.")}</p>}

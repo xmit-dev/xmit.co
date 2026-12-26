@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t, rich } from "./locales/admin";
 import { Link } from "preact-router/match";
@@ -63,7 +64,9 @@ export function NativeProfile() {
   return (
     <Layout>
       <div class="breadcrumb">
-        <Link href="/admin">← {t("Admin")}</Link>
+        <Link href="/admin">
+          <LinkLabel before="←">{t("Admin")}</LinkLabel>
+        </Link>
       </div>
       <h1>
         <span class="icon">👤</span>

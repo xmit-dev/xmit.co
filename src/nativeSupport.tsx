@@ -1,3 +1,4 @@
+import { LinkLabel } from "./linkLabel";
 import { errorMessage, useErrorMessage } from "./serverError";
 import { t, rich } from "./locales/admin";
 import { isOne, locale } from "./i18n";
@@ -197,7 +198,9 @@ function Conversation({
   return (
     <section class="ticket-view">
       <p>
-        <a href={base}>← {t("Conversations")}</a>
+        <a href={base}>
+          <LinkLabel before="←">{t("Conversations")}</LinkLabel>
+        </a>
       </p>
       {ticket?.error && <p role="alert">{errorMessage(ticket.error)}</p>}
       {current && (
