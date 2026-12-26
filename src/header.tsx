@@ -47,10 +47,8 @@ export function Header() {
     <header>
       <div class="header-left">
         <h1>
-          <Link href="/">
-            <img src="/favicon.svg" width="26" height="26" alt="" />
-            {title}
-          </Link>
+          <img src="/favicon.svg" width="26" height="26" alt="" />
+          {title}
         </h1>
         <LanguagePicker />
       </div>

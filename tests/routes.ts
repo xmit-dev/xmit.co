@@ -188,6 +188,9 @@ try {
   const main = page.locator("main");
 
   async function checkHeader(expected: string[]) {
+    const title = page.locator("header h1");
+    assert.equal(await title.textContent(), "xmit");
+    assert.equal(await title.getByRole("link").count(), 0);
     const menu = page.getByRole("navigation", {
       name: common("Main navigation"),
     });
@@ -434,9 +437,15 @@ try {
             links
               .filter((link) => {
                 const style = getComputedStyle(link);
+                const inNav = link.matches("header nav a");
+                const publishSite = link.matches(
+                  'a.launch-primary[href^="/admin/new"]',
+                );
+                const color = inNav ? "rgb(255, 255, 255)" : "rgb(255, 255, 0)";
+                const decoration = inNav || publishSite ? "none" : "underline";
                 return (
-                  style.color !== "rgb(255, 255, 0)" ||
-                  !style.textDecorationLine.includes("underline") ||
+                  style.color !== color ||
+                  style.textDecorationLine !== decoration ||
                   // Ticket subjects, counts and dates are nested inside links.
                   [...link.querySelectorAll("*")].some(
                     (child) =>
@@ -450,7 +459,7 @@ try {
         assert.deepEqual(
           inconsistentLinks,
           [],
-          "Links must be yellow and underlined",
+          "Unexpected link color or underline",
         );
         assert.equal(await picker.inputValue(), language);
         assert.equal(

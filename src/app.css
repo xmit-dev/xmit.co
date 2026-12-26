@@ -134,6 +134,11 @@ button,
   background-color: #000;
 }
 
+header nav a {
+  color: #fff;
+  text-decoration: none;
+}
+
 header nav .nav-action {
   outline: none;
   background-color: transparent;
@@ -245,7 +250,7 @@ header {
 }
 .language-picker:focus-visible { outline: 2px solid #ff0; }
 
-.header-left a {
+.header-left h1 {
   display: flex;
   align-items: center;
   gap: 0.4em;
@@ -369,6 +374,7 @@ footer p {
 .launch-primary:not(a) { background: #ff0; color: #141410; }
 .launch-primary:hover:enabled { background: #ffff80; }
 a.launch-primary, .site-edit-files { border: 1px solid currentColor; background: #2b2b19; }
+:is(.launch-home, .docs) a.launch-primary { text-decoration: none; }
 a.launch-primary:hover, .site-edit-files:hover { background: #414127; }
 .launch-outlined { border: 1px solid #555; }
 .launch-primary:disabled, .launch-outlined:disabled { opacity: 0.55; cursor: default; }
