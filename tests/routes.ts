@@ -188,9 +188,9 @@ try {
   const main = page.locator("main");
 
   async function checkHeader(expected: string[]) {
-    const title = page.locator("header h1");
+    const title = page.locator("header h1 a");
     assert.equal(await title.textContent(), "xmit");
-    assert.equal(await title.getByRole("link").count(), 0);
+    assert.equal(await title.getAttribute("href"), "/");
     const menu = page.getByRole("navigation", {
       name: common("Main navigation"),
     });
@@ -437,12 +437,15 @@ try {
             links
               .filter((link) => {
                 const style = getComputedStyle(link);
-                const inNav = link.matches("header nav a");
+                const inHeader = link.matches("header a");
                 const publishSite = link.matches(
                   'a.launch-primary[href^="/admin/new"]',
                 );
-                const color = inNav ? "rgb(255, 255, 255)" : "rgb(255, 255, 0)";
-                const decoration = inNav || publishSite ? "none" : "underline";
+                const color = inHeader
+                  ? "rgb(255, 255, 255)"
+                  : "rgb(255, 255, 0)";
+                const decoration =
+                  inHeader || publishSite ? "none" : "underline";
                 return (
                   style.color !== color ||
                   style.textDecorationLine !== decoration ||
