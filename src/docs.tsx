@@ -654,7 +654,7 @@ function DocsContent({
                     {rich("Install with {command}.", {
                       command: (
                         <CopiableCode>
-                          go install github.com/xmit-co/xmit@latest
+                          go install github.com/xmit-dev/xmit@latest
                         </CopiableCode>
                       ),
                     })}
