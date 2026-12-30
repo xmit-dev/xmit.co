@@ -601,6 +601,53 @@ try {
     await main.getByText(bytes, { exact: true }).waitFor();
   }
 
+  // Retry the mapping even when the certificate check failed on its www alias.
+  const mapping = {
+    name: "blog.example",
+    paused: false,
+    certificateRecorded: false,
+  };
+  api["/sites/1/domains"] = [
+    {
+      ...mapping,
+      httpChallengeFailure: "unsupportedRedirect",
+      httpChallengeHost: "www.blog.example",
+    },
+  ];
+  const retry = main.getByRole("button", {
+    name: admin("Retry certificate check"),
+  });
+  api["/sites/1"] = { ...site, canWrite: false };
+  await page.goto("/admin/site/1");
+  await main.getByText("www.blog.example", { exact: true }).waitFor();
+  assert.equal(await retry.count(), 0);
+
+  api["/sites/1"] = site;
+  await page.goto("/admin/site/1");
+  let attempts = 0;
+  await page.route("**/api/web/sites/1/domains/blog.example/retry", (route) => {
+    assert.equal(route.request().method(), "POST");
+    if (++attempts === 1)
+      return route.fulfill({
+        status: 503,
+        json: { error: "Queue unavailable" },
+      });
+    api["/sites/1/domains"] = [mapping];
+    return route.fulfill({ status: 204 });
+  });
+  await retry.click();
+  await main
+    .getByRole("alert")
+    .filter({ hasText: "Queue unavailable" })
+    .waitFor();
+  await retry.click();
+  await main
+    .getByText(`blog.example · ${admin("Waiting for certificate…")}`)
+    .waitFor();
+  assert.equal(await retry.count(), 0);
+  assert.equal(await main.getByRole("alert").count(), 0);
+  api["/sites/1/domains"] = [];
+
   // The initial snapshot covers writes between loading and subscribing.
   // An unchanged account version must not remount the admin form.
   let accountLoads = 0;
@@ -697,6 +744,10 @@ try {
   const advice = main.locator(".files-error");
   await advice.getByText("www.alias.example", { exact: true }).waitFor();
   await advice.getByText("paused.example", { exact: true }).waitFor();
+  assert.equal(await retry.count(), 1);
+  await main
+    .getByRole("button", { name: admin("Resume certificate issuance") })
+    .waitFor();
   await page.clock.fastForward(10_000);
   assert.equal(checksForCertificate, 1);
   const refresh = page.waitForRequest(domains);
@@ -710,6 +761,7 @@ try {
     .getByText(`${site.name} · ${admin("Certificate recorded")}`)
     .waitFor();
   assert.equal(await advice.getByText("www.alias.example").count(), 0);
+  assert.equal(await retry.count(), 0);
   await page.clock.fastForward(120_000);
   assert.equal(checksForCertificate, 2);
 

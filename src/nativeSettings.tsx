@@ -428,10 +428,11 @@ function DomainSettings({
     });
   }
 
-  function update(domain: string, unpause: boolean) {
+  function update(domain: string, action: "retry" | "unpause" | "unmap") {
     void run(async () => {
       const url = `${endpoint}/${encodeURIComponent(domain)}`;
-      await send(unpause ? `${url}/unpause` : url, unpause ? "POST" : "DELETE");
+      if (action === "unmap") await send(url, "DELETE");
+      else await send(`${url}/${action}`, "POST");
       setRevision((revision) => revision + 1);
     });
   }
@@ -451,7 +452,7 @@ function DomainSettings({
       ) : list.data.length === 0 ? (
         <p>{t("No domains mapped.")}</p>
       ) : (
-        <ul>
+        <ul class="domain-list">
           {list.data.map((domain) => (
             <li key={domain.name}>
               <span role="status">
@@ -465,12 +466,16 @@ function DomainSettings({
                       ? t("No certificate recorded")
                       : t("Waiting for certificate…")}
               </span>{" "}
-              {canWrite && domain.paused && (
+              {canWrite && (domain.paused || domain.httpChallengeFailure) && (
                 <button
                   disabled={busy}
-                  onClick={() => update(domain.name, true)}
+                  onClick={() =>
+                    update(domain.name, domain.paused ? "unpause" : "retry")
+                  }
                 >
-                  {t("Resume certificate issuance")}
+                  {domain.paused
+                    ? t("Resume certificate issuance")
+                    : t("Retry certificate check")}
                 </button>
               )}
               {canWrite && (
@@ -485,7 +490,7 @@ function DomainSettings({
                         }),
                       )
                     )
-                      update(domain.name, false);
+                      update(domain.name, "unmap");
                   }}
                 >
                   {t("Unmap")}

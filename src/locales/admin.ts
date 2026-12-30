@@ -141,6 +141,7 @@ export const { t, rich } = defineMessages({
   "Waiting for certificate…": ["En attente du certificat…", "Warten auf das Zertifikat…", "Esperando el certificado…", "In attesa del certificato…"],
   "No certificate recorded": ["Aucun certificat enregistré", "Kein Zertifikat hinterlegt", "No hay ningún certificado registrado", "Nessun certificato registrato"],
   "Resume certificate issuance": ["Reprendre l’émission du certificat", "Zertifikatsausstellung fortsetzen", "Reanudar la emisión del certificado", "Riprendi l’emissione del certificato"],
+  "Retry certificate check": ["Relancer la vérification du certificat", "Zertifikat erneut prüfen", "Volver a comprobar el certificado", "Riprova la verifica del certificato"],
   "Remove {domain} from this site?": ["Dissocier {domain} de ce site ?", "{domain} von dieser Website entfernen?", "¿Desvincular {domain} de este sitio?", "Dissociare {domain} da questo sito?"],
   "Unmap": ["Dissocier", "Zuordnung aufheben", "Desvincular", "Dissocia"],
   "The certificate check for {host} hit a redirect it can’t follow. Exclude {path} from the redirect and route those requests to xmit over HTTP.": [
